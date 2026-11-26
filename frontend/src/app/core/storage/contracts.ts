@@ -23,6 +23,8 @@ export type StoredTurn = {
     result?: unknown;
   }[];
   passageIds: string[];
+  /** Structured citations from LLM extraction (no regex). */
+  citations?: string[];
   /** Optional Flow Trace for UI inspection / export. */
   trace?: TurnTrace;
 };

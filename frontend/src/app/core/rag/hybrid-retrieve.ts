@@ -19,6 +19,7 @@ export function hybridRetrieve(
   queryEmbedding: number[],
   chunks: HybridChunk[],
   topK: number,
+  ruleIds: string[] = [],
 ): RagPassage[] {
   const pool = Math.max(topK * 4, topK);
   const vectorHits = vectorTopK(
@@ -30,7 +31,7 @@ export function hybridRetrieve(
   const lexical = new LexicalIndex(
     chunks.map((c) => ({ id: c.id, ruleRef: c.ruleRef, text: c.text })),
   );
-  const lexicalHits = lexical.search(queryText, pool);
+  const lexicalHits = lexical.search(queryText, pool, ruleIds);
 
   const fused = reciprocalRankFusion([vectorHits, lexicalHits]);
   const byId = new Map(chunks.map((c) => [c.id, c]));

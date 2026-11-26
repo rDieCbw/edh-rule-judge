@@ -23,6 +23,7 @@ Architectural specification for **Magic AI**: a Magic: The Gathering assistant w
 | [07-source-updates.md](./07-source-updates.md) | Updating Scryfall, Spellbook, and Rules KB |
 | [08-testing-strategy.md](./08-testing-strategy.md) | Test layers and ownership |
 | [09-roadmap.md](./09-roadmap.md) | Incremental implementation sequence |
+| [../reference/README.md](../reference/README.md) | **Living API reference** (every production symbol) + flow diagrams |
 
 ## Fixed decisions
 
@@ -34,9 +35,12 @@ Architectural specification for **Magic AI**: a Magic: The Gathering assistant w
 | Initial MCP tools | Mirror of existing REST endpoints (cards, rulings, spellbook) |
 | Initial RAG corpus | Comprehensive Rules only (chunk + embed on client) |
 | Extensibility | Domain-scoped intents and tools: `rules`, then `deckbuilding`, `synergy`, `combo` |
+| Turn classify | Single on-device LLM JSON classify (no tinyld / keyword regex routing) |
+| Tool / corpus plan | Dynamic from live MCP registry inventory + LLM allowlist |
 
 ## Current baseline (audit summary)
 
-- Backend: FastAPI gateway to Scryfall and Commander Spellbook (~37 REST routes). No AI libraries.
-- Frontend: Angular 22 scaffold with `GET /api/hello` only. No WebLLM, Transformers.js, ONNX, MCP, or chat UI.
-- Gaps: MCP, local AI stack, Rules KB, gateway cache, backend tests, production `/api` proxy in nginx.
+- Backend: FastAPI data gateway — REST + Streamable HTTP MCP (`/api/mcp`); Scryfall, Commander Spellbook, Comprehensive Rules. No AI inference libraries.
+- Frontend: Angular 22 chat app with WebLLM (chat), Transformers.js (multilingual embeddings), local RAG (hybrid BM25 + vectors), MCP client, Tool Registry, Agent Orchestrator, Flow Trace UI.
+- Classify path: `mcp_sync` → LLM structured classify → language / ambiguity / intent / source_plan spans → early-exit localize or RAG + tools + answer → LLM citation extract → IndexedDB persist.
+- Living docs: regenerate with `./scripts/docs/generate-all.sh` (see [`docs/reference/README.md`](../reference/README.md)).

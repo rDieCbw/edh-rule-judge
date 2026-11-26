@@ -1,7 +1,8 @@
 import {
+  buildClassifyPrompt,
+  buildCitationsExtractPrompt,
   buildClarifyLocalizePrompt,
   buildJudgeSystemPrompt,
-  extractCitedSources,
 } from './judge-prompt';
 import { SOURCE_PRIORITY } from './source-plan';
 
@@ -41,12 +42,20 @@ describe('judge-prompt', () => {
     expect(prompt).toContain('What is the exact card name?');
   });
 
-  it('extracts CR citations from answers', () => {
-    const refs = extractCitedSources(
-      '## Verdict\nConfirmed\n## Answer\nSee CR 104.3c and CR 100.1a.\n## Citations\n- Oracle: Path to Exile\n',
-    );
-    expect(refs).toContain('CR 104.3c');
-    expect(refs).toContain('CR 100.1a');
-    expect(refs.some((r) => r.includes('Path to Exile'))).toBe(true);
+  it('builds a classify prompt with live inventory', () => {
+    const prompt = buildClassifyPrompt({
+      message: 'How does the stack work?',
+      availableTools: ['search_local_rules'],
+      availableCorpora: ['comprehensive_rules'],
+    });
+    expect(prompt).toContain('availableTools');
+    expect(prompt).toContain('search_local_rules');
+    expect(prompt).toContain('How does the stack work?');
+  });
+
+  it('builds a citations extract prompt from the answer body', () => {
+    const prompt = buildCitationsExtractPrompt('## Citations\n- CR 100.1a\n');
+    expect(prompt).toContain('CR 100.1a');
+    expect(prompt).toContain('Return ONLY JSON');
   });
 });

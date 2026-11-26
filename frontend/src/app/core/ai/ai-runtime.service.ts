@@ -93,10 +93,30 @@ export class AIRuntimeService implements LocalAiRuntimePort {
         ? toWebLlmTools(req.tools)
         : undefined;
 
+    const generationOpts = {
+      ...(typeof req.temperature === 'number'
+        ? { temperature: req.temperature }
+        : {}),
+      ...(typeof req.maxTokens === 'number'
+        ? { max_tokens: req.maxTokens }
+        : {}),
+      ...(req.responseFormat
+        ? {
+            response_format: {
+              type: req.responseFormat.type,
+              ...(req.responseFormat.schema
+                ? { schema: req.responseFormat.schema }
+                : {}),
+            },
+          }
+        : {}),
+    };
+
     if (!req.stream) {
       const completion = await this.engine.chat.completions.create({
         messages,
         stream: false,
+        ...generationOpts,
         ...(tools ? { tools, tool_choice: 'auto' } : {}),
       });
       const message = completion.choices[0]?.message;
@@ -126,6 +146,7 @@ export class AIRuntimeService implements LocalAiRuntimePort {
       messages,
       stream: true,
       stream_options: { include_usage: false },
+      ...generationOpts,
       ...(tools ? { tools, tool_choice: 'auto' } : {}),
     });
 

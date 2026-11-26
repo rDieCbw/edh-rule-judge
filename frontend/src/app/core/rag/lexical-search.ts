@@ -1,12 +1,13 @@
 import type { ScoredId } from './vector-search';
 
-const RULE_ID_RE = /\b\d{3}(?:\.\d+[a-z]?)?\b/gi;
-
+/**
+ * Unicode-general tokenizer (letters + numbers). No language-specific charset
+ * and no regex extraction of domain entities from the query.
+ */
 export function tokenize(text: string): string[] {
   const lower = text.toLowerCase();
-  const tokens = lower.match(/[a-z0-9áàâãéêíóôõúç]+/gi) ?? [];
-  const ruleIds = lower.match(RULE_ID_RE) ?? [];
-  return [...tokens, ...ruleIds.map((t) => t.toLowerCase())];
+  const tokens = lower.match(/[\p{L}\p{N}]+/gu) ?? [];
+  return tokens;
 }
 
 type LexDoc = {
@@ -17,7 +18,8 @@ type LexDoc = {
 };
 
 /**
- * Lightweight BM25-ish ranker over chunk text + strong exact rule_id boost.
+ * Lightweight BM25-ish ranker over chunk text.
+ * Exact rule_id boost uses caller-supplied ruleIds (from LLM classify).
  */
 export class LexicalIndex {
   private readonly docs: LexDoc[] = [];
@@ -49,17 +51,17 @@ export class LexicalIndex {
           this.docs.length;
   }
 
-  search(query: string, topK: number): ScoredId[] {
+  search(query: string, topK: number, ruleIds: string[] = []): ScoredId[] {
     const qTokens = tokenize(query);
-    if (qTokens.length === 0 || this.docs.length === 0) {
+    if ((qTokens.length === 0 && ruleIds.length === 0) || this.docs.length === 0) {
       return [];
     }
 
     const k1 = 1.2;
     const b = 0.75;
     const n = this.docs.length;
-    const queryRuleIds = new Set(
-      (query.toLowerCase().match(RULE_ID_RE) ?? []).map((t) => t.toLowerCase()),
+    const boostIds = new Set(
+      ruleIds.map((id) => id.trim().toLowerCase()).filter(Boolean),
     );
 
     const scored: ScoredId[] = [];
@@ -77,7 +79,7 @@ export class LexicalIndex {
         score += idf * ((f * (k1 + 1)) / denom);
       }
 
-      if (queryRuleIds.has(doc.ruleRef.toLowerCase())) {
+      if (boostIds.has(doc.ruleRef.toLowerCase())) {
         score += 25;
       }
 

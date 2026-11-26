@@ -9,20 +9,39 @@ import { INDEXED_DB, InMemoryChatStore } from '../storage';
 import { AgentOrchestratorService } from './agent-orchestrator.service';
 import type {
   GenerateEvent,
+  IntentResult,
+  IntentRouterPort,
   LocalAiRuntimePort,
   TurnEvent,
 } from './contracts';
 import { INTENT_ROUTER, LOCAL_AI_RUNTIME } from './tokens';
-import { IntentRouterService } from './intent-router.service';
+
+function rulesIntent(overrides: Partial<IntentResult> = {}): IntentResult {
+  return {
+    domain: 'rules',
+    confidence: 0.9,
+    toolAllowlist: ['get_card_by_name', 'search_local_rules'],
+    corpusId: 'comprehensive_rules',
+    language: { code: 'pt', displayName: 'Portuguese', confidence: 0.9 },
+    needsClarify: false,
+    questions: [],
+    assumptions: [],
+    ruleIds: ['104.3c'],
+    includeSpellbook: false,
+    ...overrides,
+  };
+}
 
 describe('AgentOrchestratorService (judge)', () => {
   let orchestrator: AgentOrchestratorService;
   let generatePlans: Array<() => AsyncIterable<GenerateEvent>>;
   let retrieveCalls: number;
+  let classifyResult: IntentResult;
 
   beforeEach(() => {
     generatePlans = [];
     retrieveCalls = 0;
+    classifyResult = rulesIntent();
 
     const runtime: LocalAiRuntimePort = {
       isReady: () => true,
@@ -38,12 +57,15 @@ describe('AgentOrchestratorService (judge)', () => {
       },
     };
 
+    const intentRouter: IntentRouterPort = {
+      classify: async () => classifyResult,
+    };
+
     TestBed.configureTestingModule({
       providers: [
         AgentOrchestratorService,
-        IntentRouterService,
         ToolRegistryService,
-        { provide: INTENT_ROUTER, useExisting: IntentRouterService },
+        { provide: INTENT_ROUTER, useValue: intentRouter },
         { provide: TOOL_REGISTRY, useExisting: ToolRegistryService },
         { provide: LOCAL_AI_RUNTIME, useValue: runtime },
         {
@@ -67,8 +89,9 @@ describe('AgentOrchestratorService (judge)', () => {
               version: 'test',
               chunkCount: 1,
             }),
-            retrieve: async () => {
+            retrieve: async (query: { ruleIds?: string[] }) => {
               retrieveCalls += 1;
+              expect(query.ruleIds).toEqual(classifyResult.ruleIds);
               return [
                 {
                   id: '104.3c',
@@ -106,7 +129,7 @@ describe('AgentOrchestratorService (judge)', () => {
     orchestrator = TestBed.inject(AgentOrchestratorService);
   });
 
-  it('retrieves CR passages then answers with a tool call', async () => {
+  it('syncs MCP before classify, retrieves with ruleIds, then answers', async () => {
     generatePlans.push(async function* () {
       yield {
         type: 'tool_call',
@@ -120,6 +143,13 @@ describe('AgentOrchestratorService (judge)', () => {
       yield {
         type: 'token',
         text: '## Verdict\nConfirmed\n## Answer\nPath fizzles. CR 608.2b\n## Citations\n- CR 608.2b\n',
+      };
+      yield { type: 'done' };
+    });
+    generatePlans.push(async function* () {
+      yield {
+        type: 'token',
+        text: JSON.stringify({ citations: ['CR 608.2b'] }),
       };
       yield { type: 'done' };
     });
@@ -144,14 +174,39 @@ describe('AgentOrchestratorService (judge)', () => {
       .filter((e): e is Extract<TurnEvent, { type: 'trace' }> => e.type === 'trace')
       .map((e) => e.span.name);
     expect(spanNames[0]).toBe('input');
+    expect(spanNames.indexOf('mcp_sync')).toBeLessThan(spanNames.indexOf('intent'));
+    expect(spanNames).toContain('language');
+    expect(spanNames).toContain('ambiguity');
     expect(spanNames).toContain('intent');
+    expect(spanNames).toContain('source_plan');
     expect(spanNames).toContain('rag_retrieve');
     expect(spanNames).toContain('tool_call');
     expect(spanNames).toContain('answer');
+
+    const intentSpan = events.find(
+      (e): e is Extract<TurnEvent, { type: 'trace' }> =>
+        e.type === 'trace' && e.span.name === 'intent',
+    );
+    expect(intentSpan?.span.detail?.['source']).toBe('llm');
+
+    const answerSpan = events.find(
+      (e): e is Extract<TurnEvent, { type: 'trace' }> =>
+        e.type === 'trace' && e.span.name === 'answer',
+    );
+    expect(answerSpan?.span.detail?.['citations']).toEqual(['CR 608.2b']);
     expect(events.some((e) => e.type === 'trace_done')).toBe(true);
   });
 
-  it('localizes clarify via a generate call', async () => {
+  it('localizes clarify via a generate call after LLM classify', async () => {
+    classifyResult = rulesIntent({
+      domain: 'clarify',
+      needsClarify: true,
+      questions: ['What is the exact card name (Oracle) of the creature or spell involved?'],
+      toolAllowlist: [],
+      corpusId: null,
+      ruleIds: [],
+    });
+
     generatePlans.push(async function* () {
       yield {
         type: 'token',
@@ -177,5 +232,12 @@ describe('AgentOrchestratorService (judge)', () => {
       ),
     ).toBe(true);
     expect(events.some((e) => e.type === 'done')).toBe(true);
+
+    const ambiguitySpan = events.find(
+      (e): e is Extract<TurnEvent, { type: 'trace' }> =>
+        e.type === 'trace' && e.span.name === 'ambiguity',
+    );
+    expect(ambiguitySpan?.span.detail?.['source']).toBe('llm');
+    expect(ambiguitySpan?.span.detail?.['needsClarify']).toBe(true);
   });
 });

@@ -22,17 +22,41 @@ export type TurnEvent =
   | { type: 'done'; turnId: string; cancelled?: boolean }
   | { type: 'error'; code: string; message: string };
 
+export type DetectedLanguage = {
+  /** ISO 639-1 code, or `und` when unknown. */
+  code: string;
+  displayName: string;
+  confidence: number;
+};
+
 export type IntentResult = {
   domain: Domain;
   confidence: number;
   toolAllowlist: string[];
   corpusId: CorpusId | null;
+  language: DetectedLanguage;
+  needsClarify: boolean;
+  questions: string[];
+  assumptions: string[];
+  ruleIds: string[];
+  includeSpellbook: boolean;
+  /** True when JSON parse failed and safe defaults were applied. */
+  usedFallback?: boolean;
+  rawJsonPreview?: string;
+};
+
+export type GenerateResponseFormat = {
+  type: 'json_object';
+  schema?: string;
 };
 
 export type GenerateRequest = {
   messages: ChatMessage[];
   tools?: ToolDescriptor[];
   stream: boolean;
+  responseFormat?: GenerateResponseFormat;
+  temperature?: number;
+  maxTokens?: number;
 };
 
 export type GenerateEvent =
@@ -66,6 +90,8 @@ export interface AgentOrchestratorPort {
 export interface IntentRouterPort {
   classify(input: {
     message: string;
+    availableTools: string[];
+    availableCorpora: CorpusId[];
     recentLocalHints?: string[];
   }): Promise<IntentResult>;
 }

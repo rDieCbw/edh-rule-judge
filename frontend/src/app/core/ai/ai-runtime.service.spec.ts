@@ -60,6 +60,61 @@ describe('AIRuntimeService', () => {
     vi.unstubAllGlobals();
   });
 
+  it('forwards responseFormat, temperature, and maxTokens to the engine', async () => {
+    const create = vi.fn(async () => ({
+      choices: [{ message: { content: '{"ok":true}' } }],
+    }));
+
+    service.setEngineFactory(async () => {
+      return {
+        chat: { completions: { create } },
+        unload: async () => undefined,
+      } as never;
+    });
+
+    vi.stubGlobal(
+      'Worker',
+      class {
+        terminate(): void {
+          return;
+        }
+      },
+    );
+
+    await service.initialize('fake-model');
+    const schema = JSON.stringify({
+      type: 'object',
+      properties: { ok: { type: 'boolean' } },
+    });
+
+    const events = [];
+    for await (const event of service.generate({
+      messages: [{ role: 'user', content: 'classify' }],
+      stream: false,
+      temperature: 0,
+      maxTokens: 256,
+      responseFormat: { type: 'json_object', schema },
+    })) {
+      events.push(event);
+    }
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stream: false,
+        temperature: 0,
+        max_tokens: 256,
+        response_format: { type: 'json_object', schema },
+      }),
+    );
+    expect(events).toEqual([
+      { type: 'token', text: '{"ok":true}' },
+      { type: 'done' },
+    ]);
+
+    await service.unload();
+    vi.unstubAllGlobals();
+  });
+
   it('emits tool_call events from non-streaming completions', async () => {
     service.setEngineFactory(async () => {
       return {

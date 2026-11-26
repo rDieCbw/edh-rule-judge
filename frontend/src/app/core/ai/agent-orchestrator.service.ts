@@ -2,15 +2,16 @@ import { Injectable, inject } from '@angular/core';
 
 import type { ChatMessage, Domain } from '../../shared';
 import {
-  analyzeAmbiguity,
+  ambiguityFromClassify,
+  buildCitationsExtractPrompt,
   buildClarifyLocalizePrompt,
   buildJudgeSystemPrompt,
   buildOutOfScopeLocalizePrompt,
+  citationsJsonSchema,
   clarifyFallbackMessage,
-  detectLanguage,
-  extractCitedSources,
+  intersectToolAllowlist,
   outOfScopeFallbackMessage,
-  planSources,
+  parseCitationsResult,
 } from '../judge';
 import {
   isAllowedToolName,
@@ -46,6 +47,7 @@ const DEFAULT_MAX_TOOL_ROUNDS = 3;
 const HARD_MAX_TOOL_ROUNDS = 5;
 const HARD_MAX_TOOL_CALLS = 8;
 const RAG_TOP_K = 6;
+const CITATIONS_MAX_TOKENS = 256;
 
 @Injectable()
 export class AgentOrchestratorService implements AgentOrchestratorPort {
@@ -70,6 +72,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
     };
 
     let assistantMessage = '';
+    let answerCitations: string[] = [];
     let intentDomain: Domain = 'rules';
     const toolTrace: {
       name: string;
@@ -94,17 +97,23 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           }),
         );
       } else if (assistantMessage.trim()) {
-        const citations = extractCitedSources(assistantMessage);
+        if (answerCitations.length === 0) {
+          answerCitations = await extractCitationsViaLlm(
+            this.runtime,
+            assistantMessage,
+          );
+        }
         const open = startSpan('answer', 'done');
         yield emit(
           endSpan(open, {
             ok: true,
-            summary: `Answer ${assistantMessage.length} chars, ${citations.length} citations`,
+            summary: `Answer ${assistantMessage.length} chars, ${answerCitations.length} citations`,
             detail: {
               length: assistantMessage.length,
-              citations,
+              citations: answerCitations,
               preview: truncateText(assistantMessage),
               cancelled,
+              source: 'llm',
             },
           }),
         );
@@ -121,6 +130,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           intent: intentDomain,
           toolTrace,
           passageIds,
+          citations: answerCitations,
           trace: finished,
         });
       } catch {
@@ -170,111 +180,6 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         return;
       }
 
-      const language = detectLanguage(req.message);
-      {
-        const open = startSpan('language', 'classifying');
-        yield emit(
-          endSpan(open, {
-            ok: true,
-            summary: `Language ${language.code} (${language.displayName})`,
-            detail: {
-              code: language.code,
-              displayName: language.displayName,
-              confidence: language.confidence,
-            },
-          }),
-        );
-      }
-
-      const ambiguity = analyzeAmbiguity(req.message);
-      {
-        const open = startSpan('ambiguity', 'classifying');
-        yield emit(
-          endSpan(open, {
-            ok: true,
-            summary: ambiguity.needsClarify
-              ? 'Needs clarification'
-              : 'Ambiguity check passed',
-            detail: {
-              needsClarify: ambiguity.needsClarify,
-              assumptions: ambiguity.assumptions,
-              questions: ambiguity.questions,
-            },
-          }),
-        );
-      }
-
-      const intent = await this.intent.classify({ message: req.message });
-      intentDomain = intent.domain;
-      {
-        const open = startSpan('intent', 'classifying');
-        yield emit(
-          endSpan(open, {
-            ok: true,
-            summary: `Intent ${intent.domain} (${intent.confidence.toFixed(2)})`,
-            detail: {
-              domain: intent.domain,
-              confidence: intent.confidence,
-              toolAllowlist: intent.toolAllowlist,
-              corpusId: intent.corpusId,
-            },
-          }),
-        );
-      }
-
-      if (intent.domain === 'clarify' || ambiguity.needsClarify) {
-        const questions =
-          ambiguity.questions.length > 0
-            ? ambiguity.questions
-            : ['Can you name the cards and describe the board state?'];
-        yield { type: 'status', phase: 'generating' };
-        const text = await localizeOrFallback(
-          this.runtime,
-          buildClarifyLocalizePrompt(language, questions),
-          clarifyFallbackMessage(language, questions),
-        );
-        assistantMessage = text;
-        yield { type: 'token', text };
-        yield* finish();
-        return;
-      }
-
-      if (intent.domain === 'out_of_scope') {
-        yield { type: 'status', phase: 'generating' };
-        const text = await localizeOrFallback(
-          this.runtime,
-          buildOutOfScopeLocalizePrompt(language),
-          outOfScopeFallbackMessage(language),
-        );
-        assistantMessage = text;
-        yield { type: 'token', text };
-        yield* finish();
-        return;
-      }
-
-      const sourcePlan = planSources(intent.domain);
-      const allowlist = new Set(
-        (intent.toolAllowlist.length > 0
-          ? intent.toolAllowlist
-          : sourcePlan.toolAllowlist
-        ).filter((name) => isAllowedToolName(name)),
-      );
-      {
-        const open = startSpan('source_plan', 'classifying');
-        yield emit(
-          endSpan(open, {
-            ok: true,
-            summary: `Source plan for ${sourcePlan.domain}`,
-            detail: {
-              domain: sourcePlan.domain,
-              corpusId: sourcePlan.corpusId,
-              toolAllowlist: [...allowlist],
-              includeSpellbook: sourcePlan.includeSpellbook,
-            },
-          }),
-        );
-      }
-
       try {
         const open = startSpan('mcp_sync', 'tooling');
         await this.discovery.ensureRemoteTools();
@@ -310,6 +215,130 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         return;
       }
 
+      const inventoryTools = this.registry.list().map((t) => t.name);
+      const availableCorpora = [COMPREHENSIVE_RULES_CORPUS_ID];
+
+      const intent = await this.intent.classify({
+        message: req.message,
+        availableTools: inventoryTools,
+        availableCorpora,
+      });
+      intentDomain = intent.domain;
+      const language = intent.language;
+      const ambiguity = ambiguityFromClassify({
+        needsClarify: intent.needsClarify,
+        questions: intent.questions,
+        assumptions: intent.assumptions,
+      });
+
+      {
+        const open = startSpan('language', 'classifying');
+        yield emit(
+          endSpan(open, {
+            ok: true,
+            summary: `Language ${language.code} (${language.displayName})`,
+            detail: {
+              code: language.code,
+              displayName: language.displayName,
+              confidence: language.confidence,
+              source: 'llm',
+              usedFallback: Boolean(intent.usedFallback),
+            },
+          }),
+        );
+      }
+
+      {
+        const open = startSpan('ambiguity', 'classifying');
+        yield emit(
+          endSpan(open, {
+            ok: true,
+            summary: ambiguity.needsClarify
+              ? 'Needs clarification'
+              : 'Ambiguity check passed',
+            detail: {
+              needsClarify: ambiguity.needsClarify,
+              assumptions: ambiguity.assumptions,
+              questions: ambiguity.questions,
+              source: 'llm',
+            },
+          }),
+        );
+      }
+
+      {
+        const open = startSpan('intent', 'classifying');
+        yield emit(
+          endSpan(open, {
+            ok: true,
+            summary: `Intent ${intent.domain} (${intent.confidence.toFixed(2)})`,
+            detail: {
+              domain: intent.domain,
+              confidence: intent.confidence,
+              toolAllowlist: intent.toolAllowlist,
+              corpusId: intent.corpusId,
+              ruleIds: intent.ruleIds,
+              source: 'llm',
+              usedFallback: Boolean(intent.usedFallback),
+              rawJsonPreview: intent.rawJsonPreview ?? null,
+            },
+          }),
+        );
+      }
+
+      if (intent.domain === 'clarify' || ambiguity.needsClarify) {
+        const questions =
+          ambiguity.questions.length > 0
+            ? ambiguity.questions
+            : ['Can you name the cards and describe the board state?'];
+        yield { type: 'status', phase: 'generating' };
+        const text = await localizeOrFallback(
+          this.runtime,
+          buildClarifyLocalizePrompt(language, questions),
+          clarifyFallbackMessage(language, questions),
+        );
+        assistantMessage = text;
+        yield { type: 'token', text };
+        yield* finish();
+        return;
+      }
+
+      if (intent.domain === 'out_of_scope') {
+        yield { type: 'status', phase: 'generating' };
+        const text = await localizeOrFallback(
+          this.runtime,
+          buildOutOfScopeLocalizePrompt(language),
+          outOfScopeFallbackMessage(language),
+        );
+        assistantMessage = text;
+        yield { type: 'token', text };
+        yield* finish();
+        return;
+      }
+
+      const allowlistNames = intersectToolAllowlist(
+        intent.toolAllowlist,
+        inventoryTools,
+      ).filter((name) => isAllowedToolName(name));
+      const allowlist = new Set(allowlistNames);
+      {
+        const open = startSpan('source_plan', 'classifying');
+        yield emit(
+          endSpan(open, {
+            ok: true,
+            summary: `Source plan for ${intent.domain}`,
+            detail: {
+              domain: intent.domain,
+              corpusId: intent.corpusId,
+              toolAllowlist: [...allowlist],
+              includeSpellbook: intent.includeSpellbook,
+              ruleIds: intent.ruleIds,
+              source: 'llm',
+            },
+          }),
+        );
+      }
+
       const tools = this.registry
         .list()
         .filter((tool) => allowlist.has(tool.name));
@@ -319,13 +348,10 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         language,
         tools,
         assumptions: ambiguity.assumptions,
-        includeSpellbook: sourcePlan.includeSpellbook,
+        includeSpellbook: intent.includeSpellbook,
       });
 
-      if (
-        intent.corpusId === COMPREHENSIVE_RULES_CORPUS_ID ||
-        sourcePlan.corpusId === COMPREHENSIVE_RULES_CORPUS_ID
-      ) {
+      if (intent.corpusId === COMPREHENSIVE_RULES_CORPUS_ID) {
         yield { type: 'status', phase: 'retrieving' };
         try {
           const statusOpen = startSpan('rag_status', 'retrieving');
@@ -353,6 +379,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               corpusId: COMPREHENSIVE_RULES_CORPUS_ID,
               text: req.message,
               topK: RAG_TOP_K,
+              ruleIds: intent.ruleIds,
             });
             for (const p of passages) {
               passageIds.push(p.id);
@@ -368,6 +395,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 detail: {
                   query: truncateText(req.message, 300),
                   topK: RAG_TOP_K,
+                  ruleIds: intent.ruleIds,
                   passages: passages.map((p) => ({
                     id: p.id,
                     ruleRef: p.ruleRef ?? null,
@@ -386,7 +414,11 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               endSpan(retrieveOpen, {
                 ok: false,
                 summary: 'Skipped retrieve — index not ready',
-                detail: { query: truncateText(req.message, 300), topK: RAG_TOP_K },
+                detail: {
+                  query: truncateText(req.message, 300),
+                  topK: RAG_TOP_K,
+                  ruleIds: intent.ruleIds,
+                },
               }),
             );
           }
@@ -746,6 +778,48 @@ async function localizeOrFallback(
     return text || fallback;
   } catch {
     return fallback;
+  }
+}
+
+async function extractCitationsViaLlm(
+  runtime: LocalAiRuntimePort,
+  answer: string,
+): Promise<string[]> {
+  if (!answer.trim() || !runtime.isReady()) {
+    return [];
+  }
+  try {
+    const events = await collectGenerate(
+      runtime.generate({
+        messages: [
+          {
+            role: 'user',
+            content: buildCitationsExtractPrompt(answer),
+          },
+        ],
+        stream: false,
+        temperature: 0,
+        maxTokens: CITATIONS_MAX_TOKENS,
+        responseFormat: {
+          type: 'json_object',
+          schema: citationsJsonSchema(),
+        },
+      }),
+    );
+    const text = events
+      .filter(
+        (e): e is Extract<GenerateEvent, { type: 'token' }> =>
+          e.type === 'token',
+      )
+      .map((e) => e.text)
+      .join('')
+      .trim();
+    if (!text) {
+      return [];
+    }
+    return parseCitationsResult(text);
+  } catch {
+    return [];
   }
 }
 

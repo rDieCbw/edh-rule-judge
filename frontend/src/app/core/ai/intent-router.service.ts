@@ -1,67 +1,92 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 
 import {
-  analyzeAmbiguity,
-  isComboQuestion,
-  planSources,
+  buildClassifyPrompt,
+  classifyJsonSchema,
+  parseClassifyResult,
+  safeClassifyFallback,
+  toIntentResult,
 } from '../judge';
-import type { IntentResult, IntentRouterPort } from './contracts';
+import type {
+  GenerateEvent,
+  IntentResult,
+  IntentRouterPort,
+} from './contracts';
+import { LOCAL_AI_RUNTIME } from './tokens';
+import { truncateText } from './turn-trace';
 
-const OUT_OF_SCOPE_RE =
-  /\b(weather|stock market|recipe|cook|bitcoin|politics|previs[aã]o do tempo|pronóstico del tiempo)\b/i;
+const CLASSIFY_MAX_TOKENS = 512;
+const CLASSIFY_TEMPERATURE = 0;
+const MAX_ATTEMPTS = 2;
 
 @Injectable()
 export class IntentRouterService implements IntentRouterPort {
+  private readonly runtime = inject(LOCAL_AI_RUNTIME);
+
   async classify(input: {
     message: string;
+    availableTools: string[];
+    availableCorpora: string[];
     recentLocalHints?: string[];
   }): Promise<IntentResult> {
-    const message = input.message.trim();
+    void input.recentLocalHints;
+    const tools = [...input.availableTools];
+    const corpora = [...input.availableCorpora];
+    const inventory = {
+      tools: new Set(tools),
+      corpora: new Set(corpora),
+    };
 
-    if (message.length < 3) {
-      return {
-        domain: 'clarify',
-        confidence: 0.9,
-        toolAllowlist: [],
-        corpusId: null,
-      };
+    if (!this.runtime.isReady()) {
+      return safeClassifyFallback({ tools, corpora });
     }
 
-    if (OUT_OF_SCOPE_RE.test(message)) {
-      return {
-        domain: 'out_of_scope',
-        confidence: 0.85,
-        toolAllowlist: [],
-        corpusId: null,
-      };
+    const prompt = buildClassifyPrompt({
+      message: input.message,
+      availableTools: tools,
+      availableCorpora: corpora,
+    });
+    const schema = classifyJsonSchema(corpora);
+
+    let lastRaw = '';
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+      try {
+        const raw = await collectText(
+          this.runtime.generate({
+            messages: [{ role: 'user', content: prompt }],
+            stream: false,
+            temperature: CLASSIFY_TEMPERATURE,
+            maxTokens: CLASSIFY_MAX_TOKENS,
+            responseFormat: { type: 'json_object', schema },
+          }),
+        );
+        lastRaw = raw;
+        const parsed = parseClassifyResult(raw, inventory);
+        return toIntentResult(parsed, {
+          usedFallback: false,
+          rawJsonPreview: truncateText(raw, 400),
+        });
+      } catch {
+        // Retry once; then fall through to safe defaults.
+      }
     }
 
-    const ambiguity = analyzeAmbiguity(message);
-    if (ambiguity.needsClarify) {
-      return {
-        domain: 'clarify',
-        confidence: 0.8,
-        toolAllowlist: [],
-        corpusId: null,
-      };
-    }
-
-    if (isComboQuestion(message)) {
-      const plan = planSources('combo');
-      return {
-        domain: 'combo',
-        confidence: 0.75,
-        toolAllowlist: plan.toolAllowlist,
-        corpusId: plan.corpusId,
-      };
-    }
-
-    const plan = planSources('rules');
+    const fallback = safeClassifyFallback({ tools, corpora });
     return {
-      domain: 'rules',
-      confidence: 0.75,
-      toolAllowlist: plan.toolAllowlist,
-      corpusId: plan.corpusId,
+      ...fallback,
+      rawJsonPreview: truncateText(lastRaw, 400),
     };
   }
+}
+
+async function collectText(
+  iterable: AsyncIterable<GenerateEvent>,
+): Promise<string> {
+  const parts: string[] = [];
+  for await (const event of iterable) {
+    if (event.type === 'token') {
+      parts.push(event.text);
+    }
+  }
+  return parts.join('').trim();
 }

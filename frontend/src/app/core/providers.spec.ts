@@ -79,7 +79,11 @@ describe('coreAiProviders', () => {
 
     const intent = await TestBed.inject(INTENT_ROUTER).classify({
       message: 'How does the stack work?',
+      availableTools: ['search_local_rules'],
+      availableCorpora: ['comprehensive_rules'],
     });
+    // Runtime not ready → safe LLM fallback defaults to rules.
     expect(intent.domain).toBe('rules');
+    expect(intent.usedFallback).toBe(true);
   });
 });

@@ -1,23 +1,34 @@
 export {
-  detectLanguage,
   languageDisplayName,
+  undeterminedLanguage,
   type DetectedLanguage,
 } from './language-detect';
-export { analyzeAmbiguity, type AmbiguityAnalysis } from './ambiguity';
+export { ambiguityFromClassify, type AmbiguityAnalysis } from './ambiguity';
 export {
-  planSources,
-  isComboQuestion,
+  intersectToolAllowlist,
   SOURCE_PRIORITY,
-  type SourcePlan,
   type SourceKind,
 } from './source-plan';
 export {
   buildJudgeSystemPrompt,
+  buildClassifyPrompt,
+  buildCitationsExtractPrompt,
   buildClarifyLocalizePrompt,
   buildOutOfScopeLocalizePrompt,
   clarifyFallbackMessage,
   outOfScopeFallbackMessage,
-  extractCitedSources,
   type JudgePromptInput,
 } from './judge-prompt';
+export {
+  DOMAINS,
+  classifyJsonSchema,
+  citationsJsonSchema,
+  parseClassifyResult,
+  parseCitationsResult,
+  toIntentResult,
+  safeClassifyFallback,
+  ClassifyParseError,
+  type ClassifyLlmPayload,
+  type CitationsLlmPayload,
+} from './classify-schema';
 export { SAMPLE_QUESTIONS } from './fixtures/sample-questions';

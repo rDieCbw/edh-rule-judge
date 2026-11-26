@@ -1,25 +1,16 @@
-import { isComboQuestion, planSources } from './source-plan';
+import { intersectToolAllowlist, SOURCE_PRIORITY } from './source-plan';
 
-describe('planSources', () => {
-  it('keeps Spellbook out of pure rules allowlist', () => {
-    const plan = planSources('rules');
-    expect(plan.toolAllowlist).toContain('search_local_rules');
-    expect(plan.toolAllowlist).toContain('get_card_rulings');
-    expect(plan.toolAllowlist).not.toContain('search_combos');
-    expect(plan.includeSpellbook).toBe(false);
+describe('source-plan', () => {
+  it('exposes source priority order', () => {
+    expect(SOURCE_PRIORITY[0]).toBe('comprehensive_rules');
   });
 
-  it('adds Spellbook tools for combo domain', () => {
-    const plan = planSources('combo');
-    expect(plan.toolAllowlist).toContain('search_combos');
-    expect(plan.toolAllowlist).toContain('search_local_rules');
-    expect(plan.includeSpellbook).toBe(true);
-  });
-
-  it('detects combo questions', () => {
-    expect(isComboQuestion('infinite combo with Scepter')).toBe(true);
-    expect(isComboQuestion('Como funciona a pilha do Counterspell?')).toBe(
-      false,
-    );
+  it('intersects requested tools with live inventory only', () => {
+    expect(
+      intersectToolAllowlist(
+        ['search_local_rules', 'invented', 'search_combos'],
+        ['search_local_rules', 'get_card', 'search_combos'],
+      ),
+    ).toEqual(['search_local_rules', 'search_combos']);
   });
 });

@@ -1,25 +1,24 @@
-import { analyzeAmbiguity } from './ambiguity';
+import { ambiguityFromClassify } from './ambiguity';
 
-describe('analyzeAmbiguity', () => {
-  it('asks to clarify vague creature/spell without a card name', () => {
-    const result = analyzeAmbiguity(
-      'Tô com o bicho na pilha, o oponente respondeu. Eu posso dar algo em resposta?',
-    );
+describe('ambiguityFromClassify', () => {
+  it('copies structured classify fields without lexical heuristics', () => {
+    const result = ambiguityFromClassify({
+      needsClarify: true,
+      questions: ['What is the exact card name?'],
+      assumptions: ['Assuming CR unless stated otherwise.'],
+    });
     expect(result.needsClarify).toBe(true);
-    expect(result.questions[0]).toMatch(/Oracle/i);
+    expect(result.questions).toEqual(['What is the exact card name?']);
+    expect(result.assumptions).toHaveLength(1);
   });
 
-  it('does not force clarify when card names are present', () => {
-    const result = analyzeAmbiguity(
-      'O cara deu Path to Exile no meu bicho. Em resposta eu dei Ephemerate nele.',
-    );
+  it('returns empty lists when classify says no clarify', () => {
+    const result = ambiguityFromClassify({
+      needsClarify: false,
+      questions: [],
+      assumptions: [],
+    });
     expect(result.needsClarify).toBe(false);
-  });
-
-  it('flags English vague stack questions', () => {
-    const result = analyzeAmbiguity(
-      'Can I respond to that spell on the stack with my creature ability?',
-    );
-    expect(result.needsClarify).toBe(true);
+    expect(result.questions).toEqual([]);
   });
 });

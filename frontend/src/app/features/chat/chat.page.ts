@@ -10,10 +10,10 @@ import {
   AGENT_ORCHESTRATOR,
   type TraceSpan,
   type TurnEvent,
+  type TurnTrace,
 } from '../../core/ai';
 import { AppBootstrapService } from '../../core/bootstrap';
 import { ConversationService } from '../../core/chat';
-import { extractCitedSources } from '../../core/judge';
 import { AppShellComponent } from '../../layout/app-shell.component';
 import { ChatComposerComponent } from './components/chat-composer';
 import { ChatSidebarComponent } from './components/chat-sidebar';
@@ -97,7 +97,7 @@ export class ChatPage implements OnInit {
             kind: 'assistant' as const,
             id: `${turn.turnId}-a`,
             text: turn.assistantMessage,
-            citations: extractCitedSources(turn.assistantMessage),
+            citations: turn.citations ?? citationsFromTrace(turn.trace),
             cards,
             tools: turn.toolTrace.map((t) => ({
               name: t.name,
@@ -172,7 +172,6 @@ export class ChatPage implements OnInit {
           this.patchAssistant(assistantId, (msg) => ({
             ...msg,
             text: assistantText,
-            citations: extractCitedSources(assistantText),
           }));
         });
       }
@@ -250,10 +249,16 @@ export class ChatPage implements OnInit {
         });
         break;
       }
-      case 'trace':
+      case 'trace': {
         liveSpans.push(event.span);
+        const citations =
+          event.span.name === 'answer' &&
+          Array.isArray(event.span.detail?.['citations'])
+            ? (event.span.detail['citations'] as string[])
+            : undefined;
         this.patchAssistant(assistantId, (msg) => ({
           ...msg,
+          ...(citations ? { citations } : {}),
           trace: {
             turnId: msg.trace?.turnId || event.span.id,
             conversationId:
@@ -264,6 +269,7 @@ export class ChatPage implements OnInit {
           },
         }));
         break;
+      }
       case 'trace_done':
         this.patchAssistant(assistantId, (msg) => ({
           ...msg,
@@ -290,4 +296,20 @@ export class ChatPage implements OnInit {
       ),
     );
   }
+}
+
+function citationsFromTrace(trace: TurnTrace | null | undefined): string[] {
+  if (!trace) {
+    return [];
+  }
+  for (let i = trace.spans.length - 1; i >= 0; i -= 1) {
+    const span = trace.spans[i]!;
+    if (
+      span.name === 'answer' &&
+      Array.isArray(span.detail?.['citations'])
+    ) {
+      return span.detail['citations'] as string[];
+    }
+  }
+  return [];
 }

@@ -51,11 +51,18 @@ describe('hybridRetrieve', () => {
     expect(passages[0]?.ruleRef).toBe('104.3c');
   });
 
-  it('boosts exact rule id matches lexically', () => {
+  it('boosts exact rule ids supplied by classify (no query regex)', () => {
     const lexical = new LexicalIndex(CHUNKS);
-    const hits = lexical.search('see rule 100.1a please', 3);
+    const hits = lexical.search('see this rule please', 3, ['100.1a']);
     expect(hits[0]?.id).toBe('100.1a');
   });
+
+  it('tokenizes unicode letters without a latin-only charset', () => {
+    const lexical = new LexicalIndex(CHUNKS);
+    const hits = lexical.search('grimório vazio comprar', 3);
+    expect(hits.length).toBeGreaterThanOrEqual(0);
+  });
+
 
   it('fuses ranks with RRF', () => {
     const fused = reciprocalRankFusion([

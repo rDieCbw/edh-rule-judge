@@ -1,0 +1,49 @@
+---
+description: Keep docs/reference and architecture flows accurate whenever production code changes.
+alwaysApply: true
+---
+
+# Living documentation (mandatory)
+
+Whenever production code changes, the living API reference and related flow docs must stay accurate.
+
+## When this applies
+
+Any edit under:
+
+- `frontend/src/**` excluding `*.spec.ts`
+- `backend/app/**`
+
+Also applies when behavior described in `docs/reference/flows/**` or `docs/architecture/0*.md` changes (even if only prompts/orchestration).
+
+## Required agent behavior
+
+1. **Before ending the turn** after such edits, regenerate the inventory:
+
+   ```bash
+   ./scripts/docs/generate-all.sh
+   ```
+
+   If only one side changed, you may run the matching generator, then still refresh `MANIFEST.json` via `generate-all.sh` when practical.
+
+2. **Update curated docs** when described behavior changed:
+   - `docs/reference/flows/*.md`
+   - `docs/architecture/README.md` baseline / `docs/architecture/03-data-flows.md` (and other architecture pages if still accurate)
+
+3. **Do not claim docs are current** if signatures, call graphs, or turn-pipeline behavior changed without regeneration.
+
+4. **Never document secrets** — omit API keys, tokens, env secret values, auth headers.
+
+5. **Specs/tests** are out of the API inventory. Product behavior changes still require flow/architecture updates when user-visible or pipeline behavior changes.
+
+6. **If generation fails**, report the failure and do not silently skip. Prefer fixing the generator/input over leaving stale docs.
+
+7. Optional verification after regen:
+
+   ```bash
+   ./scripts/docs/generate-all.sh --check
+   ```
+
+## Inventory contract
+
+Each production symbol appears in `docs/reference/{frontend|backend}/**` with kind, file:line, export/visibility, parameters (name + type), returns, and same-file calls. See `docs/reference/README.md`.

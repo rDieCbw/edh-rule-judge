@@ -1,0 +1,845 @@
+{
+  "generatedAt": "2026-11-26T23:03:00.067638+00:00",
+  "files": [
+    {
+      "path": "backend/app/main.py",
+      "sha256": "6295c30606b88b4491931536dd802db4912b43b16279ffb35e023fde58e3c048",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/mcp/__init__.py",
+      "sha256": "7bfea9916516579c410d2baa2e0dfcd215b587459a071ab20497e378cb8c5a6c",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/mcp/logging_utils.py",
+      "sha256": "afc565ce921456e3bfcb8492051daca678e644b3663d502b5380ef4b933b9744",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/mcp/resources_rules.py",
+      "sha256": "8b3ffd37918f14289873fdfd4fca1b201de2ba9cf2d87a97500e9973cf86947e",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/mcp/server.py",
+      "sha256": "0096128be6c6595fbb4e9ad848498507369071726e76cb5cb9a878dc6487ca37",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/mcp/tools_rules.py",
+      "sha256": "d6421d57020d0b5528d392ae2eea4f9788de498b5927dfee8f89356e5139a1a4",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/mcp/tools_scryfall.py",
+      "sha256": "40f331af233eb57a893d216baeceefe7538f69b98158ee5e23e97d62d7790b92",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/mcp/tools_spellbook.py",
+      "sha256": "bb5738940ea4f08ee99910df2e93ba56b547c3126d1d491de8c8dde270a3837d",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/__init__.py",
+      "sha256": "4938919c00293cf56b1b4029285fd4ab90ecaa33301354644c46eb48c650a8c9",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/cards/__init__.py",
+      "sha256": "dcff69565b104b40f6a7e94d7302777746bf8d7933aedf0b85bba1b43ac00c9d",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/cards/cards.py",
+      "sha256": "0ec6e0eb0865d23866c8cfaf26eef70bc75a0b6f4a6dc1ec510733cf489d60e9",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/catalogs/__init__.py",
+      "sha256": "c1ab062c81ff9073cc7f5efbc6619c067f8b339be25da299f8bc3fb26865963b",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/catalogs/catalogs.py",
+      "sha256": "9684f04e05396fe8e448171473a11017326f08ed54f32bdbf76b17d7334ca0c6",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/comprehensive_rules/__init__.py",
+      "sha256": "3dd9219b192d3c18b6d7f4b4a08106f127d76a8f502c18f0a82ee53020e219aa",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/comprehensive_rules/comprehensive_rules.py",
+      "sha256": "bb2e4ba9b5107eebf2adc1cfac50caf15de17c27cb86fa51092c3aad4681c6e5",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/health/__init__.py",
+      "sha256": "9305430d50328b1157041a263e843242dafb5dbc1ffd8576a942e50d2de1020f",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/health/index.py",
+      "sha256": "fc29e6e71c2452dffb14351965407f02cf5bae0ec9dc9e29388448be21aa52f5",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/hello/__init__.py",
+      "sha256": "93395847d9e039bf29968bafd1b3324dc9d84e5503c0b54dc998fa02da5a8c62",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/hello/index.py",
+      "sha256": "0cc0f87a62e6d317a0ff5d657e467cd090032aa4188e57e58cb485be42e5327d",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/index.py",
+      "sha256": "8f2f84f89a842f27ed93abfd49c1e17efff317da024d7d60627351891b4397ee",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/rulings/__init__.py",
+      "sha256": "51d102e42123f70ceb8f46065d5f44b355da8155fcbfb9c625e28208cb49cf2d",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/rulings/rulings.py",
+      "sha256": "80bdc9139c9fc21fea0cd0dd2eba13f04eb531282b28fd602469f37ae45d119b",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_aliases/__init__.py",
+      "sha256": "e333ff03a5b1e41af887cc7c89a62b832cef61855f6e432607ef43f7b3b3ce02",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_aliases/spellbook_aliases.py",
+      "sha256": "f8cf71cc02a5e918d3bc7462a1074b4f4475631263a175c049c0389c51be0783",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_cards/__init__.py",
+      "sha256": "3fe4341bdab4d2153c43ecf580ce3d98277a7c22f17c9ab4410938510cfa820d",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_cards/spellbook_cards.py",
+      "sha256": "1eb6abd4fc068803a422ceaefbbfdb29f550ad71b456a7225ae307eeff21eb58",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_decks/__init__.py",
+      "sha256": "14af2a86c134ade770a0c72cafdaadd480f0ba8ebbcf9c5b24452d9facfa0720",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_decks/spellbook_decks.py",
+      "sha256": "a329fe78cba3c0db3ebad1119602cc9cd4632304ca754cfa66a7bd5fb34d9f31",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_features/__init__.py",
+      "sha256": "59eaabc654d929fd3669c1b67b38da48f4666e6fe8124555c9d34406d6d22a00",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_features/spellbook_features.py",
+      "sha256": "a49c6278560f1b73400c44cb97c43c74a5c181090a6f0e25403bf0a2cc4024bb",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_properties/__init__.py",
+      "sha256": "9a8192d25322742b669972308a7e72e2dd2d580ecd2004c569414b8f8144fce3",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_properties/spellbook_properties.py",
+      "sha256": "8cda9dd6ed32454c1584b7414b8a6b221d5c271d23a7d005f3f570b034bc57d9",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_templates/__init__.py",
+      "sha256": "5b335cefc46e76eab29827407352aef4b55fbd08e2e46836b440e52a853f4a20",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_templates/spellbook_templates.py",
+      "sha256": "3e1934721316afc1a70ee0d2976f4014a8853a6aad3705a5e40dc677debef3d4",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_variants/__init__.py",
+      "sha256": "2b1f23b6589a3a1d9a745cf2b8559de3177245ce9dbc2fe53e34b46a3dfa985b",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/spellbook_variants/spellbook_variants.py",
+      "sha256": "32e1208efab27462261e3c99460668a1080729cd65657f07d014509452397da0",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/symbols/__init__.py",
+      "sha256": "341251b522dc077a4fac6030bae8633d42329b2b88e10450b8c6f118e0c52be3",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/symbols/symbols.py",
+      "sha256": "d7913e8189d447aaa3372df745b9fd9dcd474c94f966c90114cfd8aaa7c387d9",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/cards.py",
+      "sha256": "46e8447d2840d3b960be334f3666b4c0d3b0eccfb60e50fe46cec12b367b4fcc",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/catalogs.py",
+      "sha256": "65bb26cc06f025a6f7b843dc01eecde76e1ed5a0bdd03cadcf8d45f62d9a8f9b",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/common.py",
+      "sha256": "3c1972bba4108d3f807b5e3af87abfea720388ff0e4eccaaf1bc635cb6b8b10e",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/comprehensive_rules.py",
+      "sha256": "6f04687aa63c753239aba909e150d8c2bc990d99754bce431dec17ee4f696bd8",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/rulings.py",
+      "sha256": "07d74f427ec159b552faae20e611d170cc5d4b976a0784804d93c6736cdfc2f7",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/spellbook/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/spellbook/cards.py",
+      "sha256": "9a37027f19c350343f6a080570211d21383085b7ac1e8f542b4dcc2f7a5b0a6c",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/spellbook/common.py",
+      "sha256": "2de1e644ccedaa0113dbb071bf6863bd05aa155b9d39b2f9053583ebc0e67b04",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/spellbook/decks.py",
+      "sha256": "825c665dda3fd8daf6f21103ef61ecbde7f0f0343aac2c769a8ba322ccadf501",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/spellbook/features.py",
+      "sha256": "5d00b9cebe81cdd4535106ec6d8bced68b5ed87eaf3d65ff0700a2cd943a8a98",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/spellbook/misc.py",
+      "sha256": "0d85e82b5d7be994e324f6c4f5e9500d3225f8db6c68230c5148e667329a791e",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/spellbook/templates.py",
+      "sha256": "316b12eaa8e55adaf1ef15bcd29cd0a5c88e87503aec4a1c21cf9bf0263e7fe7",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/spellbook/variants.py",
+      "sha256": "16400d68cfd7943cb0bb2d5ea8de433cdcef9ed51644472e3eef310dbe2142e5",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/schemas/symbols.py",
+      "sha256": "45ed748e3d5dbcff3da374e47eed28aab49adcbcc8c229183c1097698f1e6236",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/cards/__init__.py",
+      "sha256": "f0691bc7d7e7a96c8dc513d80a8192ae727eda502e9812c690a1fd4215810bee",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/cards/cards.py",
+      "sha256": "927ba02f0630a13629a29ab0966cfcb6486bfb7ca7f6eed72105161bf66be5af",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/catalogs/__init__.py",
+      "sha256": "6cb41f08ead99bbb2564a4dccf49e8e50765f11aacc39d8cf97ff02f1f012f78",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/catalogs/catalogs.py",
+      "sha256": "f5147f8e810245cb0653b576394ee07962eceb5aa0655deb17b66111ac4dcae3",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/comprehensive_rules/__init__.py",
+      "sha256": "ae20e803676d221a809fa873e143c2aa63d68b3aae8107aeb110353a150d7a1e",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/comprehensive_rules/comprehensive_rules.py",
+      "sha256": "d687ef56cf372b856d819b4d0f32f88d4099f7505eab0fbb2fa0fdbdae5bf059",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/comprehensive_rules/parser.py",
+      "sha256": "f282c1da02fc81d7374241f583ac837b26bfb556bcff344e042eabe938620db2",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/health/__init__.py",
+      "sha256": "a3edc884b013419883cca63007be82d5683f1922b4cbe01bcf2405d32d5cc8fe",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/health/index.py",
+      "sha256": "37b66dcad06211024263b52f11421d29d6f80eb15e3aa6727b216b634f4ef172",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/hello/__init__.py",
+      "sha256": "666496c5810f2cbaeebe8b700925dbe4c196f3c8e3a513868ba8bc92bc1fc267",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/hello/index.py",
+      "sha256": "a8738f96c764bf0444a7487466c9b3243a92bcfe89739f79e6356786269dfda0",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/rulings/__init__.py",
+      "sha256": "495139176cc113207768ebecc68743b659cd73907c903ea0f86c854a69af3cc6",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/rulings/rulings.py",
+      "sha256": "bc2e7e662166945064ed272b4f7a4ad9c36229f91770caaf6103fc0df4ab093b",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/scryfall_client.py",
+      "sha256": "7c7b81173d6dff23b0d95b4c5450a8ef9cac31bb99b41a080e3025d11a9723ef",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_aliases/__init__.py",
+      "sha256": "c202468941559cab177b5d67d83338dbc8c4b4e8a5f222f42983470e0e526131",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_aliases/spellbook_aliases.py",
+      "sha256": "2ec16d4131bb5323375a3944a14f7ded7101ed01be1fc208cc9d8b9eccec22f9",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_cards/__init__.py",
+      "sha256": "f425b270f71d2858555c95a985d18c06ff3d34ff48ce9f18b92cc31c17037a7d",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_cards/spellbook_cards.py",
+      "sha256": "d2f6565d311684fa7d379e1f86b616abb42b8f7722aa71b26060704c46304342",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_client.py",
+      "sha256": "51795fcd063449d137a2e359b9b75887c5285c387465d1e8891aad10924332e8",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_decks/__init__.py",
+      "sha256": "4a50128bd0dd7516d8df7066518307f6834d0bb3f1e54fc4a3358eac15651bea",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_decks/spellbook_decks.py",
+      "sha256": "bddf5991206a4df27095e1293a920577fab4c6a8d47504af9f49900ec8b9ee74",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_features/__init__.py",
+      "sha256": "035226eb4dba5135b44d090ecfcf69a07d4a1d95be6e8d8489c4d69d62e1c3ec",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_features/spellbook_features.py",
+      "sha256": "e6ba04e859fc8a28adb715f169ba49007edacf6b4412c987f2a74ec4f6541ca0",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_properties/__init__.py",
+      "sha256": "5c3c0dd54820b7c2d12516957f505545cebdb314366cfcc61de1126c7b05fd16",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_properties/spellbook_properties.py",
+      "sha256": "9875cb389f7ef031a13b3c49c37e44742381c3adac1e017129f587341281b7b4",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_templates/__init__.py",
+      "sha256": "a77123445404db0843004cede412d4034441e3604fc6a6567e9ef90daf9017df",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_templates/spellbook_templates.py",
+      "sha256": "c63cf48073e5809a328ca8d57a920f29e8e5223e2ccd4cf6fd9a55bc4d5e3966",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_variants/__init__.py",
+      "sha256": "5b9612d46d9474dab0aafc974a2cdb3854984067741deec71db602ea70f601f3",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/spellbook_variants/spellbook_variants.py",
+      "sha256": "58913474b4c33ef4b70be1b0e374108718cfbe288aaeb7c384a9d046a3656e47",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/symbols/__init__.py",
+      "sha256": "ad36c3619d9ac71aaa5b449f1dde41b723d98d28e49808d3b206f4a17d0d8751",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/symbols/symbols.py",
+      "sha256": "9b79eff8fc37430d9d3d26e190394ddbc7517c82331a8554cf405ce12c064a05",
+      "side": "backend"
+    },
+    {
+      "path": "frontend/src/app/app.config.ts",
+      "sha256": "019acc59dc23a04f1f3d77bb112016be8a057a1e3f69213cf2bb29745a986e85",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/app.routes.ts",
+      "sha256": "b8e9d491fdbb6d291172023a8b944d073663906f9f188dfdbe4884119d995118",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/app.ts",
+      "sha256": "bfd1f05a924a8f87aed0fd8419ba99da8a2e357f69b33fbf522210793e4c5cc5",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/agent-orchestrator.service.ts",
+      "sha256": "ba02d8c8abcffd54fe5b9f5af3816fb19559ed6e574886d5ab65edc8482a9701",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/ai-runtime.service.ts",
+      "sha256": "3a7028843f4acab0af7990e5aeceaabf676a3e0582871ab58f6a3f838c233678",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/chat-message.mapper.ts",
+      "sha256": "a2d049db94c80a08f8a223820857101be4c76aca9e8e27d1e680d060ebb8186b",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/contracts.ts",
+      "sha256": "a10e47f2b5d3ab590208059291e3fcf96fe3f0a18d26e25eaddb0aeef0caaf55",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/device-capability.ts",
+      "sha256": "5acb4a4325005d0dcc0845a60cfadeef16236303c4920a0e4413b33ee554145e",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/embedding-engine.service.ts",
+      "sha256": "55c42dd47b96802969c46f762a271e4e9152edbe583f85bf2050aad4569fb477",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/index.ts",
+      "sha256": "c36a7c9734df01fe13c690db8d90e52796a9090079ad16e8bde7194bd18aaddd",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/intent-router.service.ts",
+      "sha256": "3878a5224a3b3450cdfba667cee3f7abcc8d28374cec70d807b0fcfd126d2900",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/model-catalog.ts",
+      "sha256": "bf109da4b1fd366fa3c527cb6237d79200fdf96c40c61df4c65b119cf38c2240",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/model-manager.service.ts",
+      "sha256": "a331184a9ac25ec5f560c5745f3c759d26f72ba6572b273293da34599ac15691",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/tokens.ts",
+      "sha256": "206115be4ad43b5def6cb3fa2278fff4628539419939ced79d745598765f339d",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/turn-trace.ts",
+      "sha256": "8e9918dad21b70e4c54d2162acc36834f911959455085e3e4f53bd88de8070ec",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/workers/ai-runtime.worker.ts",
+      "sha256": "57cb1a541ea77d15af7ffe150707127d3ad2852db7517093d8a9d2f31dcd43d0",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/api/index.ts",
+      "sha256": "c9005027612367d57d9dd1119f249be29266289e3e908c2b8d9755bfe4698b51",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/api/paths.ts",
+      "sha256": "347fe24a8a76a7b681d1bf5411ef90956c5717620075c76055eb2ea5dcb24196",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/api/rules-api.service.ts",
+      "sha256": "7316b93ffeeeefa8344b5adb1e463a49353c7fb7fa7d4de67d40e046cfca2d3b",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/api/types.ts",
+      "sha256": "e024d0064a6c276c1e1684b926a85983acbf30f5340bda9b01c050fe28e98ef8",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/bootstrap/app-bootstrap.service.ts",
+      "sha256": "875afa13630936247ecb2e36bd2f839a427205ad83d07d9e1ed7b10231c75714",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/bootstrap/bootstrap-overlay.component.ts",
+      "sha256": "3f818193dd51d838f4dce9f42d3af8d57a3b7fcb4adfb78d7349d5bdff9ac837",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/bootstrap/bootstrap.types.ts",
+      "sha256": "eed8102b88946c019711174f5260e9167e472b875113cf8ea0952d733597bcd5",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/bootstrap/index.ts",
+      "sha256": "b13a9dfe107afeec5b4048a64d1391c1ce284b46466546b7dd7922162696baf7",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/chat/conversation.service.ts",
+      "sha256": "56d08078dedaed805d706b769cf2e32154011bb979aeb083b1b8a625bfca6a3e",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/chat/index.ts",
+      "sha256": "85c1292bec51e0e7b9be01c05be5a588f7977131bb138a82e311d67d3ff4cd55",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/judge/ambiguity.ts",
+      "sha256": "558d218f97102d96899cf4593f14f0cd24e12661be2932b0be26b9eb660aba0d",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/judge/classify-schema.ts",
+      "sha256": "bc32a59608bf7265de96b361facab24833e280e776bcf55fdc63bb6c86530eea",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/judge/fixtures/sample-questions.ts",
+      "sha256": "9e1c52a30f0205b78713ced899cd471bbdaa178d159bf2d6577d9f0c228b577a",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/judge/index.ts",
+      "sha256": "cb26c3e9c20c1b73ba1c536bf3c88bb7388723a0f6fa0c59eec00bc3e56cbb7f",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/judge/judge-prompt.ts",
+      "sha256": "7be1280ed68ee8b644b0099c4b8a1b1f1f3209d1ac3e0fcdd7a2419d5a8f63f6",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/judge/language-detect.ts",
+      "sha256": "506c7cac39374f949ed3789a916c7398a47c810c39a679684e61149cb78f2ed8",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/judge/source-plan.ts",
+      "sha256": "7ef3888e89187bfa12427930465d69398c9ec4150a3acd924789437e114e6d28",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/mcp/allowed-tools.ts",
+      "sha256": "7b2e915994f1bc71a7f51ee63835ffec4ea45a60750846e7d0598b99716285be",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/mcp/contracts.ts",
+      "sha256": "1a3be031d3063d3709d2ad539cf2fb101416d1a5acc89078daf997eff126e62e",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/mcp/index.ts",
+      "sha256": "82daf2a75e8b710c186dde095dd508b8e6215cfea235819d2922ed45ef072bc9",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/mcp/local-tools/search-local-rules.ts",
+      "sha256": "fd12eeb03bdda1b83668deca0fd6ab1540d7ef21f0e1e1ddbf1b81376d148f8c",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/mcp/mcp-client.service.ts",
+      "sha256": "a57e854c5db7d07d7ac28d25344233a71fd77f348718554aead7610ad89025a7",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/mcp/tokens.ts",
+      "sha256": "3e6d8b7726eb23d0f1423cae61f58c21362375f935dcd8c81733cb42a7683d9f",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/mcp/tool-discovery.service.ts",
+      "sha256": "8d024ad3e90eb71ad4b95e3e31435fff4eec5dad9bb0cdd1b409ad4f82394634",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/mcp/tool-executor.service.ts",
+      "sha256": "dc24b10a6c7e6e6e6181d466f4c9abfe585e002fa0b6449a805711b0b0b39a85",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/mcp/tool-registry.service.ts",
+      "sha256": "81c39020eb6206e889c243b2e17d6c25af385720979103d5f7759eeff98dbfc3",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/mcp/validate-tool-args.ts",
+      "sha256": "bc7df85df1b2b92fe6a940781ab7f9cc4f5a4a6a4fe8ccf41dcf4e64b10b57d4",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/providers.ts",
+      "sha256": "ffd3562409a706f82b36026152ac8ee8b9ac72d3a4bdc70a43b493ae720263fe",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/rag/contracts.ts",
+      "sha256": "87667d84d458bb7bb40517ecfd6a59b2cec21c8f3caf77e5ab50ae6ce9a91f87",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/rag/hybrid-retrieve.ts",
+      "sha256": "2abc98513d541d184ef89bc9a9f5d5e2296fe53c0b73fa72a8b51189d16afd83",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/rag/index.ts",
+      "sha256": "1115635b0184b34dc88b5ddd6d31386f6b6e99d64c08e2c17bc52c8e861bd7fd",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/rag/lexical-search.ts",
+      "sha256": "f6705e24a449681994edda35db17901cdccb9ccbeaca148d63e71769aa375b9b",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/rag/local-rag-engine.service.ts",
+      "sha256": "9fcd34aa8794b7b3cd605948fb7c0a245d420a19eb6042addfcf199b2adca584",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/rag/passages-prompt.ts",
+      "sha256": "15ed59b80a188334e4d7f33c79cd4c78314fddb368d651d487e1c96ded3acc22",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/rag/rules-chunker.ts",
+      "sha256": "a6c14af8760830e0bdee3dc4b3d73d35a910d138e2ce5de9f4337592e477b082",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/rag/tokens.ts",
+      "sha256": "1eadb675baf84e253d187c76d06dc83fc53fb7147b87e7e75a58c1c9f3102a83",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/rag/vector-search.ts",
+      "sha256": "78071e835f064466b357932cdc85af16036b0c7f5e2e1a8799da1913ccb468c3",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/storage/chat-indexed-db.ts",
+      "sha256": "2c01e7383eda31e3fe23c4e9eecb12248e46f319d41261c29a760c82505f7743",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/storage/contracts.ts",
+      "sha256": "929216ebfbfaccab3be6a2d21427ff49f59309e6b4bfcc604618e3fc90098265",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/storage/index.ts",
+      "sha256": "b228d08a9fe08ab2635d9318a48f6b92e533093ffb1d82a222d5a431c3e4f3a6",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/storage/keys.ts",
+      "sha256": "628332649e333f99b5cbe82d9c3bb164535eb9cc08239a8baa0a9350fce5cd89",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/storage/rag-indexed-db.ts",
+      "sha256": "a41620faae8fd7418a8e921a522b880a30e174b12d4d7983aea2c361ac0156a5",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/storage/tokens.ts",
+      "sha256": "7860d42c1ffe07f1d0c495bc1963b0bc0c048ef8f7ae07fa2a0d832eed1ab8c1",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/theme/index.ts",
+      "sha256": "bffdd11b41d64fb29249f378f186959870ca203b2174f64d201a11deb515e826",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/theme/theme.service.ts",
+      "sha256": "7f022ebe642d764d53656b49e178cc42e4459b0e395897dac15d8f1118158173",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/chat.page.ts",
+      "sha256": "5bf9b221827ec9b03cfe4f2fa9ef9d521971f83bfe156c237adb6297f5735e62",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/chat.routes.ts",
+      "sha256": "e690112a18d23d565ea6ba1a909fd166cb0afb8383ab8abcdc037f157f8570f7",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/components/assistant-message.ts",
+      "sha256": "4d950195c24171ede61aa9321fa029db789fd7e75d6ea0cb40177c48b3975ebe",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/components/card-preview.ts",
+      "sha256": "5631effdebc100281758f613499daa4f361f3ec21db850c4bf93e927d4b9465b",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/components/chat-composer.ts",
+      "sha256": "daf69011fbc99f11166e69e6afb0c28b787fc443123932006cb90e97c1e21316",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/components/chat-sidebar.ts",
+      "sha256": "c2fda44617205c009118d0b44028a6a6bdd08daf5b3c14e4fac836021bd801ae",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/components/chat-thread.ts",
+      "sha256": "86b21dbba1e8d329af20db0effdb0c90d0513ad0b2b92d98b6d99fdc2b9278af",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/components/rule-refs.ts",
+      "sha256": "bb2109a0b2ed8b807ca8ce38cff82f33585f3834444830aae84cb5ff105e195d",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/components/system-status-banner.ts",
+      "sha256": "5bb4de5b4c66e60149686caf863357ceadb1142d8bcb900aef1e2b618d20ebad",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/components/turn-trace-panel.ts",
+      "sha256": "c62265483531dfa9773dc1090037e2c9718ca751163e676c11acb73d4d953b76",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/components/user-message.ts",
+      "sha256": "6d46cc029722d1c712b3744ea87e77245a81da2d30fc954069cf1dacb897a879",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/models/chat-ui.models.ts",
+      "sha256": "e4a5fe3e95af23b53bf7996283df996d66f9bfb5a971603cbb6c1e23e69a61fa",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/pipes/markdown.pipe.ts",
+      "sha256": "067918bb36bff87933302fb3f943b6ae204675ab6f5ee057b85265eb4d0aa16d",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/chat/utils/card-from-tool.ts",
+      "sha256": "b136c7bb7af6516faeb76c8b1587f768480b3e260b59597b46024d610022c21e",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/settings/settings.page.ts",
+      "sha256": "3f5a426bb6655b2f759e010d5732837c8b1ffef098ede9ce955349a9f0d38ecc",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/features/settings/settings.routes.ts",
+      "sha256": "38c2babe58310576ff5220787c52daddb141043f3aac287ccba4f2aa72614cbf",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/layout/app-shell.component.ts",
+      "sha256": "a229cf95703408fd7d7b8c6cf2e38b2e36fbed2e41ffc12804b6a750869c2597",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/shared/index.ts",
+      "sha256": "c3cf22ecebcbb468aac3f61d853dc3af8f1cae2c1c575dbf71e4a6654436d332",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/shared/models/chat.ts",
+      "sha256": "246d0f2f62d9a4031f33464cb03f2acc70ec22fc6c324b209b3fbb0e316462ec",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/shared/models/domain.ts",
+      "sha256": "44bcdcd5f431c49818102ee569721745455aca0edbcbf0351a92adc7932a1059",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/shared/models/tools.ts",
+      "sha256": "76ff89e6965bb4e6efc25988c7de5b9329e8f878d98da58c053a202667901cc0",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/main.ts",
+      "sha256": "2341253f1a947c37dfa27838951cf7e224f7abb32dff45a8d425f042b5eeed13",
+      "side": "frontend"
+    }
+  ]
+}

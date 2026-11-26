@@ -1,5 +1,7 @@
 # 03 — Data flows
 
+Detailed Mermaid sequences also live under [`docs/reference/flows/`](../reference/flows/).
+
 ## Architecture diagram
 
 ```mermaid
@@ -7,7 +9,7 @@ flowchart TB
   subgraph browser [Browser - Local AI]
     UI[Angular Application]
     ORCH[Agent Orchestrator]
-    INTENT[Intent Router]
+    INTENT[Intent Router LLM]
     RUNTIME[Local AI Runtime]
     MM[Model Manager]
     RAG[Local RAG Engine]
@@ -19,6 +21,7 @@ flowchart TB
     ORCH --> RUNTIME
     ORCH --> RAG
     ORCH --> MCPC
+    INTENT --> RUNTIME
     RUNTIME --> MM
     RAG --> EMB
     MCPC --> TOOLS
@@ -29,20 +32,22 @@ flowchart TB
     MCPS[MCP Server]
     SCRY[Scryfall Integration]
     SB[Spellbook Integration]
+    CR[Comprehensive Rules]
     MCPS --> SCRY
     MCPS --> SB
+    MCPS --> CR
     REST --> SCRY
     REST --> SB
+    REST --> CR
   end
 
   subgraph localStore [Client Persistence]
     IDB[(IndexedDB)]
     CACHE[(Cache API / OPFS)]
-    RULES[Comprehensive Rules KB]
   end
 
   MCPC -->|"structured tool params only"| MCPS
-  RAG --> RULES
+  RAG --> IDB
   MM --> CACHE
   ORCH --> IDB
   EMB --> IDB
@@ -54,25 +59,26 @@ flowchart TB
 
 | Zone | Contents |
 |------|----------|
-| Browser | UI, Orchestrator, Intent, Runtime, Model Manager, RAG, Embeddings, MCP Client, Tool Registry, IndexedDB, model caches, Rules KB index |
-| Server | FastAPI, REST, MCP Server, Scryfall/Spellbook clients, optional HTTP cache |
+| Browser | UI, Orchestrator, LLM Intent classify, Runtime, Model Manager, RAG, Embeddings, MCP Client, Tool Registry, IndexedDB, model caches, Rules index |
+| Server | FastAPI, REST, MCP Server, Scryfall/Spellbook/CR clients |
 | External | Scryfall API, Commander Spellbook API, model weight CDNs (download only) |
 
 ---
 
 ## Sequence: rules question
 
-Example user question: *"If I cast Path to Exile targeting a creature, does its controller get a land if the creature is a token?"*
+Example: *"O cara deu Path to Exile no meu bicho. Em resposta eu dei Ephemerate nele."*
 
 ```mermaid
 sequenceDiagram
   participant User
   participant UI as Angular Application
   participant Orch as Agent Orchestrator
+  participant Disc as Tool Discovery
   participant Intent as Intent Router
+  participant Runtime as Local AI Runtime
   participant RAG as Local RAG Engine
   participant Emb as Embedding Engine
-  participant Runtime as Local AI Runtime
   participant Tools as Tool Registry
   participant McpC as MCP Client
   participant McpS as MCP Server
@@ -81,38 +87,43 @@ sequenceDiagram
 
   User->>UI: Ask rules question
   UI->>Orch: submitTurn(message)
-  Orch->>Intent: classify(message)
-  Intent-->>Orch: intent=rules, toolAllowlist, corpus=rules
-  Orch->>RAG: retrieve(query, corpus=rules, k)
+  Orch->>Disc: ensureRemoteTools
+  Disc-->>Orch: registry inventory
+  Orch->>Intent: classify(message, availableTools, corpora)
+  Intent->>Runtime: generate JSON classify
+  Runtime-->>Intent: domain language tools corpus ruleIds
+  Intent-->>Orch: IntentResult
+  Orch->>RAG: retrieve(query, ruleIds)
   RAG->>Emb: embed(query)
   Emb-->>RAG: queryVector
-  RAG->>IDB: vectorSearch
+  RAG->>IDB: hybrid search
   IDB-->>RAG: passages
   RAG-->>Orch: rankedPassages
-  Orch->>Tools: resolveTools(allowlist)
-  Tools-->>Orch: card_named, rulings_by_card
-  Orch->>Runtime: planToolCalls(message, passages, tools)
-  Runtime-->>Orch: toolCall card_named(name)
-  Orch->>McpC: callTool(card_named, args)
+  Orch->>Tools: filter allowlist from classify
+  Tools-->>Orch: tool descriptors
+  Orch->>Runtime: generate with tools
+  Runtime-->>Orch: toolCall get_card_by_name
+  Orch->>McpC: callTool
   McpC->>McpS: tools/call
   McpS->>Scry: named card
   Scry-->>McpS: Card JSON
   McpS-->>McpC: tool result
   McpC-->>Orch: card payload
-  Note over Orch,Runtime: Optional further tools (rulings) with card id only
-  Orch->>Runtime: generateAnswer(message, passages, toolResults)
+  Orch->>Runtime: generateAnswer
   Runtime-->>Orch: streamed tokens
-  Orch->>UI: stream assistant message
-  Orch->>IDB: persistTurn(local only)
-  UI-->>User: Answer
+  Orch->>Runtime: citations JSON extract
+  Runtime-->>Orch: citations[]
+  Orch->>UI: stream + Flow Trace
+  Orch->>IDB: persistTurn
+  UI-->>User: Answer in user language
 ```
 
 ### What crosses the network
 
 | Direction | Payload | Must not include |
 |-----------|---------|------------------|
-| Browser → Gateway | Tool name + typed args (`name`, `card_id`, `q`, …) | Full chat history, system prompt, embeddings, retrieved chunks |
-| Gateway → Browser | Normalized JSON (card, rulings, list pages) | Model weights, AI decisions |
+| Browser → Gateway | Tool name + typed args | Full chat history, system prompt, embeddings, retrieved chunks |
+| Gateway → Browser | Normalized JSON | Model weights, AI decisions |
 | Browser → Model CDN | Weight download requests | Conversation content |
 | Gateway → Scryfall/Spellbook | Upstream API params | User identity / chat |
 
@@ -122,12 +133,16 @@ sequenceDiagram
 
 ### Cold start (models + Rules index)
 
-1. Model Manager checks Cache/OPFS for chat + embedding models.
-2. Missing models download; progress shown in UI.
-3. Local RAG Engine checks IndexedDB for Rules index version.
-4. If missing/stale, ingest Comprehensive Rules KB → chunk → embed → store vectors locally.
-5. Orchestrator enables chat when Runtime + required RAG corpus are ready.
+1. Model Manager ensures chat + embedding models (Cache/OPFS).
+2. Local RAG Engine ensures Comprehensive Rules index (chunk → embed → IndexedDB).
+3. Orchestrator accepts turns when Runtime is ready.
+
+### Classify early exits
+
+- `clarify` / `needsClarify` → localize clarifying questions into the user language.
+- `out_of_scope` → localize refusal into the user language.
+- No keyword lists or regex domain routing.
 
 ### Direct REST (non-agent)
 
-Angular may still call existing REST endpoints (e.g. health, hello, future non-chat UIs) via the `/api` proxy. Agent-driven data access prefers MCP so the Tool Registry stays the single description surface for the LLM.
+Angular may call REST via `/api` for health and non-chat UIs. Agent data access prefers MCP so the Tool Registry remains the LLM tool surface.

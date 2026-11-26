@@ -5,6 +5,8 @@ export type RagQuery = {
   text: string;
   topK: number;
   rerank?: boolean;
+  /** Exact rule refs from LLM classify — used for lexical boost (no regex extraction). */
+  ruleIds?: string[];
 };
 
 export type RagPassage = {

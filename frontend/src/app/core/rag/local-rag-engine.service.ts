@@ -189,6 +189,7 @@ export class LocalRagEngineService implements LocalRagEnginePort {
       queryEmbedding,
       this.memory.chunks,
       query.topK,
+      query.ruleIds ?? [],
     );
   }
 

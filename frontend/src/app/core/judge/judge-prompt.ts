@@ -55,6 +55,42 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
   ].join('\n');
 }
 
+export function buildClassifyPrompt(input: {
+  message: string;
+  availableTools: string[];
+  availableCorpora: string[];
+}): string {
+  return [
+    'You classify a Magic: The Gathering judge chat turn.',
+    'Return ONLY one JSON object matching the schema. No markdown fences.',
+    'Detect the user message language (ISO 639-1). Use "und" if unknown.',
+    'Pick domain: rules | deckbuilding | synergy | combo | clarify | out_of_scope.',
+    'needsClarify=true when board state or card names are too vague to judge.',
+    'questions and assumptions must be English canonical strings (localized later).',
+    'toolAllowlist: subset of availableTools only (empty for clarify/out_of_scope).',
+    'corpusId: one of availableCorpora, or null when no local corpus applies.',
+    'includeSpellbook: true only when combo/Spellbook tools are needed.',
+    'ruleIds: any Comprehensive Rules ids clearly relevant (may be empty).',
+    '',
+    `availableTools: ${JSON.stringify(input.availableTools)}`,
+    `availableCorpora: ${JSON.stringify(input.availableCorpora)}`,
+    '',
+    'User message:',
+    input.message,
+  ].join('\n');
+}
+
+export function buildCitationsExtractPrompt(answer: string): string {
+  return [
+    'Extract citation strings from this Magic judge answer.',
+    'Return ONLY JSON: {"citations":["..."]}.',
+    'Include CR rule ids as "CR {id}" and other short source lines referenced.',
+    'Do not invent citations that are not present in the answer.',
+    '',
+    answer,
+  ].join('\n');
+}
+
 /** Prompt for one-shot localization of clarifying questions. */
 export function buildClarifyLocalizePrompt(
   language: DetectedLanguage,
@@ -106,26 +142,4 @@ export function outOfScopeFallbackMessage(
     return 'I only help with Magic: The Gathering rules, cards, and combos.';
   }
   return `I only help with Magic: The Gathering rules, cards, and combos. (Reply language: ${language.displayName}.)`;
-}
-
-/** Extract CR ids and citation lines from a judge answer for the UI. */
-export function extractCitedSources(answer: string): string[] {
-  const refs = new Set<string>();
-  const crRe = /\bCR\s+(\d{3}(?:\.\d+[a-z]?)?)\b/gi;
-  let match: RegExpExecArray | null;
-  while ((match = crRe.exec(answer)) !== null) {
-    refs.add(`CR ${match[1]}`);
-  }
-  const citationSection = answer.match(
-    /##\s*Citations\s*([\s\S]*?)(?=\n##\s|\s*$)/i,
-  );
-  if (citationSection?.[1]) {
-    for (const line of citationSection[1].split('\n')) {
-      const cleaned = line.replace(/^[-*]\s*/, '').trim();
-      if (cleaned.length > 0 && cleaned.length < 120) {
-        refs.add(cleaned);
-      }
-    }
-  }
-  return [...refs];
 }
