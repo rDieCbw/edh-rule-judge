@@ -1,0 +1,55 @@
+---
+description: Require Flow Trace spans for every judge-pipeline stage so turns stay inspectable in the UI.
+alwaysApply: true
+---
+
+# Flow Trace observability (mandatory)
+
+Every change to the Magic AI **judge turn pipeline** must leave the turn inspectable in the frontend Flow Trace panel (`app-turn-trace-panel`).
+
+## When this applies
+
+Any edit that affects how a user message becomes the on-screen answer, including:
+
+- `frontend/src/app/core/ai/**` (especially `agent-orchestrator.service.ts`, `turn-trace.ts`)
+- `frontend/src/app/core/judge/**`
+- `frontend/src/app/core/rag/**`
+- `frontend/src/app/core/mcp/**`
+- `frontend/src/app/features/chat/**` when wiring turn events / assistant timeline
+
+## Required behavior
+
+1. **No silent stages.** If a stage changes intent, tools, RAG, prompts, LLM calls, or the final answer, it **must** emit a `TraceSpan` via `{ type: 'trace', span }` during `submitTurn`.
+2. **Stable `name`.** Add new names to `TraceSpanName` in `frontend/src/app/core/ai/turn-trace.ts` and keep them kebab/snake identifiers (e.g. `rag_retrieve`, `tool_call`).
+3. **Readable `summary`.** One short human line (English UI copy).
+4. **Observable `detail`.** Flat JSON-serializable object with the stage inputs/outputs that explain the decision. Use `truncateText` / `previewJson` / `hashText` from `turn-trace.ts` for long strings. **Never** put API keys, weights, or full embedding vectors in `detail`.
+5. **Lifecycle.** Prefer `startSpan` → work → `endSpan` so `latencyMs` is recorded. Yield `trace_done` with the full `TurnTrace` before `done` / with error paths that still persist when possible.
+6. **Persistence.** Persist `trace` on `StoredTurn` so history reload restores the panel.
+7. **UI.** Standard spans appear automatically in `turn-trace-panel`. Do not invent a parallel debug UI.
+8. **Tests.** Add at least one assertion that the new span `name` appears in the orchestrator event stream (or a unit test of the helper that builds its detail).
+
+## Canonical span names (current pipeline)
+
+| name | Stage |
+|------|--------|
+| `input` | User message + ids |
+| `language` | Language detection |
+| `ambiguity` | Clarify / assumptions |
+| `intent` | Domain routing |
+| `source_plan` | Corpus + tool allowlist |
+| `mcp_sync` | Remote tool discovery |
+| `rag_status` | Local index readiness |
+| `rag_retrieve` | Passages + scores |
+| `system_prompt` | Prompt size / hash / preview |
+| `llm_generate` | Model generate round |
+| `tool_call` | Each tool execution |
+| `answer` | Final answer + citations |
+| `error` | Failures |
+
+When you add a stage, **update this table** and `TraceSpanName` in the same change.
+
+## Forbidden
+
+- Shipping a pipeline change that alters answers/tools/RAG without a new or updated span
+- Dumping entire multi-KB prompts into the UI by default (preview + hash only)
+- Logging secrets, auth headers, or model weight bytes into Flow Trace

@@ -1,0 +1,82 @@
+import type { ChatMessage, Domain, ToolDescriptor } from '../../shared';
+import type { CorpusId } from '../../shared/models/domain';
+
+import type { TraceSpan, TurnTrace } from './turn-trace';
+
+export type SubmitTurnRequest = {
+  conversationId: string;
+  message: string;
+  options?: {
+    maxToolRounds?: number;
+    temperature?: number;
+  };
+};
+
+export type TurnEvent =
+  | { type: 'status'; phase: 'classifying' | 'retrieving' | 'tooling' | 'generating' }
+  | { type: 'token'; text: string }
+  | { type: 'tool_start'; name: string; args: Record<string, unknown> }
+  | { type: 'tool_end'; name: string; ok: boolean; result?: unknown }
+  | { type: 'trace'; span: TraceSpan }
+  | { type: 'trace_done'; trace: TurnTrace }
+  | { type: 'done'; turnId: string; cancelled?: boolean }
+  | { type: 'error'; code: string; message: string };
+
+export type IntentResult = {
+  domain: Domain;
+  confidence: number;
+  toolAllowlist: string[];
+  corpusId: CorpusId | null;
+};
+
+export type GenerateRequest = {
+  messages: ChatMessage[];
+  tools?: ToolDescriptor[];
+  stream: boolean;
+};
+
+export type GenerateEvent =
+  | { type: 'token'; text: string }
+  | { type: 'tool_call'; id: string; name: string; argsJson: string }
+  | { type: 'done' };
+
+export type ModelKind = 'chat' | 'embedding' | 'rerank';
+
+export type ModelCatalogEntry = {
+  modelId: string;
+  kind: ModelKind;
+  displayName: string;
+  approxBytes: number;
+  /** When false, WebLLM must not receive ChatCompletionRequest.tools. */
+  supportsTools?: boolean;
+};
+
+export type ModelInstallStatus = {
+  modelId: string;
+  ready: boolean;
+  progress: number;
+  error?: string;
+};
+
+export interface AgentOrchestratorPort {
+  submitTurn(req: SubmitTurnRequest): AsyncIterable<TurnEvent>;
+  cancelTurn(conversationId: string): Promise<void>;
+}
+
+export interface IntentRouterPort {
+  classify(input: {
+    message: string;
+    recentLocalHints?: string[];
+  }): Promise<IntentResult>;
+}
+
+export interface LocalAiRuntimePort {
+  isReady(): boolean;
+  generate(req: GenerateRequest): AsyncIterable<GenerateEvent>;
+}
+
+export interface ModelManagerPort {
+  listCatalog(): ModelCatalogEntry[];
+  getStatus(modelId: string): ModelInstallStatus;
+  ensureReady(modelIds: string[]): Promise<void>;
+}

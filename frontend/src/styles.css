@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+@import 'tailwindcss-primeui';
+
+:root {
+  --font-ui: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-brand: 'Source Serif 4', ui-serif, Georgia, serif;
+  --app-accent: #0f766e;
+  --app-bg: #f8fafc;
+  --app-fg: #0f172a;
+  --app-muted: #64748b;
+  --app-border: #e2e8f0;
+  --app-surface: #ffffff;
+  --app-surface-2: #f1f5f9;
+  --app-sidebar: #f8fafc;
+  --app-code-bg: #0f172a;
+  --font-family: var(--font-ui);
+}
+
+html.app-dark {
+  --app-accent: #2dd4bf;
+  --app-bg: #0b1220;
+  --app-fg: #e2e8f0;
+  --app-muted: #94a3b8;
+  --app-border: #1e293b;
+  --app-surface: #111827;
+  --app-surface-2: #1e293b;
+  --app-sidebar: #0b1220;
+  --app-code-bg: #020617;
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-ui);
+  background: var(--app-bg);
+  color: var(--app-fg);
+}

@@ -1,0 +1,45 @@
+<app-shell>
+  <app-chat-sidebar
+    sidebar
+    [conversations]="conversations.conversations()"
+    [activeId]="conversations.activeId()"
+    [collapsed]="sidebarCollapsed()"
+    (newChat)="onNewChat()"
+    (selectConversation)="selectConversation($event)"
+    (toggleCollapse)="sidebarCollapsed.set(!sidebarCollapsed())"
+  />
+
+  <div main class="flex min-h-0 flex-1 flex-col">
+    <app-system-status-banner />
+
+    @if (error(); as err) {
+      <div
+        class="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+        role="alert"
+      >
+        {{ err }}
+      </div>
+    }
+
+    <app-chat-thread
+      [items]="timeline()"
+      [busy]="asking()"
+      [phase]="phase()"
+      (suggestionClick)="onSuggestion($event)"
+    />
+
+    <app-chat-composer
+      [draft]="draft()"
+      [busy]="asking()"
+      [disabled]="!appReady()"
+      [placeholder]="
+        appReady()
+          ? 'Ask a rules question…'
+          : 'Preparing local models and rules…'
+      "
+      (draftChange)="draft.set($event)"
+      (send)="onSend($event)"
+      (stop)="onStop()"
+    />
+  </div>
+</app-shell>

@@ -1,0 +1,56 @@
+Magic: The Gathering Comprehensive Rules
+
+These rules are effective as of January 15, 2024.
+
+Introduction
+
+This is a sample document for tests.
+
+Contents
+
+1. Game Concepts
+100. General
+101. The Magic Golden Rules
+
+2. Parts of a Card
+200. General
+
+Glossary
+
+Credits
+
+1. Game Concepts
+
+100. General
+
+100.1. These Magic rules apply to any Magic game with two or more players.
+
+100.1a A two-player game is a game that begins with only two players.
+
+100.2. To play, each player needs their own deck of traditional Magic cards.
+Example: A constructed deck follows rule 100.2 and may cite rule 200.
+
+100.2a In constructed play, each deck has a minimum deck size of 60 cards.
+
+101. The Magic Golden Rules
+
+101.1. Whenever a card’s text directly contradicts these rules, the card takes precedence.
+
+101.2. When a rule or effect allows or directs something to happen, and another effect states that it can’t happen, the “can’t” effect takes precedence.
+Example: If one effect reads “You may play an additional land this turn” and another reads “You can’t play lands this turn,” the effect that precludes you from playing lands wins.
+
+101.2a Adding abilities to objects and removing abilities from objects don’t fall under this rule. (See rule 113.10.)
+
+2. Parts of a Card
+
+200. General
+
+200.1. The parts of a card are described in this section. See also rule 100.1a.
+
+Glossary
+
+Abandon
+A glossary term ignored by the numbered-rules parser.
+
+Credits
+Test credits.

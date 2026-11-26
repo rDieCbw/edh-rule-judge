@@ -1,0 +1,69 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets / local env
+.env
+.env.*
+**/.npmrc
+*.pem
+*.key
+
+# Python / backend
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+backend/.local/
+backend/.cache/
+backend/.pytest_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Angular / frontend
+node_modules/
+dist/
+.angular/
+frontend/dist/
+frontend/.angular/
+frontend/tmp/
+frontend/out-tsc/
+frontend/coverage/
+frontend/__screenshots__/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editors / IDE
+.idea/
+.project
+.classpath
+*.sublime-workspace
+*.swp
+*.swo
+*~
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+.history/
+
+# Cursor / local agent artifacts
+.cursor/debug-*.log
+.cursor/plans/
+.backup-*.tar.gz
+*.tar.gz
+
+# Misc
+*.log
+.sass-cache/
+connect.lock
+libpeerconnection.log
+testem.log
+typings/

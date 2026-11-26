@@ -1,0 +1,161 @@
+<section class="mx-auto flex max-w-3xl flex-col gap-6 p-6">
+  <header class="flex items-center justify-between gap-4">
+    <div>
+      <p class="text-sm uppercase tracking-wide text-surface-500">Magic AI</p>
+      <h1 class="text-3xl font-semibold text-surface-900">Settings</h1>
+    </div>
+    <a routerLink="/chat" class="no-underline">
+      <p-button label="Back to chat" [outlined]="true" />
+    </a>
+  </header>
+
+  <p-card>
+    <ng-template #title>Setup</ng-template>
+    <div class="flex flex-col gap-4">
+      <p-tag [severity]="bootstrapSeverity()" [value]="bootstrapLabel()" />
+      <p class="m-0 text-sm text-surface-600">
+        The app loads models, indexes Comprehensive Rules, and connects data
+        tools automatically on startup. Use retry only if setup failed.
+      </p>
+
+      @if (bootstrap.phase() !== 'ready') {
+        <p-progressbar
+          [value]="bootstrapProgressPercent()"
+          [showValue]="true"
+        />
+      }
+      <p class="m-0 text-sm text-surface-600">{{ bootstrap.statusText() }}</p>
+
+      @if (bootstrap.lastError(); as err) {
+        <p class="m-0 text-sm text-red-600">{{ err }}</p>
+      }
+
+      <ul class="m-0 list-none space-y-1 p-0 text-sm text-surface-600">
+        @for (step of bootstrap.steps(); track step.id) {
+          <li>
+            <strong>{{ step.label }}</strong> — {{ step.status }}
+          </li>
+        }
+      </ul>
+
+      <div class="flex flex-wrap gap-2">
+        <p-button
+          label="Retry setup"
+          (onClick)="retrySetup()"
+          [loading]="bootstrap.phase() === 'running'"
+          [disabled]="bootstrap.phase() === 'running'"
+        />
+      </div>
+    </div>
+  </p-card>
+
+  <p-card>
+    <ng-template #title>Device</ng-template>
+    <div class="flex flex-col gap-3">
+      <p-tag [severity]="webGpuSeverity()" [value]="webGpuLabel()" />
+      @if (models.webGpuInfo(); as info) {
+        <p class="m-0 text-sm text-surface-600">{{ info }}</p>
+      }
+      <p class="m-0 text-sm text-surface-600">
+        Chat inference requires WebGPU. Embeddings fall back to WASM when WebGPU
+        is missing. Nothing is sent to external inference APIs.
+      </p>
+    </div>
+  </p-card>
+
+  <p-card>
+    <ng-template #title>Local models</ng-template>
+    <div class="flex flex-col gap-4">
+      <p class="m-0 text-surface-700">
+        Chat: <code>{{ chatModelId }}</code><br />
+        Embeddings: <code>{{ embeddingModelId }}</code>
+      </p>
+      <p class="m-0 text-sm text-surface-600">{{ models.statusText() }}</p>
+      @if (models.lastError(); as err) {
+        <p class="m-0 text-sm text-red-600">{{ err }}</p>
+      }
+      <p-button
+        label="Unload models"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="unload()"
+        [disabled]="bootstrap.phase() === 'running' || ragBusy()"
+      />
+      <p class="m-0 text-sm text-surface-600">
+        Advanced: unload frees GPU/CPU memory. You will need Retry setup before
+        chatting again.
+      </p>
+    </div>
+  </p-card>
+
+  <p-card>
+    <ng-template #title>Comprehensive Rules</ng-template>
+    <div class="flex flex-col gap-4">
+      @if (rulesMeta$ | async; as meta) {
+        @if (meta.state === 'loading') {
+          <p class="m-0 text-surface-700">Loading gateway metadata…</p>
+        } @else if (meta.state === 'error') {
+          <p class="m-0 text-surface-700">Could not reach rules metadata.</p>
+        } @else {
+          <p class="m-0 text-surface-700">
+            Gateway version <strong>{{ meta.version }}</strong> ·
+            {{ meta.ruleCount }} rules
+          </p>
+        }
+      }
+
+      @if (ragStatus(); as status) {
+        <p class="m-0 text-sm text-surface-600">
+          Local index:
+          <strong>{{ status.ready ? 'ready' : 'not ready' }}</strong>
+          @if (status.version) {
+            · version {{ status.version }}
+          }
+          @if (status.chunkCount) {
+            · {{ status.chunkCount }} chunks
+          }
+        </p>
+      }
+
+      @if (ragBusy()) {
+        <p-progressbar [value]="ragProgressPercent()" [showValue]="true" />
+      }
+
+      @if (ragError(); as err) {
+        <p class="m-0 text-sm text-red-600">{{ err }}</p>
+      }
+
+      <p-button
+        label="Force re-index"
+        [outlined]="true"
+        severity="secondary"
+        (onClick)="forceReindex()"
+        [loading]="ragBusy()"
+        [disabled]="
+          !bootstrap.isReady() ||
+          bootstrap.phase() === 'running' ||
+          ragBusy()
+        "
+      />
+
+      <p class="m-0 text-sm text-surface-600">
+        Embeddings and the vector index stay in this browser (IndexedDB). The
+        gateway only serves the rules document.
+      </p>
+    </div>
+  </p-card>
+
+  <p-card>
+    <ng-template #title>MCP tools</ng-template>
+    <div class="flex flex-col gap-4">
+      <p class="m-0 text-surface-700">
+        Registered tools (local + remote allowlist):
+        <strong>{{ mcpToolCount() }}</strong>
+      </p>
+      <p class="m-0 text-sm text-surface-600">
+        Tools are discovered automatically during startup and merged with the
+        local <code>search_local_rules</code> tool.
+      </p>
+    </div>
+  </p-card>
+</section>
