@@ -45,7 +45,7 @@ Generated API reference. Symbols: **3**.
 
 ### `collectText`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/intent-router.service.ts:82`
+- **File:** `frontend/src/app/core/ai/intent-router.service.ts:79`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

@@ -89,19 +89,20 @@ sequenceDiagram
   UI->>Orch: submitTurn(message)
   Orch->>Disc: ensureRemoteTools
   Disc-->>Orch: registry inventory
-  Orch->>Intent: classify(message, availableTools, corpora)
+  Orch->>Intent: classify(message, corpora)
   Intent->>Runtime: generate JSON classify
-  Runtime-->>Intent: domain language tools corpus ruleIds
+  Runtime-->>Intent: domain language corpus clarify
   Intent-->>Orch: IntentResult
-  Orch->>RAG: retrieve(query, ruleIds)
+  Orch->>RAG: retrieve(query)
   RAG->>Emb: embed(query)
   Emb-->>RAG: queryVector
   RAG->>IDB: hybrid search
   IDB-->>RAG: passages
   RAG-->>Orch: rankedPassages
-  Orch->>Tools: filter allowlist from classify
-  Tools-->>Orch: tool descriptors
-  Orch->>Runtime: generate with tools
+  Orch->>Runtime: entity_extract researchCalls
+  Orch->>Tools: execute research subset then selective answer tools
+  Tools-->>Orch: glossary / cards / catalog
+  Orch->>Runtime: generate with selective tools
   Runtime-->>Orch: toolCall get_card_by_name
   Orch->>McpC: callTool
   McpC->>McpS: tools/call

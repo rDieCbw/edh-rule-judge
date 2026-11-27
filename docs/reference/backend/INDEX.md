@@ -1,6 +1,6 @@
 # Backend API reference
 
-Production Python modules under `backend/app`. **85** files.
+Production Python modules under `backend/app`. **91** files.
 
 | File | Symbols |
 |------|---------|
@@ -9,6 +9,7 @@ Production Python modules under `backend/app`. **85** files.
 | [backend/app/mcp/logging_utils.py](./mcp/logging_utils.py.md) | 4 |
 | [backend/app/mcp/resources_rules.py](./mcp/resources_rules.py.md) | 1 |
 | [backend/app/mcp/server.py](./mcp/server.py.md) | 1 |
+| [backend/app/mcp/tools_glossary.py](./mcp/tools_glossary.py.md) | 2 |
 | [backend/app/mcp/tools_rules.py](./mcp/tools_rules.py.md) | 2 |
 | [backend/app/mcp/tools_scryfall.py](./mcp/tools_scryfall.py.md) | 4 |
 | [backend/app/mcp/tools_spellbook.py](./mcp/tools_spellbook.py.md) | 3 |
@@ -19,6 +20,8 @@ Production Python modules under `backend/app`. **85** files.
 | [backend/app/routes/catalogs/catalogs.py](./routes/catalogs/catalogs.py.md) | 1 |
 | [backend/app/routes/comprehensive_rules/__init__.py](./routes/comprehensive_rules/__init__.py.md) | 0 |
 | [backend/app/routes/comprehensive_rules/comprehensive_rules.py](./routes/comprehensive_rules/comprehensive_rules.py.md) | 4 |
+| [backend/app/routes/glossary/__init__.py](./routes/glossary/__init__.py.md) | 0 |
+| [backend/app/routes/glossary/glossary.py](./routes/glossary/glossary.py.md) | 2 |
 | [backend/app/routes/health/__init__.py](./routes/health/__init__.py.md) | 0 |
 | [backend/app/routes/health/index.py](./routes/health/index.py.md) | 1 |
 | [backend/app/routes/hello/__init__.py](./routes/hello/__init__.py.md) | 0 |
@@ -47,6 +50,7 @@ Production Python modules under `backend/app`. **85** files.
 | [backend/app/schemas/catalogs.py](./schemas/catalogs.py.md) | 2 |
 | [backend/app/schemas/common.py](./schemas/common.py.md) | 2 |
 | [backend/app/schemas/comprehensive_rules.py](./schemas/comprehensive_rules.py.md) | 5 |
+| [backend/app/schemas/glossary.py](./schemas/glossary.py.md) | 6 |
 | [backend/app/schemas/rulings.py](./schemas/rulings.py.md) | 2 |
 | [backend/app/schemas/spellbook/__init__.py](./schemas/spellbook/__init__.py.md) | 0 |
 | [backend/app/schemas/spellbook/cards.py](./schemas/spellbook/cards.py.md) | 7 |
@@ -65,6 +69,8 @@ Production Python modules under `backend/app`. **85** files.
 | [backend/app/services/comprehensive_rules/__init__.py](./services/comprehensive_rules/__init__.py.md) | 0 |
 | [backend/app/services/comprehensive_rules/comprehensive_rules.py](./services/comprehensive_rules/comprehensive_rules.py.md) | 9 |
 | [backend/app/services/comprehensive_rules/parser.py](./services/comprehensive_rules/parser.py.md) | 9 |
+| [backend/app/services/glossary/__init__.py](./services/glossary/__init__.py.md) | 0 |
+| [backend/app/services/glossary/glossary.py](./services/glossary/glossary.py.md) | 25 |
 | [backend/app/services/health/__init__.py](./services/health/__init__.py.md) | 0 |
 | [backend/app/services/health/index.py](./services/health/index.py.md) | 1 |
 | [backend/app/services/hello/__init__.py](./services/hello/__init__.py.md) | 0 |

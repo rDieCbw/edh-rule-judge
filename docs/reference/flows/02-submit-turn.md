@@ -22,19 +22,25 @@ sequenceDiagram
   Orch->>Intent: classify(message, tools, corpora)
   Intent->>Runtime: generate JSON schema classify
   Runtime-->>Intent: IntentResult
-  Orch-->>UI: traces language ambiguity intent source_plan
-  alt clarify or out_of_scope
+  Orch-->>UI: traces language ambiguity intent
+  alt needsClarify or out_of_scope
     Orch->>Runtime: localizeOrFallback
     Runtime-->>Orch: localized text
     Orch-->>UI: token + answer + done
   else answer path
+    Orch->>Runtime: entity_extract JSON
+    Orch-->>UI: trace entity_extract
+    loop researchCalls
+      Orch->>Exec: execute research tool
+      Orch-->>UI: tool_call stage research
+    end
     opt corpus comprehensive_rules
-      Orch->>Rag: retrieve(text, ruleIds)
+      Orch->>Rag: retrieve(text + englishCanonicals + ruleIds)
       Rag-->>Orch: passages
       Orch-->>UI: traces rag_status rag_retrieve
     end
     loop tool rounds
-      Orch->>Runtime: generate(messages, tools)
+      Orch->>Runtime: generate(messages, selective tools)
       alt tool_call
         Orch->>Exec: execute(name, args)
         Exec-->>Orch: structuredContent
@@ -52,4 +58,4 @@ sequenceDiagram
 
 ## Span order (happy path)
 
-`input` → `mcp_sync` → `language` → `ambiguity` → `intent` → `source_plan` → (`rag_status` / `rag_retrieve`) → `system_prompt` → `llm_generate` / `tool_call`* → `answer` → `trace_done` → `done`
+`input` → `mcp_sync` → `language` → `ambiguity` → `intent` → `entity_extract` → research `tool_call`* → (`rag_status` / `rag_retrieve`) → `system_prompt` → `llm_generate` / `tool_call`* → `answer` → `trace_done` → `done`

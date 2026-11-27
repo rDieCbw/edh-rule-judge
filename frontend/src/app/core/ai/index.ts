@@ -8,4 +8,5 @@ export { AIRuntimeService } from './ai-runtime.service';
 export { EmbeddingEngineService } from './embedding-engine.service';
 export { ModelManagerService } from './model-manager.service';
 export { IntentRouterService } from './intent-router.service';
+export { EntityExtractService } from './entity-extract.service';
 export { AgentOrchestratorService } from './agent-orchestrator.service';

@@ -9,7 +9,6 @@ import {
   buildOutOfScopeLocalizePrompt,
   citationsJsonSchema,
   clarifyFallbackMessage,
-  intersectToolAllowlist,
   outOfScopeFallbackMessage,
   parseCitationsResult,
 } from '../judge';
@@ -32,6 +31,7 @@ import type {
   SubmitTurnRequest,
   TurnEvent,
 } from './contracts';
+import { EntityExtractService } from './entity-extract.service';
 import { INTENT_ROUTER, LOCAL_AI_RUNTIME } from './tokens';
 import {
   endSpan,
@@ -52,6 +52,7 @@ const CITATIONS_MAX_TOKENS = 256;
 @Injectable()
 export class AgentOrchestratorService implements AgentOrchestratorPort {
   private readonly intent = inject(INTENT_ROUTER);
+  private readonly entityExtract = inject(EntityExtractService);
   private readonly runtime = inject(LOCAL_AI_RUNTIME);
   private readonly discovery = inject(ToolDiscoveryService);
   private readonly registry = inject(TOOL_REGISTRY);
@@ -73,7 +74,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
 
     let assistantMessage = '';
     let answerCitations: string[] = [];
-    let intentDomain: Domain = 'rules';
+    let intentDomain: Domain = 'judge';
     const toolTrace: {
       name: string;
       args: Record<string, unknown>;
@@ -275,9 +276,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             detail: {
               domain: intent.domain,
               confidence: intent.confidence,
-              toolAllowlist: intent.toolAllowlist,
               corpusId: intent.corpusId,
-              ruleIds: intent.ruleIds,
               source: 'llm',
               usedFallback: Boolean(intent.usedFallback),
               rawJsonPreview: intent.rawJsonPreview ?? null,
@@ -286,7 +285,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         );
       }
 
-      if (intent.domain === 'clarify' || ambiguity.needsClarify) {
+      if (ambiguity.needsClarify) {
         const questions =
           ambiguity.questions.length > 0
             ? ambiguity.questions
@@ -316,40 +315,251 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         return;
       }
 
-      const allowlistNames = intersectToolAllowlist(
-        intent.toolAllowlist,
-        inventoryTools,
-      ).filter((name) => isAllowedToolName(name));
-      const allowlist = new Set(allowlistNames);
-      {
-        const open = startSpan('source_plan', 'classifying');
+      const inventoryDescriptors = this.registry
+        .list()
+        .filter((tool) => isAllowedToolName(tool.name));
+      const inventoryNames = inventoryDescriptors.map((tool) => tool.name);
+
+      // Pre-RAG entity extract → selective research tools (2A: orchestrator executes).
+      yield { type: 'status', phase: 'tooling' };
+      const extractOpen = startSpan('entity_extract', 'classifying');
+      const entities = await this.entityExtract.extract({
+        message: req.message,
+        languageCode: language.code,
+        availableTools: inventoryNames,
+      });
+      if (entities.needsClarify && entities.questions.length > 0) {
         yield emit(
-          endSpan(open, {
+          endSpan(extractOpen, {
             ok: true,
-            summary: `Source plan for ${intent.domain}`,
+            summary: 'Entity extract needs clarification',
             detail: {
-              domain: intent.domain,
-              corpusId: intent.corpusId,
-              toolAllowlist: [...allowlist],
-              includeSpellbook: intent.includeSpellbook,
-              ruleIds: intent.ruleIds,
-              source: 'llm',
+              cardNames: entities.cardNames,
+              keywordPhrases: entities.keywordPhrases,
+              abilityPhrases: entities.abilityPhrases,
+              needsClarify: true,
+              questions: entities.questions,
+              researchCalls: entities.researchCalls,
             },
           }),
         );
+        yield { type: 'status', phase: 'generating' };
+        const text = await localizeOrFallback(
+          this.runtime,
+          buildClarifyLocalizePrompt(language, entities.questions),
+          clarifyFallbackMessage(language, entities.questions),
+        );
+        assistantMessage = text;
+        yield { type: 'token', text };
+        yield* finish();
+        return;
+      }
+      yield emit(
+        endSpan(extractOpen, {
+          ok: true,
+          summary: `Extracted ${entities.keywordPhrases.length} keywords, ${entities.cardNames.length} cards, ${entities.researchCalls.length} research calls`,
+          detail: {
+            cardNames: entities.cardNames,
+            keywordPhrases: entities.keywordPhrases,
+            abilityPhrases: entities.abilityPhrases,
+            needsClarify: entities.needsClarify,
+            researchCalls: entities.researchCalls,
+            availableResearchTools: inventoryNames.filter((name) =>
+              [
+                'lookup_glossary',
+                'get_catalog',
+                'get_card_by_name',
+                'get_card',
+                'get_card_rulings',
+                'search_cards',
+              ].includes(name),
+            ),
+            rawJsonPreview:
+              'rawJsonPreview' in entities
+                ? (entities as { rawJsonPreview?: string }).rawJsonPreview ??
+                  null
+                : null,
+          },
+        }),
+      );
+
+      const researchResults: {
+        name: string;
+        args: Record<string, unknown>;
+        ok: boolean;
+        result?: unknown;
+      }[] = [];
+      const englishCanonicals: string[] = [];
+      const glossaryRuleIds: string[] = [];
+      const glossaryHits = new Set<string>();
+
+      const runResearchCall = async function* (
+        this: AgentOrchestratorService,
+        call: { name: string; args: Record<string, unknown> },
+        phase: 'glossary' | 'cards' | 'other',
+      ): AsyncGenerator<TurnEvent> {
+        if (!isAllowedToolName(call.name)) {
+          return;
+        }
+        if (this.isCancelled(req.conversationId)) {
+          return;
+        }
+        const toolOpen = startSpan('tool_call', 'tooling');
+        yield { type: 'tool_start', name: call.name, args: call.args };
+        try {
+          const result = await this.executor.execute(call.name, call.args);
+          const ok = result.ok;
+          const payload = ok
+            ? result.structuredContent
+            : { error: result.errorMessage };
+          researchResults.push({
+            name: call.name,
+            args: call.args,
+            ok,
+            result: payload,
+          });
+          toolTrace.push({
+            name: call.name,
+            args: call.args,
+            ok,
+            result: payload,
+          });
+          if (ok) {
+            collectGlossaryGrounding(call.name, payload, {
+              englishCanonicals,
+              ruleIds: glossaryRuleIds,
+              preferredLanguage: language.code,
+            });
+            if (call.name === 'lookup_glossary') {
+              const term =
+                typeof call.args['term'] === 'string' ? call.args['term'] : '';
+              if (term && glossaryLookupFound(payload)) {
+                glossaryHits.add(term.trim().toLowerCase());
+              }
+            }
+          }
+          yield { type: 'tool_end', name: call.name, ok, result: payload };
+          yield emit(
+            endSpan(toolOpen, {
+              ok,
+              summary: `Research ${call.name} (${phase})`,
+              detail: {
+                stage: 'research',
+                phase,
+                name: call.name,
+                args: call.args,
+                resultPreview: previewJson(payload, 800),
+              },
+            }),
+          );
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : 'research tool failed';
+          researchResults.push({
+            name: call.name,
+            args: call.args,
+            ok: false,
+            result: { error: message },
+          });
+          toolTrace.push({
+            name: call.name,
+            args: call.args,
+            ok: false,
+            result: { error: message },
+          });
+          yield { type: 'tool_end', name: call.name, ok: false };
+          yield emit(
+            endSpan(toolOpen, {
+              ok: false,
+              summary: `Research ${call.name} failed`,
+              detail: {
+                stage: 'research',
+                phase,
+                name: call.name,
+                args: call.args,
+                error: message,
+              },
+            }),
+          );
+        }
+      }.bind(this);
+
+      // Phase 1: glossary + non-card research calls (plan is already glossary-first).
+      for (const call of entities.researchCalls) {
+        const phase =
+          call.name === 'lookup_glossary'
+            ? 'glossary'
+            : ('other' as const);
+        yield* runResearchCall(call, phase);
+        if (this.isCancelled(req.conversationId)) {
+          yield* finish(true);
+          return;
+        }
       }
 
-      const tools = this.registry
-        .list()
-        .filter((tool) => allowlist.has(tool.name));
+      // Phase 2: card lookup only for cardNames that missed glossary (any language).
+      const cardCalls: { name: string; args: Record<string, unknown> }[] = [];
+      if (inventoryNames.includes('get_card_by_name')) {
+        for (const cardName of entities.cardNames) {
+          const key = cardName.trim().toLowerCase();
+          if (!key || glossaryHits.has(key)) {
+            continue;
+          }
+          cardCalls.push({
+            name: 'get_card_by_name',
+            args: { fuzzy: cardName },
+          });
+        }
+      }
+      for (const call of cardCalls) {
+        yield* runResearchCall(call, 'cards');
+        if (this.isCancelled(req.conversationId)) {
+          yield* finish(true);
+          return;
+        }
+      }
 
+      const answerToolNames = new Set<string>([
+        'search_local_rules',
+        'get_rule_by_id',
+        ...entities.researchCalls.map((c) => c.name),
+        ...cardCalls.map((c) => c.name),
+      ]);
+      for (const name of [
+        'search_combos',
+        'get_combo',
+        'find_combos_for_cards',
+      ]) {
+        if (entities.researchCalls.some((c) => c.name === name)) {
+          answerToolNames.add(name);
+        }
+      }
+      const tools = inventoryDescriptors.filter((tool) =>
+        answerToolNames.has(tool.name),
+      );
+      const allowedTools = new Set(tools.map((tool) => tool.name));
+      const includeSpellbook = tools.some(
+        (tool) =>
+          tool.name === 'search_combos' ||
+          tool.name === 'get_combo' ||
+          tool.name === 'find_combos_for_cards',
+      );
+
+      const researchBlock = formatResearchContext(researchResults);
       // WebLLM requires a single leading system message (SystemMessageOrderError).
-      let systemContent = buildJudgeSystemPrompt({
-        language,
-        tools,
-        assumptions: ambiguity.assumptions,
-        includeSpellbook: intent.includeSpellbook,
-      });
+      let systemContent = [
+        buildJudgeSystemPrompt({
+          language,
+          tools,
+          assumptions: ambiguity.assumptions,
+          includeSpellbook,
+        }),
+        researchBlock,
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+
+      const ragQuery = [req.message, ...englishCanonicals].join('\n');
 
       if (intent.corpusId === COMPREHENSIVE_RULES_CORPUS_ID) {
         yield { type: 'status', phase: 'retrieving' };
@@ -377,9 +587,9 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           if (status.ready) {
             const passages = await this.rag.retrieve({
               corpusId: COMPREHENSIVE_RULES_CORPUS_ID,
-              text: req.message,
+              text: ragQuery,
               topK: RAG_TOP_K,
-              ruleIds: intent.ruleIds,
+              ruleIds: glossaryRuleIds,
             });
             for (const p of passages) {
               passageIds.push(p.id);
@@ -393,9 +603,10 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 ok: true,
                 summary: `Retrieved ${passages.length} passages`,
                 detail: {
-                  query: truncateText(req.message, 300),
+                  query: truncateText(ragQuery, 300),
                   topK: RAG_TOP_K,
-                  ruleIds: intent.ruleIds,
+                  englishCanonicals,
+                  ruleIds: glossaryRuleIds,
                   passages: passages.map((p) => ({
                     id: p.id,
                     ruleRef: p.ruleRef ?? null,
@@ -415,9 +626,10 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 ok: false,
                 summary: 'Skipped retrieve — index not ready',
                 detail: {
-                  query: truncateText(req.message, 300),
+                  query: truncateText(ragQuery, 300),
                   topK: RAG_TOP_K,
-                  ruleIds: intent.ruleIds,
+                  englishCanonicals,
+                  ruleIds: glossaryRuleIds,
                 },
               }),
             );
@@ -583,7 +795,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           }
           toolCalls += 1;
 
-          if (!allowlist.has(call.name) || !isAllowedToolName(call.name)) {
+          if (!allowedTools.has(call.name) || !isAllowedToolName(call.name)) {
             yield* finish(false, {
               code: 'tool_not_allowed',
               message: `Tool "${call.name}" is not allowed for this turn.`,
@@ -833,6 +1045,112 @@ function parseArgsJson(raw: string): Record<string, unknown> {
     throw new Error('Tool arguments must be a JSON object.');
   }
   return parsed as Record<string, unknown>;
+}
+
+function formatResearchContext(
+  results: {
+    name: string;
+    args: Record<string, unknown>;
+    ok: boolean;
+    result?: unknown;
+  }[],
+): string {
+  if (results.length === 0) {
+    return '';
+  }
+  const lines = [
+    'Research context (from tools — trust these over guesses):',
+    ...results.map((r) => {
+      const body = previewJson(r.result, 1200);
+      return `- ${r.name} ${r.ok ? 'ok' : 'failed'} args=${previewJson(r.args, 200)} → ${body}`;
+    }),
+  ];
+  return lines.join('\n');
+}
+
+/** Pull englishCanonical + locales.rule_id from glossary hits for RAG grounding. */
+function collectGlossaryGrounding(
+  toolName: string,
+  payload: unknown,
+  out: {
+    englishCanonicals: string[];
+    ruleIds: string[];
+    preferredLanguage: string;
+  },
+): void {
+  if (toolName !== 'lookup_glossary' || !payload || typeof payload !== 'object') {
+    return;
+  }
+  const record = payload as Record<string, unknown>;
+  if (record['found'] !== true) {
+    return;
+  }
+  const entry = record['entry'];
+  if (!entry || typeof entry !== 'object') {
+    return;
+  }
+  const entryRec = entry as Record<string, unknown>;
+  const canonical = entryRec['englishCanonical'];
+  if (typeof canonical === 'string' && canonical.trim()) {
+    const value = canonical.trim().toLowerCase();
+    if (!out.englishCanonicals.includes(value)) {
+      out.englishCanonicals.push(value);
+    }
+  }
+
+  const ruleId = pickGlossaryRuleId(
+    entryRec['locales'],
+    out.preferredLanguage,
+    typeof record['languageHint'] === 'string' ? record['languageHint'] : null,
+  );
+  if (ruleId) {
+    const key = ruleId.toLowerCase();
+    if (!out.ruleIds.some((id) => id.toLowerCase() === key)) {
+      out.ruleIds.push(ruleId);
+    }
+  }
+}
+
+function pickGlossaryRuleId(
+  locales: unknown,
+  preferredLanguage: string,
+  languageHint: string | null,
+): string | null {
+  if (!locales || typeof locales !== 'object') {
+    return null;
+  }
+  const map = locales as Record<string, unknown>;
+  const order = [
+    preferredLanguage,
+    languageHint ?? '',
+    'en',
+    ...Object.keys(map),
+  ]
+    .map((code) => code.trim().toLowerCase())
+    .filter(Boolean);
+  const seen = new Set<string>();
+  for (const code of order) {
+    if (seen.has(code)) {
+      continue;
+    }
+    seen.add(code);
+    const locale = map[code];
+    if (!locale || typeof locale !== 'object') {
+      continue;
+    }
+    const ruleId = (locale as Record<string, unknown>)['rule_id'];
+    if (typeof ruleId === 'string' && ruleId.trim()) {
+      return ruleId.trim();
+    }
+  }
+  return null;
+}
+
+function glossaryLookupFound(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object') {
+    return false;
+  }
+  return (payload as Record<string, unknown>)['found'] === true;
 }
 
 async function collectGenerate(

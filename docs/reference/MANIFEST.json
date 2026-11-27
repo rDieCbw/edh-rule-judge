@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-26T23:03:00.067638+00:00",
+  "generatedAt": "2026-11-27T20:28:03.967901+00:00",
   "files": [
     {
       "path": "backend/app/main.py",
@@ -8,7 +8,7 @@
     },
     {
       "path": "backend/app/mcp/__init__.py",
-      "sha256": "7bfea9916516579c410d2baa2e0dfcd215b587459a071ab20497e378cb8c5a6c",
+      "sha256": "e88556bc9085b3e5a2d7c5a48a2cfb8b66580a15fc1b9a7dbc7967586c1b6b6a",
       "side": "backend"
     },
     {
@@ -24,6 +24,11 @@
     {
       "path": "backend/app/mcp/server.py",
       "sha256": "0096128be6c6595fbb4e9ad848498507369071726e76cb5cb9a878dc6487ca37",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/mcp/tools_glossary.py",
+      "sha256": "ad9dce3c5daf902d9f2614992d93a9e26ca2928dc7e2179f8470182ebe82d872",
       "side": "backend"
     },
     {
@@ -77,6 +82,16 @@
       "side": "backend"
     },
     {
+      "path": "backend/app/routes/glossary/__init__.py",
+      "sha256": "f7ad26e3399f416b33a28ec49cc9ded753ebbbb812fbaeb3cdc03bdb9c1eab41",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/routes/glossary/glossary.py",
+      "sha256": "6b4d209887569aee120f7b8a5fb9ceef782e3d1bb6619a40492d8611ba680b24",
+      "side": "backend"
+    },
+    {
       "path": "backend/app/routes/health/__init__.py",
       "sha256": "9305430d50328b1157041a263e843242dafb5dbc1ffd8576a942e50d2de1020f",
       "side": "backend"
@@ -98,7 +113,7 @@
     },
     {
       "path": "backend/app/routes/index.py",
-      "sha256": "8f2f84f89a842f27ed93abfd49c1e17efff317da024d7d60627351891b4397ee",
+      "sha256": "c456af4bfbcb1b6ae07d2f3042707909324664f5fb1cede2c5fdcb5bda271555",
       "side": "backend"
     },
     {
@@ -217,6 +232,11 @@
       "side": "backend"
     },
     {
+      "path": "backend/app/schemas/glossary.py",
+      "sha256": "c0878530b0c22fc23aaa63cc0dcfbfe6ad406c194951d29afad8f06cac1f555b",
+      "side": "backend"
+    },
+    {
       "path": "backend/app/schemas/rulings.py",
       "sha256": "07d74f427ec159b552faae20e611d170cc5d4b976a0784804d93c6736cdfc2f7",
       "side": "backend"
@@ -304,6 +324,16 @@
     {
       "path": "backend/app/services/comprehensive_rules/parser.py",
       "sha256": "f282c1da02fc81d7374241f583ac837b26bfb556bcff344e042eabe938620db2",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/glossary/__init__.py",
+      "sha256": "d6ec1f842102d0630c90ae3a2d98a388785f75027ee19fbde435353088c7645d",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/glossary/glossary.py",
+      "sha256": "d73b29e4133b71514043e9d10e9e3ac4fa4f6e6879c67c477b26847c16982a76",
       "side": "backend"
     },
     {
@@ -443,7 +473,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/agent-orchestrator.service.ts",
-      "sha256": "ba02d8c8abcffd54fe5b9f5af3816fb19559ed6e574886d5ab65edc8482a9701",
+      "sha256": "da76c995a748fe4402425622049e032d945dafe580cf94f428e879231ccce5ab",
       "side": "frontend"
     },
     {
@@ -458,7 +488,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/contracts.ts",
-      "sha256": "a10e47f2b5d3ab590208059291e3fcf96fe3f0a18d26e25eaddb0aeef0caaf55",
+      "sha256": "059f867c4f7bfd423355bbf8391c94b65621fd1c7753a74df5fcfe09d2005d43",
       "side": "frontend"
     },
     {
@@ -472,18 +502,23 @@
       "side": "frontend"
     },
     {
+      "path": "frontend/src/app/core/ai/entity-extract.service.ts",
+      "sha256": "53f480d36aa4f7e7642ed0009e0952ab19fc540e6fdb844e0dce8a5b66bd5509",
+      "side": "frontend"
+    },
+    {
       "path": "frontend/src/app/core/ai/index.ts",
-      "sha256": "c36a7c9734df01fe13c690db8d90e52796a9090079ad16e8bde7194bd18aaddd",
+      "sha256": "0d9d9b471f598a1e99e16149d7e02ace0fd451defc8f908ddea4224dae7465e0",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/ai/intent-router.service.ts",
-      "sha256": "3878a5224a3b3450cdfba667cee3f7abcc8d28374cec70d807b0fcfd126d2900",
+      "sha256": "1ef26acc9e18dbf16b7281ee4044250fb144af3eac056d2ec171df49c275330a",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/ai/model-catalog.ts",
-      "sha256": "bf109da4b1fd366fa3c527cb6237d79200fdf96c40c61df4c65b119cf38c2240",
+      "sha256": "c9ebadab93ad2205cdb86ea33353851c7fa14169396adb637889fc0b3fd8d00e",
       "side": "frontend"
     },
     {
@@ -498,7 +533,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/turn-trace.ts",
-      "sha256": "8e9918dad21b70e4c54d2162acc36834f911959455085e3e4f53bd88de8070ec",
+      "sha256": "60cb3b5805ed603d132479489ae641be875c014c3cf8e2a304a2a15cf43754b9",
       "side": "frontend"
     },
     {
@@ -563,22 +598,27 @@
     },
     {
       "path": "frontend/src/app/core/judge/classify-schema.ts",
-      "sha256": "bc32a59608bf7265de96b361facab24833e280e776bcf55fdc63bb6c86530eea",
+      "sha256": "da25830ae0d145cfe92ee8d3a9565fea7b16cbf3e2c3fc4e0d67b00282efcc22",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/judge/entity-extract-schema.ts",
+      "sha256": "eb5e65ba8705666285cbb7513643f074093d2873a99079f3328ed26a976e47ec",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/judge/fixtures/sample-questions.ts",
-      "sha256": "9e1c52a30f0205b78713ced899cd471bbdaa178d159bf2d6577d9f0c228b577a",
+      "sha256": "d2d48bf88c59857eef667b5ca1e3bdb602af9c0fb99a367c7db22192867ca0f7",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/judge/index.ts",
-      "sha256": "cb26c3e9c20c1b73ba1c536bf3c88bb7388723a0f6fa0c59eec00bc3e56cbb7f",
+      "sha256": "4fa9902a5664249933db223e58b610ff502732d211b4167f7623c35d1f7dbf46",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/judge/judge-prompt.ts",
-      "sha256": "7be1280ed68ee8b644b0099c4b8a1b1f1f3209d1ac3e0fcdd7a2419d5a8f63f6",
+      "sha256": "19b6a83060562dc3806c8ce0a8419cf1e071d0153ab5b5d22b4b920b57d7b4c4",
       "side": "frontend"
     },
     {
@@ -587,13 +627,8 @@
       "side": "frontend"
     },
     {
-      "path": "frontend/src/app/core/judge/source-plan.ts",
-      "sha256": "7ef3888e89187bfa12427930465d69398c9ec4150a3acd924789437e114e6d28",
-      "side": "frontend"
-    },
-    {
       "path": "frontend/src/app/core/mcp/allowed-tools.ts",
-      "sha256": "7b2e915994f1bc71a7f51ee63835ffec4ea45a60750846e7d0598b99716285be",
+      "sha256": "107421dc916f2f5fd6aaa91ac9d8359e24ad0512d2b2c89aac0c5eb88dda64c5",
       "side": "frontend"
     },
     {
@@ -643,12 +678,12 @@
     },
     {
       "path": "frontend/src/app/core/providers.ts",
-      "sha256": "ffd3562409a706f82b36026152ac8ee8b9ac72d3a4bdc70a43b493ae720263fe",
+      "sha256": "bd46e606edfea86c06eaae250458c99af0b93aad09fa041daa865a94216f6076",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/rag/contracts.ts",
-      "sha256": "87667d84d458bb7bb40517ecfd6a59b2cec21c8f3caf77e5ab50ae6ce9a91f87",
+      "sha256": "cd23a09a108c25ce3b1954063b0d476553ba89f24eb0ffdaea2f78a0ebdf507a",
       "side": "frontend"
     },
     {
@@ -658,12 +693,12 @@
     },
     {
       "path": "frontend/src/app/core/rag/index.ts",
-      "sha256": "1115635b0184b34dc88b5ddd6d31386f6b6e99d64c08e2c17bc52c8e861bd7fd",
+      "sha256": "91d6574b66ee9fb5f3b86e1a56cde12edda36e37dae8e0b3553aec14e61d2cf5",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/rag/lexical-search.ts",
-      "sha256": "f6705e24a449681994edda35db17901cdccb9ccbeaca148d63e71769aa375b9b",
+      "sha256": "0d0c899e136ae473ac1cd6a3b48e17c9a1e66414e89cbee2463a8c6ba125f44b",
       "side": "frontend"
     },
     {
@@ -743,7 +778,7 @@
     },
     {
       "path": "frontend/src/app/features/chat/components/assistant-message.ts",
-      "sha256": "4d950195c24171ede61aa9321fa029db789fd7e75d6ea0cb40177c48b3975ebe",
+      "sha256": "90411d7854c128f821c2d2954e8bcc1b470149ab2ef8060d2c31fef85803cdb7",
       "side": "frontend"
     },
     {
@@ -802,6 +837,11 @@
       "side": "frontend"
     },
     {
+      "path": "frontend/src/app/features/chat/utils/split-assistant-message.ts",
+      "sha256": "6e8d1c0628c4dde62ffb809a7379c17d5b61f0d6655d51d64e341dc4da670e02",
+      "side": "frontend"
+    },
+    {
       "path": "frontend/src/app/features/settings/settings.page.ts",
       "sha256": "3f5a426bb6655b2f759e010d5732837c8b1ffef098ede9ce955349a9f0d38ecc",
       "side": "frontend"
@@ -828,7 +868,7 @@
     },
     {
       "path": "frontend/src/app/shared/models/domain.ts",
-      "sha256": "44bcdcd5f431c49818102ee569721745455aca0edbcbf0351a92adc7932a1059",
+      "sha256": "2eabdea924e9b8add5e2356140af0f5825e45f6703ba93b99139722647509840",
       "side": "frontend"
     },
     {

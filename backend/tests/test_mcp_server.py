@@ -26,6 +26,8 @@ EXPECTED_TOOLS = {
     "find_combos_for_cards",
     "get_rules_document",
     "get_rule_by_id",
+    "lookup_glossary",
+    "get_catalog",
 }
 
 
@@ -100,6 +102,21 @@ async def test_list_tools_and_resources() -> None:
         resources = await client.list_resources()
         uris = {str(resource.uri) for resource in resources.resources}
         assert "mtg://comprehensive-rules/metadata" in uris
+
+
+@pytest.mark.anyio
+async def test_lookup_glossary_tool_flat_file() -> None:
+    async with Client(mcp) as client:
+        result = await client.call_tool(
+            "lookup_glossary",
+            {"term": "deathtouch", "language": "en"},
+        )
+        assert result.is_error is False
+        assert result.structured_content is not None
+        assert result.structured_content["found"] is True
+        assert (
+            result.structured_content["entry"]["englishCanonical"] == "deathtouch"
+        )
 
 
 @pytest.mark.anyio

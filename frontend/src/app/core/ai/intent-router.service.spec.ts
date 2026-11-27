@@ -39,22 +39,19 @@ describe('IntentRouterService', () => {
     router = TestBed.inject(IntentRouterService);
   });
 
-  it('classifies from structured LLM JSON and filters invented tools', async () => {
+  it('classifies from structured LLM JSON without tool selection', async () => {
     generatePlans.push(async function* () {
       yield {
         type: 'token',
         text: JSON.stringify({
           languageCode: 'pt',
           languageConfidence: 0.95,
-          domain: 'rules',
+          domain: 'judge',
           confidence: 0.88,
           needsClarify: false,
           questions: [],
           assumptions: [],
-          toolAllowlist: ['search_local_rules', 'fake_tool'],
           corpusId: 'comprehensive_rules',
-          includeSpellbook: false,
-          ruleIds: ['116.1'],
         }),
       };
       yield { type: 'done' };
@@ -66,10 +63,9 @@ describe('IntentRouterService', () => {
       availableCorpora: corpora,
     });
 
-    expect(result.domain).toBe('rules');
+    expect(result.domain).toBe('judge');
     expect(result.language.code).toBe('pt');
-    expect(result.toolAllowlist).toEqual(['search_local_rules']);
-    expect(result.ruleIds).toEqual(['116.1']);
+    expect(result.corpusId).toBe('comprehensive_rules');
     expect(result.usedFallback).toBeFalsy();
   });
 
@@ -90,28 +86,24 @@ describe('IntentRouterService', () => {
     });
 
     expect(result.usedFallback).toBe(true);
-    expect(result.domain).toBe('rules');
+    expect(result.domain).toBe('judge');
     expect(result.language.code).toBe('und');
-    expect(result.toolAllowlist).toEqual(tools);
     expect(result.corpusId).toBe('comprehensive_rules');
   });
 
-  it('returns combo tools when the model selects them', async () => {
+  it('accepts judge domain for combo-style questions', async () => {
     generatePlans.push(async function* () {
       yield {
         type: 'token',
         text: JSON.stringify({
           languageCode: 'en',
           languageConfidence: 0.9,
-          domain: 'combo',
+          domain: 'judge',
           confidence: 0.8,
           needsClarify: false,
           questions: [],
           assumptions: [],
-          toolAllowlist: ['search_combos', 'search_local_rules'],
           corpusId: 'comprehensive_rules',
-          includeSpellbook: true,
-          ruleIds: [],
         }),
       };
       yield { type: 'done' };
@@ -123,8 +115,6 @@ describe('IntentRouterService', () => {
       availableCorpora: corpora,
     });
 
-    expect(result.domain).toBe('combo');
-    expect(result.includeSpellbook).toBe(true);
-    expect(result.toolAllowlist).toContain('search_combos');
+    expect(result.domain).toBe('judge');
   });
 });

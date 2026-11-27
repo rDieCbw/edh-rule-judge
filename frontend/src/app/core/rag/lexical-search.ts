@@ -19,7 +19,7 @@ type LexDoc = {
 
 /**
  * Lightweight BM25-ish ranker over chunk text.
- * Exact rule_id boost uses caller-supplied ruleIds (from LLM classify).
+ * Optional caller-supplied ruleIds boost exact ruleRef or children (id.suffix).
  */
 export class LexicalIndex {
   private readonly docs: LexDoc[] = [];
@@ -79,7 +79,7 @@ export class LexicalIndex {
         score += idf * ((f * (k1 + 1)) / denom);
       }
 
-      if (boostIds.has(doc.ruleRef.toLowerCase())) {
+      if (ruleRefMatchesBoost(doc.ruleRef, boostIds)) {
         score += 25;
       }
 
@@ -91,4 +91,32 @@ export class LexicalIndex {
     scored.sort((a, b) => b.score - a.score);
     return scored.slice(0, Math.max(0, topK));
   }
+}
+
+/**
+ * Exact rule id or child:
+ * - `702` → `702.7` (dotted subsection)
+ * - `702.7` → `702.7b` (letter suffix without extra dot)
+ */
+export function ruleRefMatchesBoost(
+  ruleRef: string,
+  boostIds: ReadonlySet<string>,
+): boolean {
+  const ref = ruleRef.trim().toLowerCase();
+  if (!ref || boostIds.size === 0) {
+    return false;
+  }
+  if (boostIds.has(ref)) {
+    return true;
+  }
+  for (const id of boostIds) {
+    if (!id || !ref.startsWith(id) || ref.length <= id.length) {
+      continue;
+    }
+    const next = ref.charAt(id.length);
+    if (next === '.' || /[a-z]/i.test(next)) {
+      return true;
+    }
+  }
+  return false;
 }

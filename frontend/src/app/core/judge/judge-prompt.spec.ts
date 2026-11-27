@@ -3,8 +3,8 @@ import {
   buildCitationsExtractPrompt,
   buildClarifyLocalizePrompt,
   buildJudgeSystemPrompt,
+  SOURCE_PRIORITY,
 } from './judge-prompt';
-import { SOURCE_PRIORITY } from './source-plan';
 
 describe('judge-prompt', () => {
   it('encodes source priority, anti-invention, and detected language', () => {
@@ -18,7 +18,7 @@ describe('judge-prompt', () => {
         {
           name: 'search_local_rules',
           description: 'local CR',
-          domains: ['rules'],
+          domains: ['judge'],
           source: 'local',
           inputSchema: { type: 'object' },
         },
@@ -42,14 +42,14 @@ describe('judge-prompt', () => {
     expect(prompt).toContain('What is the exact card name?');
   });
 
-  it('builds a classify prompt with live inventory', () => {
+  it('builds a classify prompt with corpora and no tool subset', () => {
     const prompt = buildClassifyPrompt({
       message: 'How does the stack work?',
-      availableTools: ['search_local_rules'],
       availableCorpora: ['comprehensive_rules'],
     });
-    expect(prompt).toContain('availableTools');
-    expect(prompt).toContain('search_local_rules');
+    expect(prompt).not.toContain('availableTools');
+    expect(prompt).toContain('availableCorpora');
+    expect(prompt).toContain('comprehensive_rules');
     expect(prompt).toContain('How does the stack work?');
   });
 

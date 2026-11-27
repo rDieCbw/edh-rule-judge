@@ -10,7 +10,7 @@ Generated API reference. Symbols: **1**.
 
 ### `AssistantMessageComponent`
 - **Kind:** class
-- **File:** `frontend/src/app/features/chat/components/assistant-message.ts:13`
+- **File:** `frontend/src/app/features/chat/components/assistant-message.ts:14`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `@Component({
@@ -45,13 +45,42 @@ Generated API reference. Symbols: **1**.
           </div>
         }
 
-        @if (text()) {
+        @if (parts().thinking; as thinking) {
+          <div
+            class="mb-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-2)]/60 text-xs text-[var(--app-muted)]"
+          >
+            <button
+              type="button"
+              class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[var(--app-fg)]"
+              (click)="thinkingOpen.set(!thinkingOpen())"
+              [attr.aria-expanded]="thinkingOpen()"
+            >
+              <span class="font-medium">
+                @if (streaming() && !parts().answer) {
+                  Thinking…
+                } @else {
+                  Thinking
+                }
+              </span>
+              <span aria-hidden="true">{{ thinkingOpen() ? '▾' : '▸' }}</span>
+            </button>
+            @if (thinkingOpen()) {
+              <div
+                class="chat-md prose-chat border-t border-[var(--app-border)] px-3 py-2 text-[var(--app-muted)]"
+                [class.opacity-80]="streaming()"
+                [innerHTML]="thinking | markdown"
+              ></div>
+            }
+          </div>
+        }
+
+        @if (parts().answer) {
           <div
             class="chat-md prose-chat"
             [class.opacity-80]="streaming()"
-            [innerHTML]="text() | markdown"
+            [innerHTML]="parts().answer | markdown"
           ></div>
-        } @else if (streaming()) {
+        } @else if (streaming() && !parts().thinking) {
           <p class="m-0 text-[var(--app-muted)]">Thinking…</p>
         }
 

@@ -3,14 +3,7 @@ import type { CorpusId } from '../../shared/models/domain';
 import type { DetectedLanguage, IntentResult } from '../ai/contracts';
 import { languageDisplayName } from './language-detect';
 
-export const DOMAINS: readonly Domain[] = [
-  'rules',
-  'deckbuilding',
-  'synergy',
-  'combo',
-  'clarify',
-  'out_of_scope',
-] as const;
+export const DOMAINS: readonly Domain[] = ['judge', 'out_of_scope'] as const;
 
 export type ClassifyLlmPayload = {
   languageCode: string;
@@ -20,10 +13,7 @@ export type ClassifyLlmPayload = {
   needsClarify: boolean;
   questions: string[];
   assumptions: string[];
-  toolAllowlist: string[];
   corpusId: CorpusId | null;
-  includeSpellbook: boolean;
-  ruleIds: string[];
 };
 
 /** JSON Schema string for WebLLM constrained decode. */
@@ -40,10 +30,7 @@ export function classifyJsonSchema(availableCorpora: string[]): string {
       'needsClarify',
       'questions',
       'assumptions',
-      'toolAllowlist',
       'corpusId',
-      'includeSpellbook',
-      'ruleIds',
     ],
     properties: {
       languageCode: { type: 'string' },
@@ -53,10 +40,7 @@ export function classifyJsonSchema(availableCorpora: string[]): string {
       needsClarify: { type: 'boolean' },
       questions: { type: 'array', items: { type: 'string' } },
       assumptions: { type: 'array', items: { type: 'string' } },
-      toolAllowlist: { type: 'array', items: { type: 'string' } },
       corpusId: { type: 'string', enum: corpusEnum },
-      includeSpellbook: { type: 'boolean' },
-      ruleIds: { type: 'array', items: { type: 'string' } },
     },
   });
 }
@@ -84,12 +68,12 @@ export class ClassifyParseError extends Error {
 }
 
 /**
- * Parse and validate LLM classify JSON. Tool/corpus names are intersected
- * with the runtime inventory by the caller.
+ * Parse and validate LLM classify JSON. Corpus ids are intersected with the
+ * runtime inventory; tools are no longer selected at classify time.
  */
 export function parseClassifyResult(
   raw: string,
-  inventory: { tools: Set<string>; corpora: Set<string> },
+  inventory: { corpora: Set<string> },
 ): ClassifyLlmPayload {
   const text = extractJsonObject(raw);
   let parsed: unknown;
@@ -132,10 +116,6 @@ export function parseClassifyResult(
     corpusId = null;
   }
 
-  const toolAllowlist = asStringArray(parsed['toolAllowlist']).filter((name) =>
-    inventory.tools.has(name),
-  );
-
   return {
     languageCode,
     languageConfidence,
@@ -144,10 +124,7 @@ export function parseClassifyResult(
     needsClarify: Boolean(parsed['needsClarify']),
     questions: asStringArray(parsed['questions']),
     assumptions: asStringArray(parsed['assumptions']),
-    toolAllowlist,
     corpusId,
-    includeSpellbook: Boolean(parsed['includeSpellbook']),
-    ruleIds: asStringArray(parsed['ruleIds']),
   };
 }
 
@@ -162,7 +139,9 @@ export function parseCitationsResult(raw: string): string[] {
   if (!isRecord(parsed)) {
     throw new ClassifyParseError('Citations output must be a JSON object.');
   }
-  return asStringArray(parsed['citations']).filter((c) => c.length > 0 && c.length < 120);
+  return asStringArray(parsed['citations']).filter(
+    (c) => c.length > 0 && c.length < 120,
+  );
 }
 
 export function toIntentResult(
@@ -178,21 +157,17 @@ export function toIntentResult(
   return {
     domain: payload.domain,
     confidence: payload.confidence,
-    toolAllowlist: payload.toolAllowlist,
     corpusId: payload.corpusId,
     language,
     needsClarify: payload.needsClarify,
     questions: payload.questions,
     assumptions: payload.assumptions,
-    ruleIds: payload.ruleIds,
-    includeSpellbook: payload.includeSpellbook,
     usedFallback: extras?.usedFallback,
     rawJsonPreview: extras?.rawJsonPreview,
   };
 }
 
 export function safeClassifyFallback(inventory: {
-  tools: string[];
   corpora: string[];
 }): IntentResult {
   const corpusId =
@@ -200,9 +175,8 @@ export function safeClassifyFallback(inventory: {
       ? (inventory.corpora[0] as CorpusId)
       : null;
   return {
-    domain: 'rules',
+    domain: 'judge',
     confidence: 0,
-    toolAllowlist: [...inventory.tools],
     corpusId,
     language: {
       code: 'und',
@@ -212,8 +186,6 @@ export function safeClassifyFallback(inventory: {
     needsClarify: false,
     questions: [],
     assumptions: [],
-    ruleIds: [],
-    includeSpellbook: false,
     usedFallback: true,
   };
 }

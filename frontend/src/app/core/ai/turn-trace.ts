@@ -7,7 +7,7 @@ export type TraceSpanName =
   | 'language'
   | 'ambiguity'
   | 'intent'
-  | 'source_plan'
+  | 'entity_extract'
   | 'mcp_sync'
   | 'rag_status'
   | 'rag_retrieve'

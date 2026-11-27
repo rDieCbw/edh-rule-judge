@@ -1,18 +1,19 @@
 # Frontend API reference
 
-Production TypeScript modules under `frontend/src` (specs excluded). **83** files.
+Production TypeScript modules under `frontend/src` (specs excluded). **85** files.
 
 | File | Symbols |
 |------|---------|
 | [frontend/src/app/app.config.ts](./app/app.config.ts.md) | 0 |
 | [frontend/src/app/app.routes.ts](./app/app.routes.ts.md) | 0 |
 | [frontend/src/app/app.ts](./app/app.ts.md) | 2 |
-| [frontend/src/app/core/ai/agent-orchestrator.service.ts](./app/core/ai/agent-orchestrator.service.ts.md) | 10 |
+| [frontend/src/app/core/ai/agent-orchestrator.service.ts](./app/core/ai/agent-orchestrator.service.ts.md) | 14 |
 | [frontend/src/app/core/ai/ai-runtime.service.ts](./app/core/ai/ai-runtime.service.ts.md) | 11 |
 | [frontend/src/app/core/ai/chat-message.mapper.ts](./app/core/ai/chat-message.mapper.ts.md) | 2 |
 | [frontend/src/app/core/ai/contracts.ts](./app/core/ai/contracts.ts.md) | 22 |
 | [frontend/src/app/core/ai/device-capability.ts](./app/core/ai/device-capability.ts.md) | 6 |
 | [frontend/src/app/core/ai/embedding-engine.service.ts](./app/core/ai/embedding-engine.service.ts.md) | 12 |
+| [frontend/src/app/core/ai/entity-extract.service.ts](./app/core/ai/entity-extract.service.ts.md) | 3 |
 | [frontend/src/app/core/ai/index.ts](./app/core/ai/index.ts.md) | 0 |
 | [frontend/src/app/core/ai/intent-router.service.ts](./app/core/ai/intent-router.service.ts.md) | 3 |
 | [frontend/src/app/core/ai/model-catalog.ts](./app/core/ai/model-catalog.ts.md) | 1 |
@@ -32,11 +33,11 @@ Production TypeScript modules under `frontend/src` (specs excluded). **83** file
 | [frontend/src/app/core/chat/index.ts](./app/core/chat/index.ts.md) | 0 |
 | [frontend/src/app/core/judge/ambiguity.ts](./app/core/judge/ambiguity.ts.md) | 2 |
 | [frontend/src/app/core/judge/classify-schema.ts](./app/core/judge/classify-schema.ts.md) | 14 |
+| [frontend/src/app/core/judge/entity-extract-schema.ts](./app/core/judge/entity-extract-schema.ts.md) | 14 |
 | [frontend/src/app/core/judge/fixtures/sample-questions.ts](./app/core/judge/fixtures/sample-questions.ts.md) | 0 |
 | [frontend/src/app/core/judge/index.ts](./app/core/judge/index.ts.md) | 0 |
-| [frontend/src/app/core/judge/judge-prompt.ts](./app/core/judge/judge-prompt.ts.md) | 8 |
+| [frontend/src/app/core/judge/judge-prompt.ts](./app/core/judge/judge-prompt.ts.md) | 9 |
 | [frontend/src/app/core/judge/language-detect.ts](./app/core/judge/language-detect.ts.md) | 2 |
-| [frontend/src/app/core/judge/source-plan.ts](./app/core/judge/source-plan.ts.md) | 2 |
 | [frontend/src/app/core/mcp/allowed-tools.ts](./app/core/mcp/allowed-tools.ts.md) | 3 |
 | [frontend/src/app/core/mcp/contracts.ts](./app/core/mcp/contracts.ts.md) | 12 |
 | [frontend/src/app/core/mcp/index.ts](./app/core/mcp/index.ts.md) | 0 |
@@ -51,7 +52,7 @@ Production TypeScript modules under `frontend/src` (specs excluded). **83** file
 | [frontend/src/app/core/rag/contracts.ts](./app/core/rag/contracts.ts.md) | 11 |
 | [frontend/src/app/core/rag/hybrid-retrieve.ts](./app/core/rag/hybrid-retrieve.ts.md) | 3 |
 | [frontend/src/app/core/rag/index.ts](./app/core/rag/index.ts.md) | 0 |
-| [frontend/src/app/core/rag/lexical-search.ts](./app/core/rag/lexical-search.ts.md) | 5 |
+| [frontend/src/app/core/rag/lexical-search.ts](./app/core/rag/lexical-search.ts.md) | 6 |
 | [frontend/src/app/core/rag/local-rag-engine.service.ts](./app/core/rag/local-rag-engine.service.ts.md) | 7 |
 | [frontend/src/app/core/rag/passages-prompt.ts](./app/core/rag/passages-prompt.ts.md) | 2 |
 | [frontend/src/app/core/rag/rules-chunker.ts](./app/core/rag/rules-chunker.ts.md) | 3 |
@@ -79,6 +80,7 @@ Production TypeScript modules under `frontend/src` (specs excluded). **83** file
 | [frontend/src/app/features/chat/models/chat-ui.models.ts](./app/features/chat/models/chat-ui.models.ts.md) | 6 |
 | [frontend/src/app/features/chat/pipes/markdown.pipe.ts](./app/features/chat/pipes/markdown.pipe.ts.md) | 2 |
 | [frontend/src/app/features/chat/utils/card-from-tool.ts](./app/features/chat/utils/card-from-tool.ts.md) | 5 |
+| [frontend/src/app/features/chat/utils/split-assistant-message.ts](./app/features/chat/utils/split-assistant-message.ts.md) | 2 |
 | [frontend/src/app/features/settings/settings.page.ts](./app/features/settings/settings.page.ts.md) | 13 |
 | [frontend/src/app/features/settings/settings.routes.ts](./app/features/settings/settings.routes.ts.md) | 0 |
 | [frontend/src/app/layout/app-shell.component.ts](./app/layout/app-shell.component.ts.md) | 4 |

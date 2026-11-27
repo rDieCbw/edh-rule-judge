@@ -1,6 +1,7 @@
 # Flow 03 — LLM classify
 
 No keyword/regex routing. Classification is a single structured WebLLM call.
+Tools are **not** chosen here — the answer path receives the full security-allowlisted registry.
 
 ```mermaid
 flowchart TD
@@ -9,7 +10,7 @@ flowchart TD
   ready -->|yes| prompt[buildClassifyPrompt + classifyJsonSchema]
   prompt --> gen[runtime.generate json_object]
   gen --> parse[parseClassifyResult]
-  parse -->|ok| filter[Intersect tools and corpora with inventory]
+  parse -->|ok| filter[Intersect corpusId with inventory]
   filter --> intent[toIntentResult]
   parse -->|fail| retry{attempt less than 2}
   retry -->|yes| gen
@@ -23,12 +24,9 @@ flowchart TD
 | Field | Meaning |
 |-------|---------|
 | `language` | ISO code + Intl display name + confidence |
-| `domain` | rules / deckbuilding / synergy / combo / clarify / out_of_scope |
-| `toolAllowlist` | Subset of live registry names |
+| `domain` | `judge` \| `out_of_scope` |
 | `corpusId` | `comprehensive_rules` or null |
 | `needsClarify` / `questions` / `assumptions` | English-canonical; localized later |
-| `ruleIds` | Passed to RAG lexical boost |
-| `includeSpellbook` | Judge prompt flag |
 | `usedFallback` | True after parse failures |
 
 Sources: [`intent-router.service.ts`](../../frontend/app/core/ai/intent-router.service.ts.md), [`classify-schema.ts`](../../frontend/app/core/judge/classify-schema.ts.md).

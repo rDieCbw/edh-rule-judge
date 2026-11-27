@@ -1,24 +1,28 @@
 # `frontend/src/app/core/rag/lexical-search.ts`
 
-Generated API reference. Symbols: **5**.
+Generated API reference. Symbols: **6**.
 
 ## Reverse call index (same-file)
 
+- `charAt` ← `ruleRefMatchesBoost`
 - `filter` ← `LexicalIndex.search`
 - `get` ← `LexicalIndex.constructor`, `LexicalIndex.search`
-- `has` ← `LexicalIndex.search`
+- `has` ← `ruleRefMatchesBoost`
 - `log` ← `LexicalIndex.search`
 - `map` ← `LexicalIndex.search`
 - `match` ← `tokenize`
 - `max` ← `LexicalIndex.search`
 - `push` ← `LexicalIndex.constructor`, `LexicalIndex.search`
 - `reduce` ← `LexicalIndex.constructor`
+- `ruleRefMatchesBoost` ← `LexicalIndex.search`
 - `set` ← `LexicalIndex.constructor`
 - `slice` ← `LexicalIndex.search`
 - `sort` ← `LexicalIndex.search`
+- `startsWith` ← `ruleRefMatchesBoost`
+- `test` ← `ruleRefMatchesBoost`
 - `tokenize` ← `LexicalIndex.constructor`, `LexicalIndex.search`
-- `toLowerCase` ← `LexicalIndex.search`, `tokenize`
-- `trim` ← `LexicalIndex.search`
+- `toLowerCase` ← `LexicalIndex.search`, `ruleRefMatchesBoost`, `tokenize`
+- `trim` ← `LexicalIndex.search`, `ruleRefMatchesBoost`
 
 ## Symbols
 
@@ -74,5 +78,17 @@ Generated API reference. Symbols: **5**.
   - `topK`: `number`
   - `ruleIds`: `string[]` — (optional) default=[]
 - **Returns:** `ScoredId[]`
-- **Calls:** `Math.log()`, `Math.max()`, `boostIds.has()`, `doc.ruleRef.toLowerCase()`, `doc.tf.get()`, `id.trim()`, `id.trim().toLowerCase()`, `ruleIds.map((id) => id.trim().toLowerCase()).filter()`, `ruleIds.map()`, `scored.push()`, `scored.slice()`, `scored.sort()`, `this.df.get()`, `tokenize()`
+- **Calls:** `Math.log()`, `Math.max()`, `doc.tf.get()`, `id.trim()`, `id.trim().toLowerCase()`, `ruleIds.map((id) => id.trim().toLowerCase()).filter()`, `ruleIds.map()`, `ruleRefMatchesBoost()`, `scored.push()`, `scored.slice()`, `scored.sort()`, `this.df.get()`, `tokenize()`
 - **Called by:** see module reverse index / flow diagrams
+
+### `ruleRefMatchesBoost`
+- **Kind:** function
+- **File:** `frontend/src/app/core/rag/lexical-search.ts:101`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `ruleRef`: `string`
+  - `boostIds`: `ReadonlySet<string>`
+- **Returns:** `boolean`
+- **Calls:** `/[a-z]/i.test()`, `boostIds.has()`, `ref.charAt()`, `ref.startsWith()`, `ruleRef.trim()`, `ruleRef.trim().toLowerCase()`
+- **Called by:** `LexicalIndex.search`

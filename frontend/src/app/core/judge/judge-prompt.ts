@@ -1,6 +1,13 @@
 import type { ToolDescriptor } from '../../shared';
 import type { DetectedLanguage } from './language-detect';
-import { SOURCE_PRIORITY } from './source-plan';
+
+/** Source priority codes for the judge system prompt (highest first). */
+export const SOURCE_PRIORITY = [
+  'comprehensive_rules',
+  'oracle_text',
+  'rulings',
+  'commander_spellbook',
+] as const;
 
 export type JudgePromptInput = {
   language: DetectedLanguage;
@@ -57,23 +64,56 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
 
 export function buildClassifyPrompt(input: {
   message: string;
-  availableTools: string[];
   availableCorpora: string[];
 }): string {
   return [
-    'You classify a Magic: The Gathering judge chat turn.',
+    'You are a Magic: The Gathering rules judge',
+    'You are created to help users with: ',
+    '- Magic: The Gathering complex rules questions',
+    '- Magic: The Gathering card information questions',
+    '- Magic: The Gathering card rulings questions',
+    '- Magic: The Gathering cards interactions questions',
     'Return ONLY one JSON object matching the schema. No markdown fences.',
     'Detect the user message language (ISO 639-1). Use "und" if unknown.',
-    'Pick domain: rules | deckbuilding | synergy | combo | clarify | out_of_scope.',
-    'needsClarify=true when board state or card names are too vague to judge.',
+    'Pick domain: judge (default) | out_of_scope.',
+    'Use judge for any Magic rules, cards, board state, or combo question.',
+    'Use out_of_scope only when the message is not about Magic: The Gathering.',
+    'needsClarify=true only when board state or card identity is too vague to judge.',
+    'If the user already named cards, do not ask which cards they mean; set needsClarify=false.',
+    'questions must be empty when needsClarify=false.',
     'questions and assumptions must be English canonical strings (localized later).',
-    'toolAllowlist: subset of availableTools only (empty for clarify/out_of_scope).',
-    'corpusId: one of availableCorpora, or null when no local corpus applies.',
-    'includeSpellbook: true only when combo/Spellbook tools are needed.',
-    'ruleIds: any Comprehensive Rules ids clearly relevant (may be empty).',
+    'Do not translate localized keyword names in assumptions (e.g. never invent that iniciativa means haste).',
+    'corpusId: one of availableCorpora for judge turns, or null for out_of_scope.',
     '',
-    `availableTools: ${JSON.stringify(input.availableTools)}`,
     `availableCorpora: ${JSON.stringify(input.availableCorpora)}`,
+    '',
+    'User message:',
+    input.message,
+  ].join('\n');
+}
+
+export function buildEntityExtractPrompt(input: {
+  message: string;
+  availableTools: string[];
+  languageCode: string;
+}): string {
+  return [
+    'Extract research needs for a Magic: The Gathering judge question.',
+    'Return ONLY one JSON object matching the schema. No markdown fences.',
+    'keywordPhrases: keyword abilities/actions EXACTLY as the user wrote them (any language).',
+    'abilityPhrases: other ability text snippets the user wrote (may be empty).',
+    'cardNames: proper card names as the user wrote them (any language / localized print names OK). Do not translate.',
+    'Generic unnamed creatures/spells are NOT cardNames — leave cardNames empty for those.',
+    'Do NOT put keyword abilities into cardNames. Do NOT invent English keyword translations.',
+    'needsClarify=true only if the board is too vague after naming what you extracted.',
+    'questions: English clarifying questions only when needsClarify=true; else [].',
+    'researchCalls: prefer lookup_glossary for keyword/ability phrases (args {term, language}).',
+    'Do not use get_card_by_name / search_cards for keyword phrases — glossary comes first; cards are resolved later if needed.',
+    'Optional: get_catalog as a supplement only.',
+    'Example shape: {"cardNames":[],"keywordPhrases":["..."],"abilityPhrases":[],"needsClarify":false,"questions":[],"researchCalls":[{"name":"lookup_glossary","args":{"term":"...","language":"pt"}}]}',
+    '',
+    `languageCode: ${input.languageCode}`,
+    `availableTools: ${JSON.stringify(input.availableTools)}`,
     '',
     'User message:',
     input.message,
@@ -82,10 +122,10 @@ export function buildClassifyPrompt(input: {
 
 export function buildCitationsExtractPrompt(answer: string): string {
   return [
-    'Extract citation strings from this Magic judge answer.',
+    'Extract citation strings from this Magic: The Gathering comprehensive rules book (CR).',
     'Return ONLY JSON: {"citations":["..."]}.',
-    'Include CR rule ids as "CR {id}" and other short source lines referenced.',
-    'Do not invent citations that are not present in the answer.',
+    'Include rule ids as "{rule_id}" and other short source lines referenced.',
+    'Do not invent citations that are not present in the CR.',
     '',
     answer,
   ].join('\n');
@@ -102,7 +142,7 @@ export function buildClarifyLocalizePrompt(
       : `${language.displayName} (${language.code})`;
   const list = questions.map((q, i) => `${i + 1}. ${q}`).join('\n');
   return [
-    `Rewrite the following clarifying questions in ${target}.`,
+    `Rewrite the following clarifying questions in ${target} for the user.`,
     'Output only the localized questions as a short numbered list.',
     'Do not answer the rules question itself.',
     '',
@@ -139,7 +179,7 @@ export function outOfScopeFallbackMessage(
   language: DetectedLanguage,
 ): string {
   if (language.code === 'und') {
-    return 'I only help with Magic: The Gathering rules, cards, and combos.';
+    return 'I only help with Magic: The Gathering rules';
   }
-  return `I only help with Magic: The Gathering rules, cards, and combos. (Reply language: ${language.displayName}.)`;
+  return `I only help with Magic: The Gathering rules (Reply language: ${language.displayName}.)`;
 }

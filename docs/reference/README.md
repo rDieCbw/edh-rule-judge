@@ -48,6 +48,7 @@ Generators:
 5. [05-mcp-tool-call.md](./flows/05-mcp-tool-call.md)
 6. [06-bootstrap.md](./flows/06-bootstrap.md)
 7. [07-backend-gateway.md](./flows/07-backend-gateway.md)
+8. [08-glossary-research.md](./flows/08-glossary-research.md)
 
 ## Maintenance rule
 

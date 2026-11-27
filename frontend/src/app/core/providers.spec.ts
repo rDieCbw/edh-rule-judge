@@ -82,8 +82,8 @@ describe('coreAiProviders', () => {
       availableTools: ['search_local_rules'],
       availableCorpora: ['comprehensive_rules'],
     });
-    // Runtime not ready → safe LLM fallback defaults to rules.
-    expect(intent.domain).toBe('rules');
+    // Runtime not ready → safe LLM fallback defaults to judge.
+    expect(intent.domain).toBe('judge');
     expect(intent.usedFallback).toBe(true);
   });
 });

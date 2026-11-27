@@ -5,18 +5,15 @@ export {
 } from './language-detect';
 export { ambiguityFromClassify, type AmbiguityAnalysis } from './ambiguity';
 export {
-  intersectToolAllowlist,
-  SOURCE_PRIORITY,
-  type SourceKind,
-} from './source-plan';
-export {
   buildJudgeSystemPrompt,
   buildClassifyPrompt,
+  buildEntityExtractPrompt,
   buildCitationsExtractPrompt,
   buildClarifyLocalizePrompt,
   buildOutOfScopeLocalizePrompt,
   clarifyFallbackMessage,
   outOfScopeFallbackMessage,
+  SOURCE_PRIORITY,
   type JudgePromptInput,
 } from './judge-prompt';
 export {
@@ -31,4 +28,14 @@ export {
   type ClassifyLlmPayload,
   type CitationsLlmPayload,
 } from './classify-schema';
+export {
+  entityExtractJsonSchema,
+  parseEntityExtractResult,
+  emptyEntityExtract,
+  planResearchCalls,
+  ensureResearchCalls,
+  isCardLookupTool,
+  type EntityExtractPayload,
+  type ResearchToolCall,
+} from './entity-extract-schema';
 export { SAMPLE_QUESTIONS } from './fixtures/sample-questions';

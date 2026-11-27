@@ -12,6 +12,8 @@ export const ALLOWED_TOOL_NAMES = [
   'get_rules_document',
   'get_rule_by_id',
   'search_local_rules',
+  'lookup_glossary',
+  'get_catalog',
 ] as const;
 
 export type AllowedToolName = (typeof ALLOWED_TOOL_NAMES)[number];
@@ -25,26 +27,28 @@ export function isAllowedToolName(name: string): boolean {
 }
 
 const REMOTE_DOMAINS: Record<string, Domain[]> = {
-  search_cards: ['deckbuilding', 'rules'],
-  get_card: ['deckbuilding', 'rules'],
-  get_card_rulings: ['rules'],
-  get_card_by_name: ['deckbuilding', 'rules'],
-  search_combos: ['combo', 'synergy'],
-  get_combo: ['combo'],
-  find_combos_for_cards: ['combo', 'deckbuilding'],
-  get_rules_document: ['rules'],
-  get_rule_by_id: ['rules'],
+  search_cards: ['judge'],
+  get_card: ['judge'],
+  get_card_rulings: ['judge'],
+  get_card_by_name: ['judge'],
+  search_combos: ['judge'],
+  get_combo: ['judge'],
+  find_combos_for_cards: ['judge'],
+  get_rules_document: ['judge'],
+  get_rule_by_id: ['judge'],
+  lookup_glossary: ['judge'],
+  get_catalog: ['judge'],
 };
 
 export function domainsForRemoteTool(name: string): Domain[] {
-  return REMOTE_DOMAINS[name] ?? ['rules'];
+  return REMOTE_DOMAINS[name] ?? ['judge'];
 }
 
 export const SEARCH_LOCAL_RULES_TOOL: ToolDescriptor = {
   name: 'search_local_rules',
   description:
     'Search the local Comprehensive Rules index in the browser (semantic + lexical). Use for rules questions. Optionally filter by rule_number (e.g. 104.3c) or section id.',
-  domains: ['rules'],
+  domains: ['judge'],
   source: 'local',
   inputSchema: {
     type: 'object',
@@ -156,5 +160,26 @@ export const REMOTE_TOOL_FALLBACK_SCHEMAS: Record<string, object> = {
     additionalProperties: false,
     required: ['rule_id'],
     properties: { rule_id: { type: 'string' } },
+  },
+  lookup_glossary: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['term'],
+    properties: {
+      term: { type: 'string' },
+      language: { type: 'string' },
+    },
+  },
+  get_catalog: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['name'],
+    properties: {
+      name: {
+        type: 'string',
+        description:
+          'Scryfall catalog id, e.g. keyword-abilities, keyword-actions, creature-types',
+      },
+    },
   },
 };

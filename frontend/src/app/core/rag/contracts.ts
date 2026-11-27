@@ -5,7 +5,7 @@ export type RagQuery = {
   text: string;
   topK: number;
   rerank?: boolean;
-  /** Exact rule refs from LLM classify — used for lexical boost (no regex extraction). */
+  /** Optional rule refs for lexical boost (glossary locales.rule_id; exact or child). */
   ruleIds?: string[];
 };
 

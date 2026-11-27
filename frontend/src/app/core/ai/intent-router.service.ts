@@ -30,20 +30,17 @@ export class IntentRouterService implements IntentRouterPort {
     recentLocalHints?: string[];
   }): Promise<IntentResult> {
     void input.recentLocalHints;
-    const tools = [...input.availableTools];
+    // Tools stay on the answer path (full registry). Classify only picks domain/corpus.
+    void input.availableTools;
     const corpora = [...input.availableCorpora];
-    const inventory = {
-      tools: new Set(tools),
-      corpora: new Set(corpora),
-    };
+    const inventory = { corpora: new Set(corpora) };
 
     if (!this.runtime.isReady()) {
-      return safeClassifyFallback({ tools, corpora });
+      return safeClassifyFallback({ corpora });
     }
 
     const prompt = buildClassifyPrompt({
       message: input.message,
-      availableTools: tools,
       availableCorpora: corpora,
     });
     const schema = classifyJsonSchema(corpora);
@@ -71,7 +68,7 @@ export class IntentRouterService implements IntentRouterPort {
       }
     }
 
-    const fallback = safeClassifyFallback({ tools, corpora });
+    const fallback = safeClassifyFallback({ corpora });
     return {
       ...fallback,
       rawJsonPreview: truncateText(lastRaw, 400),

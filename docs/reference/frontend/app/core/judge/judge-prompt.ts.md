@@ -1,18 +1,18 @@
 # `frontend/src/app/core/judge/judge-prompt.ts`
 
-Generated API reference. Symbols: **8**.
+Generated API reference. Symbols: **9**.
 
 ## Reverse call index (same-file)
 
-- `join` ← `buildCitationsExtractPrompt`, `buildClarifyLocalizePrompt`, `buildClassifyPrompt`, `buildJudgeSystemPrompt`, `buildOutOfScopeLocalizePrompt`, `clarifyFallbackMessage`
+- `join` ← `buildCitationsExtractPrompt`, `buildClarifyLocalizePrompt`, `buildClassifyPrompt`, `buildEntityExtractPrompt`, `buildJudgeSystemPrompt`, `buildOutOfScopeLocalizePrompt`, `clarifyFallbackMessage`
 - `map` ← `buildClarifyLocalizePrompt`, `buildJudgeSystemPrompt`, `clarifyFallbackMessage`
-- `stringify` ← `buildClassifyPrompt`
+- `stringify` ← `buildClassifyPrompt`, `buildEntityExtractPrompt`
 
 ## Symbols
 
 ### `JudgePromptInput`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:5`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:12`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -25,7 +25,7 @@ Generated API reference. Symbols: **8**.
 
 ### `buildJudgeSystemPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:16`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:23`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -59,30 +59,70 @@ Generated API reference. Symbols: **8**.
 
 ### `buildClassifyPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:58`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:65`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `input`: `{
+  message: string;
+  availableCorpora: string[];
+}`
+- **Returns:** `string`
+- **Calls:** `JSON.stringify()`, `[
+    'You are a Magic: The Gathering rules judge',
+    'You are created to help users with: ',
+    '- Magic: The Gathering complex rules questions',
+    '- Magic: The Gathering card information questions',
+    '- Magic: The Gathering card rulings questions',
+    '- Magic: The Gathering cards interactions questions',
+    'Return ONLY one JSON object matching the schema. No markdown fences.',
+    'Detect the user message language (ISO 639-1). Use "und" if unknown.',
+    'Pick domain: judge (default) | out_of_scope.',
+    'Use judge for any Magic rules, cards, board state, or combo question.',
+    'Use out_of_scope only when the message is not about Magic: The Gathering.',
+    'needsClarify=true only when board state or card identity is too vague to judge.',
+    'If the user already named cards, do not ask which cards they mean; set needsClarify=false.',
+    'questions must be empty when needsClarify=false.',
+    'questions and assumptions must be English canonical strings (localized later).',
+    'Do not translate localized keyword names in assumptions (e.g. never invent that iniciativa means haste).',
+    'corpusId: one of availableCorpora for judge turns, or null for out_of_scope.',
+    '',
+    `availableCorpora: ${JSON.stringify(input.availableCorpora)}`,
+    '',
+    'User message:',
+    input.message,
+  ].join()`
+- **Called by:** see module reverse index / flow diagrams
+
+### `buildEntityExtractPrompt`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:95`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `input`: `{
   message: string;
   availableTools: string[];
-  availableCorpora: string[];
+  languageCode: string;
 }`
 - **Returns:** `string`
 - **Calls:** `JSON.stringify()`, `[
-    'You classify a Magic: The Gathering judge chat turn.',
+    'Extract research needs for a Magic: The Gathering judge question.',
     'Return ONLY one JSON object matching the schema. No markdown fences.',
-    'Detect the user message language (ISO 639-1). Use "und" if unknown.',
-    'Pick domain: rules | deckbuilding | synergy | combo | clarify | out_of_scope.',
-    'needsClarify=true when board state or card names are too vague to judge.',
-    'questions and assumptions must be English canonical strings (localized later).',
-    'toolAllowlist: subset of availableTools only (empty for clarify/out_of_scope).',
-    'corpusId: one of availableCorpora, or null when no local corpus applies.',
-    'includeSpellbook: true only when combo/Spellbook tools are needed.',
-    'ruleIds: any Comprehensive Rules ids clearly relevant (may be empty).',
+    'keywordPhrases: keyword abilities/actions EXACTLY as the user wrote them (any language).',
+    'abilityPhrases: other ability text snippets the user wrote (may be empty).',
+    'cardNames: proper card names as the user wrote them (any language / localized print names OK). Do not translate.',
+    'Generic unnamed creatures/spells are NOT cardNames — leave cardNames empty for those.',
+    'Do NOT put keyword abilities into cardNames. Do NOT invent English keyword translations.',
+    'needsClarify=true only if the board is too vague after naming what you extracted.',
+    'questions: English clarifying questions only when needsClarify=true; else [].',
+    'researchCalls: prefer lookup_glossary for keyword/ability phrases (args {term, language}).',
+    'Do not use get_card_by_name / search_cards for keyword phrases — glossary comes first; cards are resolved later if needed.',
+    'Optional: get_catalog as a supplement only.',
+    'Example shape: {"cardNames":[],"keywordPhrases":["..."],"abilityPhrases":[],"needsClarify":false,"questions":[],"researchCalls":[{"name":"lookup_glossary","args":{"term":"...","language":"pt"}}]}',
     '',
+    `languageCode: ${input.languageCode}`,
     `availableTools: ${JSON.stringify(input.availableTools)}`,
-    `availableCorpora: ${JSON.stringify(input.availableCorpora)}`,
     '',
     'User message:',
     input.message,
@@ -91,17 +131,17 @@ Generated API reference. Symbols: **8**.
 
 ### `buildCitationsExtractPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:83`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:123`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `answer`: `string`
 - **Returns:** `string`
 - **Calls:** `[
-    'Extract citation strings from this Magic judge answer.',
+    'Extract citation strings from this Magic: The Gathering comprehensive rules book (CR).',
     'Return ONLY JSON: {"citations":["..."]}.',
-    'Include CR rule ids as "CR {id}" and other short source lines referenced.',
-    'Do not invent citations that are not present in the answer.',
+    'Include rule ids as "{rule_id}" and other short source lines referenced.',
+    'Do not invent citations that are not present in the CR.',
     '',
     answer,
   ].join()`
@@ -109,7 +149,7 @@ Generated API reference. Symbols: **8**.
 
 ### `buildClarifyLocalizePrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:95`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:135`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -117,7 +157,7 @@ Generated API reference. Symbols: **8**.
   - `questions`: `string[]`
 - **Returns:** `string`
 - **Calls:** `[
-    `Rewrite the following clarifying questions in ${target}.`,
+    `Rewrite the following clarifying questions in ${target} for the user.`,
     'Output only the localized questions as a short numbered list.',
     'Do not answer the rules question itself.',
     '',
@@ -127,7 +167,7 @@ Generated API reference. Symbols: **8**.
 
 ### `buildOutOfScopeLocalizePrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:114`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:154`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -141,7 +181,7 @@ Generated API reference. Symbols: **8**.
 
 ### `clarifyFallbackMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:127`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:167`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -153,7 +193,7 @@ Generated API reference. Symbols: **8**.
 
 ### `outOfScopeFallbackMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:138`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:178`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

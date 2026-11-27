@@ -34,13 +34,14 @@ Architectural specification for **Magic AI**: a Magic: The Gathering assistant w
 | MCP transport (initial) | HTTP/SSE from browser to FastAPI (same origin via `/api` proxy) |
 | Initial MCP tools | Mirror of existing REST endpoints (cards, rulings, spellbook) |
 | Initial RAG corpus | Comprehensive Rules only (chunk + embed on client) |
-| Extensibility | Domain-scoped intents and tools: `rules`, then `deckbuilding`, `synergy`, `combo` |
+| Extensibility | Domains: `judge` \| `out_of_scope` (deckbuilding later) |
 | Turn classify | Single on-device LLM JSON classify (no tinyld / keyword regex routing) |
-| Tool / corpus plan | Dynamic from live MCP registry inventory + LLM allowlist |
+| Tool / corpus plan | Full security-allowlisted MCP inventory on answer path; corpus from classify |
 
 ## Current baseline (audit summary)
 
 - Backend: FastAPI data gateway — REST + Streamable HTTP MCP (`/api/mcp`); Scryfall, Commander Spellbook, Comprehensive Rules. No AI inference libraries.
 - Frontend: Angular 22 chat app with WebLLM (chat), Transformers.js (multilingual embeddings), local RAG (hybrid BM25 + vectors), MCP client, Tool Registry, Agent Orchestrator, Flow Trace UI.
-- Classify path: `mcp_sync` → LLM structured classify → language / ambiguity / intent / source_plan spans → early-exit localize or RAG + tools + answer → LLM citation extract → IndexedDB persist.
+- Classify path: `mcp_sync` → LLM classify → language / ambiguity / intent → `entity_extract` + selective research tools → RAG → answer with selective tools → citation extract → IndexedDB persist.
+- Glossary: backend flat JSON SoT (`lookup_glossary`) with online fill-on-miss.
 - Living docs: regenerate with `./scripts/docs/generate-all.sh` (see [`docs/reference/README.md`](../reference/README.md)).

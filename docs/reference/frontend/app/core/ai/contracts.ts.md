@@ -59,14 +59,11 @@ Generated API reference. Symbols: **22**.
 - **Returns:** `{
   domain: Domain;
   confidence: number;
-  toolAllowlist: string[];
   corpusId: CorpusId | null;
   language: DetectedLanguage;
   needsClarify: boolean;
   questions: string[];
   assumptions: string[];
-  ruleIds: string[];
-  includeSpellbook: boolean;
   /** True when JSON parse failed and safe defaults were applied. */
   usedFallback?: boolean;
   rawJsonPreview?: string;
@@ -75,7 +72,7 @@ Generated API reference. Symbols: **22**.
 
 ### `GenerateResponseFormat`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/ai/contracts.ts:48`
+- **File:** `frontend/src/app/core/ai/contracts.ts:45`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -86,7 +83,7 @@ Generated API reference. Symbols: **22**.
 
 ### `GenerateRequest`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/ai/contracts.ts:53`
+- **File:** `frontend/src/app/core/ai/contracts.ts:50`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -101,7 +98,7 @@ Generated API reference. Symbols: **22**.
 
 ### `GenerateEvent`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/ai/contracts.ts:62`
+- **File:** `frontend/src/app/core/ai/contracts.ts:59`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `| { type: 'token'; text: string }
@@ -111,7 +108,7 @@ Generated API reference. Symbols: **22**.
 
 ### `ModelKind`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/ai/contracts.ts:67`
+- **File:** `frontend/src/app/core/ai/contracts.ts:64`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `'chat' | 'embedding' | 'rerank'`
@@ -119,7 +116,7 @@ Generated API reference. Symbols: **22**.
 
 ### `ModelCatalogEntry`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/ai/contracts.ts:69`
+- **File:** `frontend/src/app/core/ai/contracts.ts:66`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -134,7 +131,7 @@ Generated API reference. Symbols: **22**.
 
 ### `ModelInstallStatus`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/ai/contracts.ts:78`
+- **File:** `frontend/src/app/core/ai/contracts.ts:75`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -147,14 +144,14 @@ Generated API reference. Symbols: **22**.
 
 ### `AgentOrchestratorPort`
 - **Kind:** interface
-- **File:** `frontend/src/app/core/ai/contracts.ts:85`
+- **File:** `frontend/src/app/core/ai/contracts.ts:82`
 - **Export:** yes
 - **Visibility:** public
 - **Called by:** see module reverse index / flow diagrams
 
 ### `AgentOrchestratorPort.submitTurn`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/ai/contracts.ts:86`
+- **File:** `frontend/src/app/core/ai/contracts.ts:83`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -164,7 +161,7 @@ Generated API reference. Symbols: **22**.
 
 ### `AgentOrchestratorPort.cancelTurn`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/ai/contracts.ts:87`
+- **File:** `frontend/src/app/core/ai/contracts.ts:84`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -174,14 +171,14 @@ Generated API reference. Symbols: **22**.
 
 ### `IntentRouterPort`
 - **Kind:** interface
-- **File:** `frontend/src/app/core/ai/contracts.ts:90`
+- **File:** `frontend/src/app/core/ai/contracts.ts:87`
 - **Export:** yes
 - **Visibility:** public
 - **Called by:** see module reverse index / flow diagrams
 
 ### `IntentRouterPort.classify`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/ai/contracts.ts:91`
+- **File:** `frontend/src/app/core/ai/contracts.ts:88`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -196,14 +193,14 @@ Generated API reference. Symbols: **22**.
 
 ### `LocalAiRuntimePort`
 - **Kind:** interface
-- **File:** `frontend/src/app/core/ai/contracts.ts:99`
+- **File:** `frontend/src/app/core/ai/contracts.ts:96`
 - **Export:** yes
 - **Visibility:** public
 - **Called by:** see module reverse index / flow diagrams
 
 ### `LocalAiRuntimePort.isReady`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/ai/contracts.ts:100`
+- **File:** `frontend/src/app/core/ai/contracts.ts:97`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -212,7 +209,7 @@ Generated API reference. Symbols: **22**.
 
 ### `LocalAiRuntimePort.generate`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/ai/contracts.ts:101`
+- **File:** `frontend/src/app/core/ai/contracts.ts:98`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -222,14 +219,14 @@ Generated API reference. Symbols: **22**.
 
 ### `ModelManagerPort`
 - **Kind:** interface
-- **File:** `frontend/src/app/core/ai/contracts.ts:104`
+- **File:** `frontend/src/app/core/ai/contracts.ts:101`
 - **Export:** yes
 - **Visibility:** public
 - **Called by:** see module reverse index / flow diagrams
 
 ### `ModelManagerPort.listCatalog`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/ai/contracts.ts:105`
+- **File:** `frontend/src/app/core/ai/contracts.ts:102`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -238,7 +235,7 @@ Generated API reference. Symbols: **22**.
 
 ### `ModelManagerPort.getStatus`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/ai/contracts.ts:106`
+- **File:** `frontend/src/app/core/ai/contracts.ts:103`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -248,7 +245,7 @@ Generated API reference. Symbols: **22**.
 
 ### `ModelManagerPort.ensureReady`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/ai/contracts.ts:107`
+- **File:** `frontend/src/app/core/ai/contracts.ts:104`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

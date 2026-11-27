@@ -30,7 +30,7 @@ Generated API reference. Symbols: **14**.
   | 'language'
   | 'ambiguity'
   | 'intent'
-  | 'source_plan'
+  | 'entity_extract'
   | 'mcp_sync'
   | 'rag_status'
   | 'rag_retrieve'

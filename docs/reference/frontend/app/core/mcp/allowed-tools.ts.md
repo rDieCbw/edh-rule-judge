@@ -10,7 +10,7 @@ Generated API reference. Symbols: **3**.
 
 ### `AllowedToolName`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/mcp/allowed-tools.ts:17`
+- **File:** `frontend/src/app/core/mcp/allowed-tools.ts:19`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `(typeof ALLOWED_TOOL_NAMES)[number]`
@@ -18,7 +18,7 @@ Generated API reference. Symbols: **3**.
 
 ### `isAllowedToolName`
 - **Kind:** function
-- **File:** `frontend/src/app/core/mcp/allowed-tools.ts:23`
+- **File:** `frontend/src/app/core/mcp/allowed-tools.ts:25`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -29,7 +29,7 @@ Generated API reference. Symbols: **3**.
 
 ### `domainsForRemoteTool`
 - **Kind:** function
-- **File:** `frontend/src/app/core/mcp/allowed-tools.ts:39`
+- **File:** `frontend/src/app/core/mcp/allowed-tools.ts:43`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

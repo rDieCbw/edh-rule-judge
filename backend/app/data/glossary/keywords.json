@@ -1,0 +1,166 @@
+{
+  "meta": {
+    "comprehensiveRulesVersion": "2026-11-06",
+    "updatedAt": "2026-11-27T00:00:00+00:00",
+    "sources": [
+      "wizards-keyword-glossary",
+      "scryfall-catalog",
+      "mtgjson-keywords"
+    ],
+    "stale": false
+  },
+  "entries": [
+    {
+      "id": "first_strike",
+      "englishCanonical": "first strike",
+      "kind": "keyword_ability",
+      "locales": {
+        "en": {
+          "term": "First Strike",
+          "definition": "Creatures with first strike deal combat damage before creatures without first strike or double strike.",
+          "rule_id": "702.7"
+        },
+        "pt": {
+          "term": "Iniciativa",
+          "definition": "Criaturas com iniciativa causam todo o seu dano de combate antes das criaturas sem iniciativa ou golpe duplo.",
+          "rule_id": "702.7"
+        }
+      },
+      "aliases": ["iniciativa", "first strike", "firststrike"],
+      "sourceUrl": "https://magic.wizards.com/pt-BR/keyword-glossary"
+    },
+    {
+      "id": "deathtouch",
+      "englishCanonical": "deathtouch",
+      "kind": "keyword_ability",
+      "locales": {
+        "en": {
+          "term": "Deathtouch",
+          "definition": "Any amount of combat damage a creature with deathtouch deals to a creature is enough to destroy it.",
+          "rule_id": "702.2"
+        },
+        "pt": {
+          "term": "Toque Mortífero",
+          "definition": "Qualquer quantidade de dano de combate que uma criatura com toque mortífero causa a uma criatura é suficiente para destruí-la.",
+          "rule_id": "702.2"
+        }
+      },
+      "aliases": ["deathtouch", "toque mortífero", "toque mortifero"],
+      "sourceUrl": "https://magic.wizards.com/pt-BR/keyword-glossary"
+    },
+    {
+      "id": "double_strike",
+      "englishCanonical": "double strike",
+      "kind": "keyword_ability",
+      "locales": {
+        "en": {
+          "term": "Double Strike",
+          "definition": "Creatures with double strike deal both first-strike and regular combat damage.",
+          "rule_id": "702.4"
+        },
+        "pt": {
+          "term": "Golpe Duplo",
+          "definition": "Criaturas com golpe duplo causam dano de combate duas vezes.",
+          "rule_id": "702.4"
+        }
+      },
+      "aliases": ["golpe duplo", "double strike", "doublestrike"],
+      "sourceUrl": "https://magic.wizards.com/pt-BR/keyword-glossary"
+    },
+    {
+      "id": "haste",
+      "englishCanonical": "haste",
+      "kind": "keyword_ability",
+      "locales": {
+        "en": {
+          "term": "Haste",
+          "definition": "A creature with haste can attack and tap as soon as it comes under your control.",
+          "rule_id": "702.10"
+        },
+        "pt": {
+          "term": "Ímpeto",
+          "definition": "Uma criatura com ímpeto pode atacar e ativar habilidades com o símbolo de virar assim que passa ao seu controle.",
+          "rule_id": "702.10"
+        }
+      },
+      "aliases": ["ímpeto", "impeto", "haste"],
+      "sourceUrl": "https://magic.wizards.com/pt-BR/keyword-glossary"
+    },
+    {
+      "id": "flying",
+      "englishCanonical": "flying",
+      "kind": "keyword_ability",
+      "locales": {
+        "en": {
+          "term": "Flying",
+          "definition": "A creature with flying can only be blocked by creatures with flying or reach.",
+          "rule_id": "702.9"
+        },
+        "pt": {
+          "term": "Voar",
+          "definition": "Uma criatura com voar só pode ser bloqueada por criaturas com voar ou alcance.",
+          "rule_id": "702.9"
+        }
+      },
+      "aliases": ["voar", "flying"],
+      "sourceUrl": "https://magic.wizards.com/pt-BR/keyword-glossary"
+    },
+    {
+      "id": "trample",
+      "englishCanonical": "trample",
+      "kind": "keyword_ability",
+      "locales": {
+        "en": {
+          "term": "Trample",
+          "definition": "An attacking creature with trample can deal excess combat damage to the player or planeswalker it is attacking.",
+          "rule_id": "702.19"
+        },
+        "pt": {
+          "term": "Atropelar",
+          "definition": "Uma criatura atacante com atropelar pode causar o excesso de dano de combate ao jogador ou planeswalker que está atacando.",
+          "rule_id": "702.19"
+        }
+      },
+      "aliases": ["atropelar", "trample"],
+      "sourceUrl": "https://magic.wizards.com/pt-BR/keyword-glossary"
+    },
+    {
+      "id": "vigilance",
+      "englishCanonical": "vigilance",
+      "kind": "keyword_ability",
+      "locales": {
+        "en": {
+          "term": "Vigilance",
+          "definition": "Attacking does not cause creatures with vigilance to tap.",
+          "rule_id": "702.20"
+        },
+        "pt": {
+          "term": "Vigilância",
+          "definition": "Atacar não faz com que criaturas com vigilância sejam viradas.",
+          "rule_id": "702.20"
+        }
+      },
+      "aliases": ["vigilância", "vigilancia", "vigilance"],
+      "sourceUrl": "https://magic.wizards.com/pt-BR/keyword-glossary"
+    },
+    {
+      "id": "lifelink",
+      "englishCanonical": "lifelink",
+      "kind": "keyword_ability",
+      "locales": {
+        "en": {
+          "term": "Lifelink",
+          "definition": "Damage dealt by a source with lifelink causes its controller to gain that much life.",
+          "rule_id": "702.15"
+        },
+        "pt": {
+          "term": "Vínculo com a Vida",
+          "definition": "Dano causado por uma fonte com vínculo com a vida faz com que seu controlador ganhe aquela quantidade de pontos de vida.",
+          "rule_id": "702.15"
+        }
+      },
+      "aliases": ["vínculo com a vida", "vinculo com a vida", "lifelink"],
+      "sourceUrl": "https://magic.wizards.com/pt-BR/keyword-glossary"
+    }
+  ]
+}

@@ -36,8 +36,8 @@ Any edit that affects how a user message becomes the on-screen answer, including
 | `language` | Language from LLM classify (`detail.source: 'llm'`) |
 | `ambiguity` | Clarify / assumptions from LLM classify |
 | `intent` | Domain routing from LLM classify |
-| `source_plan` | Corpus + tool allowlist chosen dynamically |
-| `mcp_sync` | Remote tool discovery (runs before classify) |
+| `entity_extract` | Cards / keywords / researchCalls planned for pre-RAG tools |
+| `mcp_sync` | Remote tool discovery (runs before classify; full inventory) |
 | `rag_status` | Local index readiness |
 | `rag_retrieve` | Passages + scores |
 | `system_prompt` | Prompt size / hash / preview |

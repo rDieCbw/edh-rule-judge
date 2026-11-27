@@ -1,9 +1,5 @@
 export type Domain =
-  | 'rules'
-  | 'deckbuilding'
-  | 'synergy'
-  | 'combo'
-  | 'clarify'
+  | 'judge'
   | 'out_of_scope';
 
 export type CorpusId = 'comprehensive_rules';

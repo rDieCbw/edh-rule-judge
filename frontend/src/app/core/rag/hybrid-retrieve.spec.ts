@@ -57,6 +57,29 @@ describe('hybridRetrieve', () => {
     expect(hits[0]?.id).toBe('100.1a');
   });
 
+  it('boosts child rule refs when parent ruleId is supplied', () => {
+    const lexical = new LexicalIndex([
+      ...CHUNKS,
+      {
+        id: '702.7b',
+        ruleRef: '702.7b',
+        text: '702.7b. First strike combat damage step.',
+        embedding: unit(3),
+      },
+      {
+        id: '999.1',
+        ruleRef: '999.1',
+        text: '999.1. Unrelated filler rule.',
+        embedding: unit(0),
+      },
+    ]);
+    const hits = lexical.search('unrelated filler', 5, ['702.7']);
+    expect(hits.some((h) => h.id === '702.7b')).toBe(true);
+    const child = hits.find((h) => h.id === '702.7b');
+    const filler = hits.find((h) => h.id === '999.1');
+    expect(child?.score ?? 0).toBeGreaterThan(filler?.score ?? 0);
+  });
+
   it('tokenizes unicode letters without a latin-only charset', () => {
     const lexical = new LexicalIndex(CHUNKS);
     const hits = lexical.search('grimório vazio comprar', 3);

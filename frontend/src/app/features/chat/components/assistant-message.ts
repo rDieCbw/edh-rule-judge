@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 
 import type { TurnTrace } from '../../../core/ai';
 import type {
@@ -6,6 +6,7 @@ import type {
   ToolChipData,
 } from '../models/chat-ui.models';
 import { MarkdownPipe } from '../pipes/markdown.pipe';
+import { splitAssistantMessage } from '../utils/split-assistant-message';
 import { CardPreviewComponent } from './card-preview';
 import { RuleRefsComponent } from './rule-refs';
 import { TurnTracePanelComponent } from './turn-trace-panel';
@@ -42,13 +43,42 @@ import { TurnTracePanelComponent } from './turn-trace-panel';
           </div>
         }
 
-        @if (text()) {
+        @if (parts().thinking; as thinking) {
+          <div
+            class="mb-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-2)]/60 text-xs text-[var(--app-muted)]"
+          >
+            <button
+              type="button"
+              class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[var(--app-fg)]"
+              (click)="thinkingOpen.set(!thinkingOpen())"
+              [attr.aria-expanded]="thinkingOpen()"
+            >
+              <span class="font-medium">
+                @if (streaming() && !parts().answer) {
+                  Thinking…
+                } @else {
+                  Thinking
+                }
+              </span>
+              <span aria-hidden="true">{{ thinkingOpen() ? '▾' : '▸' }}</span>
+            </button>
+            @if (thinkingOpen()) {
+              <div
+                class="chat-md prose-chat border-t border-[var(--app-border)] px-3 py-2 text-[var(--app-muted)]"
+                [class.opacity-80]="streaming()"
+                [innerHTML]="thinking | markdown"
+              ></div>
+            }
+          </div>
+        }
+
+        @if (parts().answer) {
           <div
             class="chat-md prose-chat"
             [class.opacity-80]="streaming()"
-            [innerHTML]="text() | markdown"
+            [innerHTML]="parts().answer | markdown"
           ></div>
-        } @else if (streaming()) {
+        } @else if (streaming() && !parts().thinking) {
           <p class="m-0 text-[var(--app-muted)]">Thinking…</p>
         }
 
@@ -110,4 +140,11 @@ export class AssistantMessageComponent {
   readonly tools = input<ToolChipData[]>([]);
   readonly streaming = input(false);
   readonly trace = input<TurnTrace | null>(null);
+
+  /** Collapsed by default — user can expand the model preamble. */
+  readonly thinkingOpen = signal(false);
+
+  readonly parts = computed(() =>
+    splitAssistantMessage(this.text(), { streaming: this.streaming() }),
+  );
 }

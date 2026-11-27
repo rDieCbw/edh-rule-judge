@@ -32,14 +32,11 @@ export type DetectedLanguage = {
 export type IntentResult = {
   domain: Domain;
   confidence: number;
-  toolAllowlist: string[];
   corpusId: CorpusId | null;
   language: DetectedLanguage;
   needsClarify: boolean;
   questions: string[];
   assumptions: string[];
-  ruleIds: string[];
-  includeSpellbook: boolean;
   /** True when JSON parse failed and safe defaults were applied. */
   usedFallback?: boolean;
   rawJsonPreview?: string;

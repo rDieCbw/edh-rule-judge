@@ -14,20 +14,18 @@ import type {
   LocalAiRuntimePort,
   TurnEvent,
 } from './contracts';
+import { EntityExtractService } from './entity-extract.service';
 import { INTENT_ROUTER, LOCAL_AI_RUNTIME } from './tokens';
 
-function rulesIntent(overrides: Partial<IntentResult> = {}): IntentResult {
+function judgeIntent(overrides: Partial<IntentResult> = {}): IntentResult {
   return {
-    domain: 'rules',
+    domain: 'judge',
     confidence: 0.9,
-    toolAllowlist: ['get_card_by_name', 'search_local_rules'],
     corpusId: 'comprehensive_rules',
     language: { code: 'pt', displayName: 'Portuguese', confidence: 0.9 },
     needsClarify: false,
     questions: [],
     assumptions: [],
-    ruleIds: ['104.3c'],
-    includeSpellbook: false,
     ...overrides,
   };
 }
@@ -36,17 +34,53 @@ describe('AgentOrchestratorService (judge)', () => {
   let orchestrator: AgentOrchestratorService;
   let generatePlans: Array<() => AsyncIterable<GenerateEvent>>;
   let retrieveCalls: number;
+  let lastRetrieveArgs: {
+    text: string;
+    ruleIds?: string[];
+  } | null;
   let classifyResult: IntentResult;
+  let lastGenerateTools: string[] | undefined;
+  let researchExecuteOrder: string[];
+  let extractPayload: {
+    cardNames: string[];
+    keywordPhrases: string[];
+    abilityPhrases: string[];
+    needsClarify: boolean;
+    questions: string[];
+    researchCalls: { name: string; args: Record<string, unknown> }[];
+  };
 
   beforeEach(() => {
     generatePlans = [];
     retrieveCalls = 0;
-    classifyResult = rulesIntent();
+    lastRetrieveArgs = null;
+    lastGenerateTools = undefined;
+    researchExecuteOrder = [];
+    classifyResult = judgeIntent();
+    extractPayload = {
+      cardNames: ['iniciativa'],
+      keywordPhrases: ['deathtouch'],
+      abilityPhrases: [],
+      needsClarify: false,
+      questions: [],
+      researchCalls: [
+        {
+          name: 'lookup_glossary',
+          args: { term: 'deathtouch', language: 'pt' },
+        },
+        {
+          name: 'lookup_glossary',
+          args: { term: 'iniciativa', language: 'pt' },
+        },
+      ],
+    };
 
     const runtime: LocalAiRuntimePort = {
       isReady: () => true,
       generate: async function* (req) {
-        void req;
+        if (req.tools?.length) {
+          lastGenerateTools = req.tools.map((t) => t.name);
+        }
         const next = generatePlans.shift();
         if (!next) {
           yield { type: 'token', text: 'fallback' };
@@ -57,15 +91,22 @@ describe('AgentOrchestratorService (judge)', () => {
       },
     };
 
-    const intentRouter: IntentRouterPort = {
-      classify: async () => classifyResult,
-    };
-
     TestBed.configureTestingModule({
       providers: [
         AgentOrchestratorService,
         ToolRegistryService,
-        { provide: INTENT_ROUTER, useValue: intentRouter },
+        {
+          provide: INTENT_ROUTER,
+          useValue: {
+            classify: async () => classifyResult,
+          } satisfies IntentRouterPort,
+        },
+        {
+          provide: EntityExtractService,
+          useValue: {
+            extract: async () => extractPayload,
+          },
+        },
         { provide: TOOL_REGISTRY, useExisting: ToolRegistryService },
         { provide: LOCAL_AI_RUNTIME, useValue: runtime },
         {
@@ -75,10 +116,47 @@ describe('AgentOrchestratorService (judge)', () => {
         {
           provide: ToolExecutorService,
           useValue: {
-            execute: async (name: string, args: Record<string, unknown>) => ({
-              ok: true,
-              structuredContent: { tool: name, args },
-            }),
+            execute: async (name: string, args: Record<string, unknown>) => {
+              researchExecuteOrder.push(
+                `${name}:${String(args['term'] ?? args['fuzzy'] ?? '')}`,
+              );
+              if (name === 'lookup_glossary') {
+                const term = String(args['term'] ?? '').toLowerCase();
+                const found =
+                  term === 'iniciativa' || term === 'deathtouch';
+                const ruleId = term === 'iniciativa' ? '702.7' : '702.2';
+                const canonical =
+                  term === 'iniciativa' ? 'first strike' : term;
+                return {
+                  ok: true,
+                  structuredContent: {
+                    found,
+                    languageHint: 'pt',
+                    entry: found
+                      ? {
+                          englishCanonical: canonical,
+                          locales: {
+                            en: {
+                              term: canonical,
+                              definition: '',
+                              rule_id: ruleId,
+                            },
+                            pt: {
+                              term,
+                              definition: '',
+                              rule_id: ruleId,
+                            },
+                          },
+                        }
+                      : null,
+                  },
+                };
+              }
+              return {
+                ok: true,
+                structuredContent: { tool: name, args },
+              };
+            },
           },
         },
         {
@@ -89,14 +167,20 @@ describe('AgentOrchestratorService (judge)', () => {
               version: 'test',
               chunkCount: 1,
             }),
-            retrieve: async (query: { ruleIds?: string[] }) => {
+            retrieve: async (query: {
+              text: string;
+              ruleIds?: string[];
+            }) => {
               retrieveCalls += 1;
-              expect(query.ruleIds).toEqual(classifyResult.ruleIds);
+              lastRetrieveArgs = {
+                text: query.text,
+                ruleIds: query.ruleIds,
+              };
               return [
                 {
-                  id: '104.3c',
-                  ruleRef: '104.3c',
-                  text: '104.3c. Empty library loss.',
+                  id: '702.7',
+                  ruleRef: '702.7',
+                  text: '702.7. First strike.',
                   score: 1,
                 },
               ];
@@ -111,9 +195,24 @@ describe('AgentOrchestratorService (judge)', () => {
     const registry = TestBed.inject(ToolRegistryService);
     registry.syncFromMcp([
       {
+        name: 'lookup_glossary',
+        description: 'glossary',
+        domains: ['judge'],
+        source: 'remote',
+        inputSchema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['term'],
+          properties: {
+            term: { type: 'string' },
+            language: { type: 'string' },
+          },
+        },
+      },
+      {
         name: 'get_card_by_name',
         description: 'named',
-        domains: ['rules'],
+        domains: ['judge'],
         source: 'remote',
         inputSchema: {
           type: 'object',
@@ -129,27 +228,18 @@ describe('AgentOrchestratorService (judge)', () => {
     orchestrator = TestBed.inject(AgentOrchestratorService);
   });
 
-  it('syncs MCP before classify, retrieves with ruleIds, then answers', async () => {
+  it('runs glossary first and skips card lookup when glossary hits misrouted cardName', async () => {
     generatePlans.push(async function* () {
       yield {
-        type: 'tool_call',
-        id: 'call_1',
-        name: 'get_card_by_name',
-        argsJson: JSON.stringify({ exact: 'Path to Exile' }),
+        type: 'token',
+        text: '## Verdict\nConfirmed\n## Answer\nFirst strike damages first.\n',
       };
       yield { type: 'done' };
     });
     generatePlans.push(async function* () {
       yield {
         type: 'token',
-        text: '## Verdict\nConfirmed\n## Answer\nPath fizzles. CR 608.2b\n## Citations\n- CR 608.2b\n',
-      };
-      yield { type: 'done' };
-    });
-    generatePlans.push(async function* () {
-      yield {
-        type: 'token',
-        text: JSON.stringify({ citations: ['CR 608.2b'] }),
+        text: JSON.stringify({ citations: ['CR 702.7'] }),
       };
       yield { type: 'done' };
     });
@@ -158,86 +248,112 @@ describe('AgentOrchestratorService (judge)', () => {
     for await (const event of orchestrator.submitTurn({
       conversationId: 'c1',
       message:
-        'O cara deu Path to Exile no meu bicho. Em resposta eu dei Ephemerate nele.',
+        'Estou atacando com um bicho com iniciativa e deathtouch no bloqueador.',
     })) {
       events.push(event);
     }
 
+    expect(researchExecuteOrder).toEqual([
+      'lookup_glossary:deathtouch',
+      'lookup_glossary:iniciativa',
+    ]);
+    expect(
+      researchExecuteOrder.some((e) => e.startsWith('get_card_by_name')),
+    ).toBe(false);
     expect(retrieveCalls).toBe(1);
-    expect(events.some((e) => e.type === 'status' && e.phase === 'retrieving')).toBe(
+    expect(lastRetrieveArgs?.ruleIds).toEqual(
+      expect.arrayContaining(['702.7', '702.2']),
+    );
+    expect(lastRetrieveArgs?.text).toContain('first strike');
+    expect(lastRetrieveArgs?.text).toContain('deathtouch');
+    expect(lastRetrieveArgs?.text).not.toContain('keyword:');
+
+    const researchSpans = events.filter(
+      (e): e is Extract<TurnEvent, { type: 'trace' }> =>
+        e.type === 'trace' &&
+        e.span.name === 'tool_call' &&
+        e.span.detail?.['stage'] === 'research',
+    );
+    expect(researchSpans.every((e) => e.span.detail?.['phase'] === 'glossary')).toBe(
       true,
     );
-    expect(events.some((e) => e.type === 'tool_start')).toBe(true);
-    expect(events.some((e) => e.type === 'done')).toBe(true);
 
-    const spanNames = events
-      .filter((e): e is Extract<TurnEvent, { type: 'trace' }> => e.type === 'trace')
-      .map((e) => e.span.name);
-    expect(spanNames[0]).toBe('input');
-    expect(spanNames.indexOf('mcp_sync')).toBeLessThan(spanNames.indexOf('intent'));
-    expect(spanNames).toContain('language');
-    expect(spanNames).toContain('ambiguity');
-    expect(spanNames).toContain('intent');
-    expect(spanNames).toContain('source_plan');
-    expect(spanNames).toContain('rag_retrieve');
-    expect(spanNames).toContain('tool_call');
-    expect(spanNames).toContain('answer');
-
-    const intentSpan = events.find(
+    const ragSpan = events.find(
       (e): e is Extract<TurnEvent, { type: 'trace' }> =>
-        e.type === 'trace' && e.span.name === 'intent',
+        e.type === 'trace' && e.span.name === 'rag_retrieve',
     );
-    expect(intentSpan?.span.detail?.['source']).toBe('llm');
-
-    const answerSpan = events.find(
-      (e): e is Extract<TurnEvent, { type: 'trace' }> =>
-        e.type === 'trace' && e.span.name === 'answer',
+    expect(ragSpan?.span.detail?.['ruleIds']).toEqual(
+      expect.arrayContaining(['702.7', '702.2']),
     );
-    expect(answerSpan?.span.detail?.['citations']).toEqual(['CR 608.2b']);
-    expect(events.some((e) => e.type === 'trace_done')).toBe(true);
+    expect(ragSpan?.span.detail?.['englishCanonicals']).toEqual(
+      expect.arrayContaining(['first strike', 'deathtouch']),
+    );
   });
 
-  it('localizes clarify via a generate call after LLM classify', async () => {
-    classifyResult = rulesIntent({
-      domain: 'clarify',
-      needsClarify: true,
-      questions: ['What is the exact card name (Oracle) of the creature or spell involved?'],
-      toolAllowlist: [],
-      corpusId: null,
-      ruleIds: [],
-    });
+  it('calls get_card_by_name after glossary miss for localized cardName', async () => {
+    extractPayload = {
+      cardNames: ['Raio Relâmpago'],
+      keywordPhrases: [],
+      abilityPhrases: [],
+      needsClarify: false,
+      questions: [],
+      researchCalls: [
+        {
+          name: 'lookup_glossary',
+          args: { term: 'Raio Relâmpago', language: 'pt' },
+        },
+      ],
+    };
 
+    generatePlans.push(async function* () {
+      yield { type: 'token', text: '## Answer\nok\n' };
+      yield { type: 'done' };
+    });
     generatePlans.push(async function* () {
       yield {
         type: 'token',
-        text: '1. Qual é o nome exato da carta?',
+        text: JSON.stringify({ citations: [] }),
       };
+      yield { type: 'done' };
+    });
+
+    for await (const _event of orchestrator.submitTurn({
+      conversationId: 'c2',
+      message: 'O que faz Raio Relâmpago?',
+    })) {
+      // drain
+    }
+
+    expect(researchExecuteOrder).toEqual([
+      'lookup_glossary:Raio Relâmpago',
+      'get_card_by_name:Raio Relâmpago',
+    ]);
+  });
+
+  it('localizes clarify via classify without research', async () => {
+    classifyResult = judgeIntent({
+      needsClarify: true,
+      questions: ['What is the exact card name?'],
+      corpusId: null,
+    });
+
+    generatePlans.push(async function* () {
+      yield { type: 'token', text: '1. Qual é o nome exato?' };
       yield { type: 'done' };
     });
 
     const events = [];
     for await (const event of orchestrator.submitTurn({
-      conversationId: 'c2',
-      message:
-        'Tô com o bicho na pilha, o oponente respondeu. Eu posso dar algo em resposta?',
+      conversationId: 'c3',
+      message: 'Tô com o bicho na pilha',
     })) {
       events.push(event);
     }
 
     expect(retrieveCalls).toBe(0);
+    expect(researchExecuteOrder).toEqual([]);
     expect(
-      events.some(
-        (e) =>
-          e.type === 'token' && e.text.includes('nome exato da carta'),
-      ),
+      events.some((e) => e.type === 'token' && e.text.includes('nome exato')),
     ).toBe(true);
-    expect(events.some((e) => e.type === 'done')).toBe(true);
-
-    const ambiguitySpan = events.find(
-      (e): e is Extract<TurnEvent, { type: 'trace' }> =>
-        e.type === 'trace' && e.span.name === 'ambiguity',
-    );
-    expect(ambiguitySpan?.span.detail?.['source']).toBe('llm');
-    expect(ambiguitySpan?.span.detail?.['needsClarify']).toBe(true);
   });
 });
