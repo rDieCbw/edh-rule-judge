@@ -30,3 +30,7 @@ flowchart TD
 | `usedFallback` | True after parse failures |
 
 Sources: [`intent-router.service.ts`](../../frontend/app/core/ai/intent-router.service.ts.md), [`classify-schema.ts`](../../frontend/app/core/judge/classify-schema.ts.md).
+
+## Flow Trace
+
+The orchestrator opens the `intent` span **before** `classify()` and closes it after, so `latencyMs` measures the LLM classify call. `language` and `ambiguity` spans are emitted immediately afterward as annotations (`detail.source: 'post_classify'`).

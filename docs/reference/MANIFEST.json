@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-27T20:28:03.967901+00:00",
+  "generatedAt": "2026-11-27T23:35:34.343238+00:00",
   "files": [
     {
       "path": "backend/app/main.py",
@@ -78,7 +78,7 @@
     },
     {
       "path": "backend/app/routes/comprehensive_rules/comprehensive_rules.py",
-      "sha256": "bb2e4ba9b5107eebf2adc1cfac50caf15de17c27cb86fa51092c3aad4681c6e5",
+      "sha256": "cfdee0ea9011f574633afcecf44f66cc6b195f718ab7b67e97ac4bad6e1845c6",
       "side": "backend"
     },
     {
@@ -237,6 +237,11 @@
       "side": "backend"
     },
     {
+      "path": "backend/app/schemas/rules_graph.py",
+      "sha256": "d42c563060cb3d415b3e6a931e4d906518ebfa0d738bcb5f6470251e6c90c18d",
+      "side": "backend"
+    },
+    {
       "path": "backend/app/schemas/rulings.py",
       "sha256": "07d74f427ec159b552faae20e611d170cc5d4b976a0784804d93c6736cdfc2f7",
       "side": "backend"
@@ -313,7 +318,7 @@
     },
     {
       "path": "backend/app/services/comprehensive_rules/__init__.py",
-      "sha256": "ae20e803676d221a809fa873e143c2aa63d68b3aae8107aeb110353a150d7a1e",
+      "sha256": "464e8e5f194821f6e0afb4dd21dc233be4ae98bccb01938f889dac10c8a725c2",
       "side": "backend"
     },
     {
@@ -324,6 +329,11 @@
     {
       "path": "backend/app/services/comprehensive_rules/parser.py",
       "sha256": "f282c1da02fc81d7374241f583ac837b26bfb556bcff344e042eabe938620db2",
+      "side": "backend"
+    },
+    {
+      "path": "backend/app/services/comprehensive_rules/rules_graph.py",
+      "sha256": "8b2cda323e3e48f23fc3177f3878bf20f04d695ecc500b90f12c9efc3d528c95",
       "side": "backend"
     },
     {
@@ -473,12 +483,17 @@
     },
     {
       "path": "frontend/src/app/core/ai/agent-orchestrator.service.ts",
-      "sha256": "da76c995a748fe4402425622049e032d945dafe580cf94f428e879231ccce5ab",
+      "sha256": "074b84f6bc24995569b057aa561c89a75429c78aa339c5836e6e49f098cf1f32",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/ai/ai-runtime.service.ts",
-      "sha256": "3a7028843f4acab0af7990e5aeceaabf676a3e0582871ab58f6a3f838c233678",
+      "sha256": "f5469b3fe50f6d19d0fc527b281ac65f491f2ef1d6924d7e6ab17797f680c207",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/answer-postprocess.ts",
+      "sha256": "7480d3600e22e495c11cc5a4a2d9000806c25e1b637bfa3923aa21e433afe696",
       "side": "frontend"
     },
     {
@@ -487,8 +502,13 @@
       "side": "frontend"
     },
     {
+      "path": "frontend/src/app/core/ai/citation-validate.ts",
+      "sha256": "72cc5deb4a9a8004506f5a425a4809547021fb45042ecbb801d5bf7d228ef1ee",
+      "side": "frontend"
+    },
+    {
       "path": "frontend/src/app/core/ai/contracts.ts",
-      "sha256": "059f867c4f7bfd423355bbf8391c94b65621fd1c7753a74df5fcfe09d2005d43",
+      "sha256": "36e398956d5a9eec3e82044c19adf95ac2ef8539e140b5de180f6927b762cfbc",
       "side": "frontend"
     },
     {
@@ -503,7 +523,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/entity-extract.service.ts",
-      "sha256": "53f480d36aa4f7e7642ed0009e0952ab19fc540e6fdb844e0dce8a5b66bd5509",
+      "sha256": "8217c18755f3d9405a13651ceffd1e3c41637a3d370362f31cfaf66fbf540239",
       "side": "frontend"
     },
     {
@@ -513,7 +533,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/intent-router.service.ts",
-      "sha256": "1ef26acc9e18dbf16b7281ee4044250fb144af3eac056d2ec171df49c275330a",
+      "sha256": "5ef732a7ef97f04b13b0664b44cd6c58629440b395b36c34cb50ff89a4e64c96",
       "side": "frontend"
     },
     {
@@ -533,7 +553,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/turn-trace.ts",
-      "sha256": "60cb3b5805ed603d132479489ae641be875c014c3cf8e2a304a2a15cf43754b9",
+      "sha256": "3c8f70ca393fe48d4f641b5ae24d491fcc520612e61c3ef33eeaa4d86c10564e",
       "side": "frontend"
     },
     {
@@ -548,17 +568,17 @@
     },
     {
       "path": "frontend/src/app/core/api/paths.ts",
-      "sha256": "347fe24a8a76a7b681d1bf5411ef90956c5717620075c76055eb2ea5dcb24196",
+      "sha256": "5ec597f4a6cb87fef44953e49019f0f5aa4dcb61a18aff7de983063fdacfb23a",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/api/rules-api.service.ts",
-      "sha256": "7316b93ffeeeefa8344b5adb1e463a49353c7fb7fa7d4de67d40e046cfca2d3b",
+      "sha256": "579db67cc5a30ae98f34d684d507675b2d5445b04bdcb239691ad7538d792cb2",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/api/types.ts",
-      "sha256": "e024d0064a6c276c1e1684b926a85983acbf30f5340bda9b01c050fe28e98ef8",
+      "sha256": "48e14c89b560c122aa614aef21f98b8bfe84838aed4d84126c2c8772e8e80bd5",
       "side": "frontend"
     },
     {
@@ -613,12 +633,17 @@
     },
     {
       "path": "frontend/src/app/core/judge/index.ts",
-      "sha256": "4fa9902a5664249933db223e58b610ff502732d211b4167f7623c35d1f7dbf46",
+      "sha256": "b276962489531366fde33a669b9d18ad1bd2a8c8ee41341ba904d6ade6855413",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/judge/interpretation-plan.ts",
+      "sha256": "f6586e3ba132c53856e940ab19317cfba51592af187a9de512580ca1df747313",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/judge/judge-prompt.ts",
-      "sha256": "19b6a83060562dc3806c8ce0a8419cf1e071d0153ab5b5d22b4b920b57d7b4c4",
+      "sha256": "582f0ccb2906d4ae727593c5417baf66a3916f95564c9e561049dbac667db71e",
       "side": "frontend"
     },
     {
@@ -687,13 +712,23 @@
       "side": "frontend"
     },
     {
+      "path": "frontend/src/app/core/rag/entity-resolution.ts",
+      "sha256": "1c2fd8b7a9ddf6a3aec4403a84cd22805d274cd0e2cd7406aefe500ed71fa1fc",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/rag/graph-expand.ts",
+      "sha256": "7d6231d31990485ec8d7caf904058f669a272c2e4a786e239967bce804d8b2c8",
+      "side": "frontend"
+    },
+    {
       "path": "frontend/src/app/core/rag/hybrid-retrieve.ts",
       "sha256": "2abc98513d541d184ef89bc9a9f5d5e2296fe53c0b73fa72a8b51189d16afd83",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/rag/index.ts",
-      "sha256": "91d6574b66ee9fb5f3b86e1a56cde12edda36e37dae8e0b3553aec14e61d2cf5",
+      "sha256": "0dc081e22c44f7f2cfc1c9093e151a75fae1653255843cef01e5f58a2d030e06",
       "side": "frontend"
     },
     {
@@ -712,8 +747,23 @@
       "side": "frontend"
     },
     {
+      "path": "frontend/src/app/core/rag/rules-auditor.ts",
+      "sha256": "8fd792cd18da562a7a6b16757c6346e9f597a4d49b134e597a20f6954becd044",
+      "side": "frontend"
+    },
+    {
       "path": "frontend/src/app/core/rag/rules-chunker.ts",
       "sha256": "a6c14af8760830e0bdee3dc4b3d73d35a910d138e2ce5de9f4337592e477b082",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/rag/rules-graph.service.ts",
+      "sha256": "dd266cf579ecaf6fcaddb1dad0a5ec7cbdeb126210c2b15baff0fb9dcd42716e",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/rag/rules-graph.types.ts",
+      "sha256": "4bd798c59ed583ecaf88365a8eee5e9cb55c316aa54cc09da8118f0b607a58b5",
       "side": "frontend"
     },
     {
@@ -768,7 +818,7 @@
     },
     {
       "path": "frontend/src/app/features/chat/chat.page.ts",
-      "sha256": "5bf9b221827ec9b03cfe4f2fa9ef9d521971f83bfe156c237adb6297f5735e62",
+      "sha256": "7c3b21f881422077490eb861e8af5752f085666cbdfdc9473a1302c5aaec812b",
       "side": "frontend"
     },
     {
@@ -778,7 +828,7 @@
     },
     {
       "path": "frontend/src/app/features/chat/components/assistant-message.ts",
-      "sha256": "90411d7854c128f821c2d2954e8bcc1b470149ab2ef8060d2c31fef85803cdb7",
+      "sha256": "c8996e8f708a69f9f146063129d47d58c896d6228e6a2716aa054f24babfb140",
       "side": "frontend"
     },
     {
@@ -798,7 +848,7 @@
     },
     {
       "path": "frontend/src/app/features/chat/components/chat-thread.ts",
-      "sha256": "86b21dbba1e8d329af20db0effdb0c90d0513ad0b2b92d98b6d99fdc2b9278af",
+      "sha256": "a6db4be386dadf1e5c635ed963ef0c366478cf092d127d9580f3d5e68119233a",
       "side": "frontend"
     },
     {
@@ -813,7 +863,7 @@
     },
     {
       "path": "frontend/src/app/features/chat/components/turn-trace-panel.ts",
-      "sha256": "c62265483531dfa9773dc1090037e2c9718ca751163e676c11acb73d4d953b76",
+      "sha256": "f16b367c483074a27df5a9848f1e9e2286e38893b9aea0dd79110ae522199a84",
       "side": "frontend"
     },
     {
@@ -832,13 +882,18 @@
       "side": "frontend"
     },
     {
+      "path": "frontend/src/app/features/chat/utils/assistant-wait-label.ts",
+      "sha256": "1f760ef35d8e6dece0e1016f49b75689e688eaa39bfdfca676e579e79bc7e318",
+      "side": "frontend"
+    },
+    {
       "path": "frontend/src/app/features/chat/utils/card-from-tool.ts",
       "sha256": "b136c7bb7af6516faeb76c8b1587f768480b3e260b59597b46024d610022c21e",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/features/chat/utils/split-assistant-message.ts",
-      "sha256": "6e8d1c0628c4dde62ffb809a7379c17d5b61f0d6655d51d64e341dc4da670e02",
+      "sha256": "7ec2fa3939a84abd494b7114d46841c5247ceaceb347b10840fc9597fa6663ed",
       "side": "frontend"
     },
     {

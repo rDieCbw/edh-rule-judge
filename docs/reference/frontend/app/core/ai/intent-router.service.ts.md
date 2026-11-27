@@ -15,13 +15,12 @@ Generated API reference. Symbols: **3**.
 - `safeClassifyFallback` ← `IntentRouterService.classify`
 - `toIntentResult` ← `IntentRouterService.classify`
 - `trim` ← `collectText`
-- `truncateText` ← `IntentRouterService.classify`
 
 ## Symbols
 
 ### `IntentRouterService`
 - **Kind:** class
-- **File:** `frontend/src/app/core/ai/intent-router.service.ts:22`
+- **File:** `frontend/src/app/core/ai/intent-router.service.ts:21`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `@Injectable()`
@@ -29,7 +28,7 @@ Generated API reference. Symbols: **3**.
 
 ### `IntentRouterService.classify`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/intent-router.service.ts:26`
+- **File:** `frontend/src/app/core/ai/intent-router.service.ts:25`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -40,12 +39,12 @@ Generated API reference. Symbols: **3**.
     recentLocalHints?: string[];
   }`
 - **Returns:** `Promise<IntentResult>`
-- **Calls:** `buildClassifyPrompt()`, `classifyJsonSchema()`, `collectText()`, `parseClassifyResult()`, `safeClassifyFallback()`, `this.runtime.generate()`, `this.runtime.isReady()`, `toIntentResult()`, `truncateText()`
+- **Calls:** `buildClassifyPrompt()`, `classifyJsonSchema()`, `collectText()`, `parseClassifyResult()`, `safeClassifyFallback()`, `this.runtime.generate()`, `this.runtime.isReady()`, `toIntentResult()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `collectText`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/intent-router.service.ts:79`
+- **File:** `frontend/src/app/core/ai/intent-router.service.ts:78`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

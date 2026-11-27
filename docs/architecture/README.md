@@ -23,6 +23,7 @@ Architectural specification for **Magic AI**: a Magic: The Gathering assistant w
 | [07-source-updates.md](./07-source-updates.md) | Updating Scryfall, Spellbook, and Rules KB |
 | [08-testing-strategy.md](./08-testing-strategy.md) | Test layers and ownership |
 | [09-roadmap.md](./09-roadmap.md) | Incremental implementation sequence |
+| [10-local-vs-global.md](./10-local-vs-global.md) | Local vs global regimes, Turing-completeness, closure budget |
 | [../reference/README.md](../reference/README.md) | **Living API reference** (every production symbol) + flow diagrams |
 
 ## Fixed decisions

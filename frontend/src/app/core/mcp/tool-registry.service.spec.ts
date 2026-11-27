@@ -18,14 +18,14 @@ describe('ToolRegistryService', () => {
       {
         name: 'get_card_by_name',
         description: 'named',
-        domains: ['rules'],
+        domains: ['judge'],
         source: 'remote',
         inputSchema: { type: 'object' },
       },
       {
         name: 'evil_eval',
         description: 'should be dropped',
-        domains: ['rules'],
+        domains: ['judge'],
         source: 'remote',
         inputSchema: { type: 'object' },
       },

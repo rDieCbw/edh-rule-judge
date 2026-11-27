@@ -1,11 +1,15 @@
-import { Component, computed, input, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  input,
+  signal,
+} from '@angular/core';
 
 import type { TurnTrace } from '../../../core/ai';
-import type {
-  CardPreviewData,
-  ToolChipData,
-} from '../models/chat-ui.models';
+import type { CardPreviewData } from '../models/chat-ui.models';
 import { MarkdownPipe } from '../pipes/markdown.pipe';
+import { assistantWaitLabel } from '../utils/assistant-wait-label';
 import { splitAssistantMessage } from '../utils/split-assistant-message';
 import { CardPreviewComponent } from './card-preview';
 import { RuleRefsComponent } from './rule-refs';
@@ -24,24 +28,7 @@ import { TurnTracePanelComponent } from './turn-trace-panel';
       <div
         class="max-w-[min(100%,42rem)] rounded-2xl rounded-bl-md border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3 text-sm leading-relaxed text-[var(--app-fg)] shadow-sm"
       >
-        @if (tools().length) {
-          <div class="mb-3 flex flex-wrap gap-1.5">
-            @for (tool of tools(); track $index) {
-              <span
-                class="inline-flex items-center gap-1 rounded-md bg-[var(--app-surface-2)] px-2 py-0.5 font-mono text-[11px] text-[var(--app-muted)]"
-              >
-                {{ tool.name }}
-                @if (tool.ok === null) {
-                  <span class="text-[var(--app-accent)]">…</span>
-                } @else if (tool.ok) {
-                  <span class="text-emerald-600 dark:text-emerald-400">ok</span>
-                } @else {
-                  <span class="text-red-600 dark:text-red-400">fail</span>
-                }
-              </span>
-            }
-          </div>
-        }
+        <app-turn-trace-panel [trace]="trace() ?? null" />
 
         @if (parts().thinking; as thinking) {
           <div
@@ -50,14 +37,19 @@ import { TurnTracePanelComponent } from './turn-trace-panel';
             <button
               type="button"
               class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[var(--app-fg)]"
-              (click)="thinkingOpen.set(!thinkingOpen())"
+              (click)="toggleThinking()"
               [attr.aria-expanded]="thinkingOpen()"
             >
-              <span class="font-medium">
-                @if (streaming() && !parts().answer) {
-                  Thinking…
+              <span class="flex min-w-0 items-center gap-2 font-medium">
+                @if (thinkingStreaming()) {
+                  <span
+                    class="inline-block size-3 shrink-0 animate-spin rounded-full border-2 border-[var(--app-muted)] border-t-[var(--app-accent)]"
+                    role="status"
+                    aria-label="Thinking streaming"
+                  ></span>
+                  <span>Thinking…</span>
                 } @else {
-                  Thinking
+                  <span>Thinking</span>
                 }
               </span>
               <span aria-hidden="true">{{ thinkingOpen() ? '▾' : '▸' }}</span>
@@ -65,7 +57,7 @@ import { TurnTracePanelComponent } from './turn-trace-panel';
             @if (thinkingOpen()) {
               <div
                 class="chat-md prose-chat border-t border-[var(--app-border)] px-3 py-2 text-[var(--app-muted)]"
-                [class.opacity-80]="streaming()"
+                [class.opacity-80]="thinkingStreaming()"
                 [innerHTML]="thinking | markdown"
               ></div>
             }
@@ -79,7 +71,14 @@ import { TurnTracePanelComponent } from './turn-trace-panel';
             [innerHTML]="parts().answer | markdown"
           ></div>
         } @else if (streaming() && !parts().thinking) {
-          <p class="m-0 text-[var(--app-muted)]">Thinking…</p>
+          <p class="m-0 flex items-center gap-2 text-[var(--app-muted)]">
+            <span
+              class="inline-block size-3 shrink-0 animate-spin rounded-full border-2 border-[var(--app-muted)] border-t-[var(--app-accent)]"
+              role="status"
+              [attr.aria-label]="waitLabel()"
+            ></span>
+            <span>{{ waitLabel() }}</span>
+          </p>
         }
 
         <app-rule-refs [refs]="citations()" />
@@ -91,8 +90,6 @@ import { TurnTracePanelComponent } from './turn-trace-panel';
             }
           </div>
         }
-
-        <app-turn-trace-panel [trace]="trace() ?? null" />
       </div>
     </div>
   `,
@@ -137,14 +134,41 @@ export class AssistantMessageComponent {
   readonly text = input.required<string>();
   readonly citations = input<string[]>([]);
   readonly cards = input<CardPreviewData[]>([]);
-  readonly tools = input<ToolChipData[]>([]);
   readonly streaming = input(false);
   readonly trace = input<TurnTrace | null>(null);
 
-  /** Collapsed by default — user can expand the model preamble. */
+  /** Body visibility; user can collapse even while tokens stream. */
   readonly thinkingOpen = signal(false);
+
+  /** Once the user collapses during a stream, do not force-reopen. */
+  private readonly thinkingUserCollapsed = signal(false);
 
   readonly parts = computed(() =>
     splitAssistantMessage(this.text(), { streaming: this.streaming() }),
   );
+
+  /** True while the model is still streaming into the Thinking section. */
+  readonly thinkingStreaming = computed(
+    () =>
+      this.streaming() &&
+      !!this.parts().thinking &&
+      !this.parts().answer,
+  );
+
+  /** Stage-aware copy while waiting for Thinking/Answer tokens. */
+  readonly waitLabel = computed(() => assistantWaitLabel(this.trace()));
+
+  constructor() {
+    effect(() => {
+      if (this.thinkingStreaming() && !this.thinkingUserCollapsed()) {
+        this.thinkingOpen.set(true);
+      }
+    });
+  }
+
+  protected toggleThinking(): void {
+    const next = !this.thinkingOpen();
+    this.thinkingOpen.set(next);
+    this.thinkingUserCollapsed.set(!next);
+  }
 }

@@ -1,17 +1,16 @@
 # `frontend/src/app/features/chat/components/chat-thread.ts`
 
-Generated API reference. Symbols: **5**.
+Generated API reference. Symbols: **4**.
 
 ## Reverse call index (same-file)
 
-- `phase` ← `ChatThreadComponent.phaseLabel`
 - `scrollHost` ← `ChatThreadComponent.ngAfterViewChecked`, `ChatThreadComponent.onScroll`
 
 ## Symbols
 
 ### `ChatThreadComponent`
 - **Kind:** class
-- **File:** `frontend/src/app/features/chat/components/chat-thread.ts:22`
+- **File:** `frontend/src/app/features/chat/components/chat-thread.ts:15`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `@Component({
@@ -58,24 +57,10 @@ Generated API reference. Symbols: **5**.
                 [text]="item.text"
                 [citations]="item.citations"
                 [cards]="item.cards"
-                [tools]="item.tools"
                 [streaming]="item.streaming"
                 [trace]="item.trace ?? null"
               />
             }
-          }
-
-          @if (busy() && phase() !== 'idle' && phase() !== 'done') {
-            <div class="flex justify-start">
-              <span
-                class="inline-flex items-center gap-2 rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-1 text-xs text-[var(--app-muted)]"
-              >
-                <span
-                  class="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--app-accent)]"
-                ></span>
-                {{ phaseLabel() }}
-              </span>
-            </div>
           }
         }
       </div>
@@ -86,7 +71,7 @@ Generated API reference. Symbols: **5**.
 
 ### `ChatThreadComponent.ngAfterViewChecked`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/chat-thread.ts:104`
+- **File:** `frontend/src/app/features/chat/components/chat-thread.ts:82`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -96,7 +81,7 @@ Generated API reference. Symbols: **5**.
 
 ### `ChatThreadComponent.requestScroll`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/chat-thread.ts:115`
+- **File:** `frontend/src/app/features/chat/components/chat-thread.ts:93`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -106,20 +91,10 @@ Generated API reference. Symbols: **5**.
 
 ### `ChatThreadComponent.onScroll`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/chat-thread.ts:119`
+- **File:** `frontend/src/app/features/chat/components/chat-thread.ts:97`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
 - **Returns:** `void`
 - **Calls:** `this.scrollHost()`
-- **Called by:** see module reverse index / flow diagrams
-
-### `ChatThreadComponent.phaseLabel`
-- **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/chat-thread.ts:128`
-- **Export:** no
-- **Visibility:** protected
-- **Parameters:** *(none)*
-- **Returns:** `string`
-- **Calls:** `this.phase()`
 - **Called by:** see module reverse index / flow diagrams

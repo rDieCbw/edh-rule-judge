@@ -30,3 +30,9 @@ export type ComprehensiveRulesDocument = {
   sections: RulesSection[];
   rules: RuleEntry[];
 };
+
+export type {
+  RulesGraphDocument,
+  RulesGraphEdge,
+  RulesGraphNode,
+} from '../rag/rules-graph.types';

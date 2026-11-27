@@ -1,7 +1,22 @@
-import { Component, computed, input, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Button } from 'primeng/button';
 
-import type { TurnTrace } from '../../../core/ai';
+import {
+  formatLatencyMs,
+  isSpanRunning,
+  spanLatencyMs,
+  turnWallClockMs,
+  type TraceSpan,
+  type TurnTrace,
+} from '../../../core/ai';
 
 @Component({
   selector: 'app-turn-trace-panel',
@@ -9,7 +24,7 @@ import type { TurnTrace } from '../../../core/ai';
   template: `
     @if (trace(); as t) {
       <div
-        class="mt-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-2)]/60 text-xs text-[var(--app-muted)]"
+        class="mb-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-2)]/60 text-xs text-[var(--app-muted)]"
       >
         <button
           type="button"
@@ -18,7 +33,10 @@ import type { TurnTrace } from '../../../core/ai';
           [attr.aria-expanded]="expanded()"
         >
           <span class="font-medium">
-            Flow Trace · {{ t.spans.length }} span{{ t.spans.length === 1 ? '' : 's' }}
+            Data flow · {{ t.spans.length }} span{{ t.spans.length === 1 ? '' : 's' }}
+            @if (totalLabel(); as total) {
+              <span class="font-normal text-[var(--app-muted)]"> · {{ total }}</span>
+            }
           </span>
           <span aria-hidden="true">{{ expanded() ? '▾' : '▸' }}</span>
         </button>
@@ -33,26 +51,87 @@ import type { TurnTrace } from '../../../core/ai';
                     class="flex w-full items-start justify-between gap-2 text-left"
                     (click)="toggleSpan(span.id)"
                   >
-                    <div class="min-w-0">
-                      <p class="m-0 font-mono text-[11px] text-[var(--app-fg)]">
-                        <span
-                          [class]="span.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'"
-                          >{{ span.ok ? '✓' : '!' }}</span
-                        >
-                        {{ span.name }}
+                    <div class="min-w-0 flex-1">
+                      <p class="m-0 flex flex-wrap items-baseline gap-x-2 font-mono text-[11px] text-[var(--app-fg)]">
+                        @if (isRunning(span)) {
+                          <span
+                            class="inline-block animate-pulse text-[var(--app-accent)]"
+                            aria-label="running"
+                            >…</span
+                          >
+                        } @else {
+                          <span
+                            [class]="
+                              span.ok
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-red-600 dark:text-red-400'
+                            "
+                            >{{ span.ok ? '✓' : '!' }}</span
+                          >
+                        }
+                        <span>{{ spanLabel(span) }}</span>
                         <span class="text-[var(--app-muted)]">· {{ span.phase }}</span>
+                        @if (toolOkLabel(span); as toolOk) {
+                          <span
+                            class="rounded px-1 text-[10px]"
+                            [class]="
+                              toolOk === 'ok'
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                                : 'bg-red-500/15 text-red-700 dark:text-red-400'
+                            "
+                            >{{ toolOk }}</span
+                          >
+                        }
+                        <span
+                          class="ml-auto shrink-0 tabular-nums"
+                          [class]="
+                            isRunning(span)
+                              ? 'text-[var(--app-accent)]'
+                              : 'text-[var(--app-muted)]'
+                          "
+                        >
+                          {{ latencyLabel(span) }}
+                        </span>
                       </p>
                       <p class="m-0 mt-0.5 text-[var(--app-muted)]">{{ span.summary }}</p>
+                      @if (barWidthPct(span); as pct) {
+                        <div
+                          class="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[var(--app-border)]/60"
+                          aria-hidden="true"
+                        >
+                          <div
+                            class="h-full rounded-full bg-[var(--app-accent)]/70"
+                            [style.width.%]="pct"
+                          ></div>
+                        </div>
+                      }
                     </div>
-                    <span class="shrink-0 text-[var(--app-muted)]" aria-hidden="true">
+                    <span class="shrink-0 pt-0.5 text-[var(--app-muted)]" aria-hidden="true">
                       {{ openSpans().has(span.id) ? '▾' : '▸' }}
                     </span>
                   </button>
+
                   @if (openSpans().has(span.id)) {
-                    <pre
-                      class="mt-2 max-h-96 overflow-auto rounded-md bg-[var(--app-code-bg)] p-2 font-mono text-[10px] leading-relaxed text-[var(--app-fg)]"
-                      >{{ detailJson(span.detail) }}</pre
-                    >
+                    <div class="mt-2">
+                      <div class="mb-1 flex justify-end">
+                        <button
+                          type="button"
+                          class="rounded px-1.5 py-0.5 text-[10px] text-[var(--app-fg)] hover:bg-[var(--app-surface-2)]"
+                          (click)="copySpan(span); $event.stopPropagation()"
+                        >
+                          Copy
+                        </button>
+                      </div>
+                      <pre
+                        class="m-0 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--app-code-bg)] p-2 font-mono text-[10px] leading-relaxed text-[var(--app-fg)]"
+                        >{{ spanJson(span) }}</pre
+                      >
+                      @if (copyHintId() === span.id) {
+                        <p class="m-0 mt-1 text-[10px] text-[var(--app-muted)]">
+                          {{ copyHintMessage() }}
+                        </p>
+                      }
+                    </div>
                   }
                 </li>
               }
@@ -82,19 +161,103 @@ import type { TurnTrace } from '../../../core/ai';
   `,
 })
 export class TurnTracePanelComponent {
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly trace = input<TurnTrace | null>(null);
 
-  protected readonly expanded = signal(false);
+  /** Outer panel open by default; span JSON stays collapsed until opened. */
+  protected readonly expanded = signal(true);
   protected readonly openSpans = signal(new Set<string>());
   protected readonly copyStatus = signal<string | null>(null);
+  protected readonly copyHintId = signal<string | null>(null);
+  protected readonly copyHintMessage = signal<string | null>(null);
+  /** Ticks while any span is running so latency labels count up live. */
+  protected readonly nowMs = signal(Date.now());
+
+  private tickTimer: ReturnType<typeof setInterval> | null = null;
+
+  constructor() {
+    effect(() => {
+      const t = this.trace();
+      const hasRunning = Boolean(t?.spans.some((s) => isSpanRunning(s)));
+      if (hasRunning) {
+        this.startTicker();
+      } else {
+        this.stopTicker();
+      }
+    });
+    this.destroyRef.onDestroy(() => this.stopTicker());
+  }
 
   protected readonly exportPayload = computed(() => this.trace());
 
-  protected detailJson(detail: Record<string, unknown>): string {
+  protected readonly totalLabel = computed(() => {
+    const t = this.trace();
+    if (!t || t.spans.length === 0) {
+      return null;
+    }
+    return formatLatencyMs(turnWallClockMs(t, this.nowMs()));
+  });
+
+  protected readonly maxSpanMs = computed(() => {
+    const t = this.trace();
+    if (!t?.spans.length) {
+      return 0;
+    }
+    const now = this.nowMs();
+    let max = 0;
+    for (const span of t.spans) {
+      max = Math.max(max, this.elapsedMs(span, now));
+    }
+    return max;
+  });
+
+  protected isRunning(span: TraceSpan): boolean {
+    return isSpanRunning(span);
+  }
+
+  protected spanLabel(span: TraceSpan): string {
+    if (span.name === 'tool_call') {
+      const name = span.detail['name'];
+      if (typeof name === 'string' && name.trim()) {
+        return `tool_call · ${name}`;
+      }
+    }
+    return span.name;
+  }
+
+  protected toolOkLabel(span: TraceSpan): 'ok' | 'fail' | null {
+    if (span.name !== 'tool_call' || isSpanRunning(span)) {
+      return null;
+    }
+    if (typeof span.detail['ok'] === 'boolean') {
+      return span.detail['ok'] ? 'ok' : 'fail';
+    }
+    return span.ok ? 'ok' : 'fail';
+  }
+
+  protected latencyLabel(span: TraceSpan): string {
+    return formatLatencyMs(this.elapsedMs(span, this.nowMs()));
+  }
+
+  protected barWidthPct(span: TraceSpan): number | null {
+    const max = this.maxSpanMs();
+    if (max <= 0) {
+      return null;
+    }
+    const ms = this.elapsedMs(span, this.nowMs());
+    if (ms <= 0) {
+      return null;
+    }
+    return Math.max(2, Math.round((ms / max) * 100));
+  }
+
+  /** Full span object as JSON (no truncated fields). */
+  protected spanJson(span: TraceSpan): string {
     try {
-      return JSON.stringify(detail, null, 2);
+      return JSON.stringify(span, null, 2);
     } catch {
-      return String(detail);
+      return String(span);
     }
   }
 
@@ -108,6 +271,17 @@ export class TurnTracePanelComponent {
       }
       return next;
     });
+  }
+
+  protected async copySpan(span: TraceSpan): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.spanJson(span));
+      this.copyHintId.set(span.id);
+      this.copyHintMessage.set('Copied');
+    } catch {
+      this.copyHintId.set(span.id);
+      this.copyHintMessage.set('Copy failed');
+    }
   }
 
   protected async copyJson(): Promise<void> {
@@ -134,8 +308,36 @@ export class TurnTracePanelComponent {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `flow-trace-${payload.turnId}.json`;
+    a.download = `data-flow-${payload.turnId}.json`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  private elapsedMs(span: TraceSpan, now: number): number {
+    if (isSpanRunning(span)) {
+      const started = Date.parse(span.startedAt);
+      if (!Number.isFinite(started)) {
+        return 0;
+      }
+      return Math.max(0, Math.round(now - started));
+    }
+    return spanLatencyMs(span);
+  }
+
+  private startTicker(): void {
+    if (this.tickTimer != null) {
+      return;
+    }
+    this.nowMs.set(Date.now());
+    this.tickTimer = setInterval(() => {
+      this.nowMs.set(Date.now());
+    }, 100);
+  }
+
+  private stopTicker(): void {
+    if (this.tickTimer != null) {
+      clearInterval(this.tickTimer);
+      this.tickTimer = null;
+    }
   }
 }

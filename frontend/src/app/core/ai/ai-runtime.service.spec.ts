@@ -108,7 +108,7 @@ describe('AIRuntimeService', () => {
     );
     expect(events).toEqual([
       { type: 'token', text: '{"ok":true}' },
-      { type: 'done' },
+      { type: 'done', finishReason: null },
     ]);
 
     await service.unload();
@@ -164,7 +164,7 @@ describe('AIRuntimeService', () => {
         {
           name: 'search_local_rules',
           description: 'local rules',
-          domains: ['rules'],
+          domains: ['judge'],
           source: 'local',
           inputSchema: { type: 'object' },
         },
@@ -181,7 +181,7 @@ describe('AIRuntimeService', () => {
         name: 'search_local_rules',
         argsJson: JSON.stringify({ query: 'stack' }),
       },
-      { type: 'done' },
+      { type: 'done', finishReason: null },
     ]);
 
     await service.unload();

@@ -1,6 +1,6 @@
 # Backend API reference
 
-Production Python modules under `backend/app`. **91** files.
+Production Python modules under `backend/app`. **93** files.
 
 | File | Symbols |
 |------|---------|
@@ -19,7 +19,7 @@ Production Python modules under `backend/app`. **91** files.
 | [backend/app/routes/catalogs/__init__.py](./routes/catalogs/__init__.py.md) | 0 |
 | [backend/app/routes/catalogs/catalogs.py](./routes/catalogs/catalogs.py.md) | 1 |
 | [backend/app/routes/comprehensive_rules/__init__.py](./routes/comprehensive_rules/__init__.py.md) | 0 |
-| [backend/app/routes/comprehensive_rules/comprehensive_rules.py](./routes/comprehensive_rules/comprehensive_rules.py.md) | 4 |
+| [backend/app/routes/comprehensive_rules/comprehensive_rules.py](./routes/comprehensive_rules/comprehensive_rules.py.md) | 5 |
 | [backend/app/routes/glossary/__init__.py](./routes/glossary/__init__.py.md) | 0 |
 | [backend/app/routes/glossary/glossary.py](./routes/glossary/glossary.py.md) | 2 |
 | [backend/app/routes/health/__init__.py](./routes/health/__init__.py.md) | 0 |
@@ -51,6 +51,7 @@ Production Python modules under `backend/app`. **91** files.
 | [backend/app/schemas/common.py](./schemas/common.py.md) | 2 |
 | [backend/app/schemas/comprehensive_rules.py](./schemas/comprehensive_rules.py.md) | 5 |
 | [backend/app/schemas/glossary.py](./schemas/glossary.py.md) | 6 |
+| [backend/app/schemas/rules_graph.py](./schemas/rules_graph.py.md) | 4 |
 | [backend/app/schemas/rulings.py](./schemas/rulings.py.md) | 2 |
 | [backend/app/schemas/spellbook/__init__.py](./schemas/spellbook/__init__.py.md) | 0 |
 | [backend/app/schemas/spellbook/cards.py](./schemas/spellbook/cards.py.md) | 7 |
@@ -69,6 +70,7 @@ Production Python modules under `backend/app`. **91** files.
 | [backend/app/services/comprehensive_rules/__init__.py](./services/comprehensive_rules/__init__.py.md) | 0 |
 | [backend/app/services/comprehensive_rules/comprehensive_rules.py](./services/comprehensive_rules/comprehensive_rules.py.md) | 9 |
 | [backend/app/services/comprehensive_rules/parser.py](./services/comprehensive_rules/parser.py.md) | 9 |
+| [backend/app/services/comprehensive_rules/rules_graph.py](./services/comprehensive_rules/rules_graph.py.md) | 14 |
 | [backend/app/services/glossary/__init__.py](./services/glossary/__init__.py.md) | 0 |
 | [backend/app/services/glossary/glossary.py](./services/glossary/glossary.py.md) | 25 |
 | [backend/app/services/health/__init__.py](./services/health/__init__.py.md) | 0 |

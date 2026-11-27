@@ -15,6 +15,7 @@ Generated API reference. Symbols: **11**.
 - `conversations` ← `ChatPage.ngOnInit`
 - `createConversation` ← `ChatPage.onNewChat`
 - `ensureActive` ← `ChatPage.onSend`
+- `findIndex` ← `ChatPage.applyEvent`
 - `flatMap` ← `ChatPage.selectConversation`
 - `focus` ← `ChatPage.onNewChat`, `ChatPage.onSuggestion`
 - `isArray` ← `ChatPage.applyEvent`, `citationsFromTrace`
@@ -146,12 +147,12 @@ Generated API reference. Symbols: **11**.
   - `liveSpans`: `TraceSpan[]`
   - `onToken`: `(text: string) => void`
 - **Returns:** `void`
-- **Calls:** `Array.isArray()`, `cardsFromToolResult()`, `liveSpans.push()`, `onToken()`, `this.conversations.activeId()`, `this.error.set()`, `this.patchAssistant()`, `this.phase.set()`, `this.thread()`, `this.thread()?.requestScroll()`
+- **Calls:** `Array.isArray()`, `cardsFromToolResult()`, `liveSpans.findIndex()`, `liveSpans.push()`, `onToken()`, `this.conversations.activeId()`, `this.error.set()`, `this.patchAssistant()`, `this.phase.set()`, `this.thread()`, `this.thread()?.requestScroll()`
 - **Called by:** `ChatPage.onSend`
 
 ### `ChatPage.patchAssistant`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/chat.page.ts:289`
+- **File:** `frontend/src/app/features/chat/chat.page.ts:294`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -163,7 +164,7 @@ Generated API reference. Symbols: **11**.
 
 ### `citationsFromTrace`
 - **Kind:** function
-- **File:** `frontend/src/app/features/chat/chat.page.ts:301`
+- **File:** `frontend/src/app/features/chat/chat.page.ts:306`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

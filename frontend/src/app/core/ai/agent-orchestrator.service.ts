@@ -5,13 +5,16 @@ import {
   ambiguityFromClassify,
   buildCitationsExtractPrompt,
   buildClarifyLocalizePrompt,
+  buildInterpretationPlanPrompt,
   buildJudgeSystemPrompt,
   buildOutOfScopeLocalizePrompt,
   citationsJsonSchema,
   clarifyFallbackMessage,
   outOfScopeFallbackMessage,
   parseCitationsResult,
+  type InterpretationPlan,
 } from '../judge';
+import { parseAndValidateInterpretationPlan } from '../judge/interpretation-plan';
 import {
   isAllowedToolName,
   ToolDiscoveryService,
@@ -19,9 +22,21 @@ import {
   TOOL_REGISTRY,
 } from '../mcp';
 import {
+  auditRuleCoverage,
+  buildFallbackInterpretationPlan,
+  DEFAULT_GRAPH_EXPAND_BUDGET,
+  expandRulesClosure,
+  formatClosurePassagesWithRefs,
   LOCAL_RAG_ENGINE,
   mergeSystemWithPassages,
   passagesToSystemMessage,
+  resolveEntityBuckets,
+  RulesGraphService,
+  uniqueRefs,
+  type GraphExpandResult,
+  type RagPassage,
+  type RuleReachKind,
+  type RulesGraphNode,
 } from '../rag';
 import { COMPREHENSIVE_RULES_CORPUS_ID, INDEXED_DB } from '../storage';
 import type {
@@ -31,16 +46,25 @@ import type {
   SubmitTurnRequest,
   TurnEvent,
 } from './contracts';
+import {
+  extractCitationsFromText,
+  filterCitationsToAllowed,
+  stripThinkTags,
+} from './answer-postprocess';
+import { validateCitationsByTier } from './citation-validate';
 import { EntityExtractService } from './entity-extract.service';
 import { INTENT_ROUTER, LOCAL_AI_RUNTIME } from './tokens';
 import {
   endSpan,
   hashText,
   previewJson,
+  runningSpan,
   startSpan,
-  truncateText,
   TurnTraceBuilder,
+  type OpenTraceSpan,
+  type TracePhase,
   type TraceSpan,
+  type TraceSpanName,
 } from './turn-trace';
 
 const DEFAULT_MAX_TOOL_ROUNDS = 3;
@@ -48,6 +72,15 @@ const HARD_MAX_TOOL_ROUNDS = 5;
 const HARD_MAX_TOOL_CALLS = 8;
 const RAG_TOP_K = 6;
 const CITATIONS_MAX_TOKENS = 256;
+const MAX_AUDITOR_ROUNDS = 2;
+const INTERPRETATION_MAX_TOKENS = 512;
+/** Output budget for judge answers (Qwen3 CoT + structured Markdown). */
+const ANSWER_MAX_TOKENS = 2048;
+/**
+ * Cap rule-text injected into the system prompt. Expand budget stays higher;
+ * WebLLM local models (e.g. 4k context) cannot fit maxTokens=8000 of CR text.
+ */
+const PROMPT_CLOSURE_MAX_TOKENS = 600;
 
 @Injectable()
 export class AgentOrchestratorService implements AgentOrchestratorPort {
@@ -58,6 +91,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
   private readonly registry = inject(TOOL_REGISTRY);
   private readonly executor = inject(ToolExecutorService);
   private readonly rag = inject(LOCAL_RAG_ENGINE);
+  private readonly rulesGraph = inject(RulesGraphService);
   private readonly db = inject(INDEXED_DB);
 
   private readonly cancelled = new Set<string>();
@@ -68,13 +102,35 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
 
     const trace = new TurnTraceBuilder(turnId, req.conversationId);
     const emit = (span: TraceSpan): TurnEvent => {
-      trace.add(span);
+      trace.upsert(span);
       return { type: 'trace', span };
+    };
+
+    /** Emit a running span immediately so Flow Trace shows the stage as it starts. */
+    const begin = function* (
+      name: TraceSpanName,
+      phase: TracePhase,
+      summary: string,
+      detail?: Record<string, unknown>,
+    ): Generator<TurnEvent, OpenTraceSpan> {
+      const open = startSpan(name, phase);
+      yield emit(runningSpan(open, { summary, detail }));
+      return open;
     };
 
     let assistantMessage = '';
     let answerCitations: string[] = [];
     let intentDomain: Domain = 'judge';
+    let turnRegime: 'local' | 'global' = 'local';
+    let allowedCitationRefs = new Set<string>();
+    let turnSeeds: string[] = [];
+    let turnReachByRef: Record<string, RuleReachKind> = {};
+    let turnRuleSetNodes: RulesGraphNode[] = [];
+    let turnEnglishCanonicals: string[] = [];
+    let injectedRuleRefs: string[] = [];
+    let systemPromptChars = 0;
+    /** Open while user-visible answer tokens are streaming (`llm_generate_answer`). */
+    let answerGenOpen: OpenTraceSpan | null = null;
     const toolTrace: {
       name: string;
       args: Record<string, unknown>;
@@ -88,8 +144,31 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       cancelled = false,
       error?: { code: string; message: string },
     ): AsyncGenerator<TurnEvent> {
+      if (answerGenOpen) {
+        const open = answerGenOpen;
+        answerGenOpen = null;
+        yield emit(
+          endSpan(open, {
+            ok: false,
+            summary: cancelled
+              ? 'Answer stream cancelled'
+              : 'Answer generation interrupted',
+            phase: 'error',
+            detail: {
+              tokenCount: assistantMessage.length,
+              stream: true,
+              purpose: 'answer',
+              cancelled: cancelled || Boolean(error),
+            },
+          }),
+        );
+      }
+
       if (error) {
-        const open = startSpan('error', 'error');
+        const open = yield* begin('error', 'error', error.message, {
+          code: error.code,
+          message: error.message,
+        });
         yield emit(
           endSpan(open, {
             ok: false,
@@ -98,26 +177,110 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           }),
         );
       } else if (assistantMessage.trim()) {
+        // Cite from answer body only; keep raw message so UI/split can show Thinking.
+        const answerBody = stripThinkTags(assistantMessage);
         if (answerCitations.length === 0) {
+          answerCitations = extractCitationsFromText(answerBody);
+        }
+        if (answerCitations.length === 0 && answerBody.trim()) {
           answerCitations = await extractCitationsViaLlm(
             this.runtime,
-            assistantMessage,
+            answerBody,
           );
         }
-        const open = startSpan('answer', 'done');
-        yield emit(
-          endSpan(open, {
-            ok: true,
-            summary: `Answer ${assistantMessage.length} chars, ${answerCitations.length} citations`,
+        answerCitations = filterCitationsToAllowed(
+          answerCitations,
+          allowedCitationRefs,
+        );
+        let citationWarning: string | null =
+          answerCitations.length === 0 && turnRegime === 'local'
+            ? 'no_citations_extracted'
+            : null;
+        if (turnRuleSetNodes.length > 0) {
+          const tiered = validateCitationsByTier({
+            citations: answerCitations,
+            seeds: turnSeeds,
+            ruleSet: turnRuleSetNodes,
+            reachByRef: turnReachByRef,
+            hints: {
+              queryText: req.message,
+              englishCanonicals: turnEnglishCanonicals,
+              preferredRuleRefs: turnSeeds,
+            },
+          });
+          answerCitations = tiered.citations;
+          if (tiered.citationWarning === 'no_core_citations' && answerBody.trim()) {
+            const retry = await extractCitationsViaLlm(
+              this.runtime,
+              `${answerBody}\n\nPrefer citing these core rule ids: ${tiered.coreRefs.join(', ')}`,
+            );
+            const retried = validateCitationsByTier({
+              citations: filterCitationsToAllowed(retry, allowedCitationRefs),
+              seeds: turnSeeds,
+              ruleSet: turnRuleSetNodes,
+              reachByRef: turnReachByRef,
+              hints: {
+                queryText: req.message,
+                englishCanonicals: turnEnglishCanonicals,
+                preferredRuleRefs: turnSeeds,
+              },
+            });
+            answerCitations = retried.citations;
+            citationWarning = retried.citationWarning;
+          } else if (tiered.citationWarning) {
+            citationWarning = tiered.citationWarning;
+          } else if (tiered.rejected.length > 0 && !citationWarning) {
+            citationWarning = null;
+          }
+        }
+
+        const existingGen = [...trace.spans]
+          .reverse()
+          .find(
+            (s) =>
+              s.name === 'llm_generate_answer' && s.status === 'completed',
+          );
+        if (existingGen) {
+          yield emit({
+            ...existingGen,
+            summary: `Answer ${answerBody.length} chars, ${answerCitations.length} citations`,
             detail: {
-              length: assistantMessage.length,
+              ...existingGen.detail,
+              length: answerBody.length,
               citations: answerCitations,
-              preview: truncateText(assistantMessage),
+              answer: answerBody || assistantMessage,
               cancelled,
               source: 'llm',
+              regime: turnRegime,
+              citationWarning,
+              purpose: 'answer',
+              latencyMs: existingGen.latencyMs,
             },
-          }),
-        );
+          });
+        } else {
+          const open = yield* begin(
+            'llm_generate_answer',
+            'done',
+            `Answer ${answerBody.length} chars, ${answerCitations.length} citations`,
+            { purpose: 'answer' },
+          );
+          yield emit(
+            endSpan(open, {
+              ok: true,
+              summary: `Answer ${answerBody.length} chars, ${answerCitations.length} citations`,
+              detail: {
+                length: answerBody.length,
+                citations: answerCitations,
+                answer: answerBody || assistantMessage,
+                cancelled,
+                source: 'llm',
+                regime: turnRegime,
+                citationWarning,
+                purpose: 'answer',
+              },
+            }),
+          );
+        }
       }
 
       const finished = trace.finish();
@@ -151,7 +314,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
 
     try {
       {
-        const open = startSpan('input', 'classifying');
+        const open = yield* begin('input', 'classifying', 'Receiving user message…');
         yield emit(
           endSpan(open, {
             ok: true,
@@ -159,7 +322,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             detail: {
               turnId,
               conversationId: req.conversationId,
-              message: truncateText(req.message, 500),
+              message: req.message,
               messageLength: req.message.length,
             },
           }),
@@ -181,44 +344,51 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         return;
       }
 
-      try {
-        const open = startSpan('mcp_sync', 'tooling');
-        await this.discovery.ensureRemoteTools();
-        const toolsListed = this.registry.list();
-        yield emit(
-          endSpan(open, {
-            ok: true,
-            summary: `MCP tools synced (${toolsListed.length})`,
-            detail: {
-              force: false,
-              toolCount: toolsListed.length,
-              toolNames: toolsListed.map((t) => t.name),
-            },
-          }),
-        );
-      } catch (error) {
-        const open = startSpan('mcp_sync', 'error');
-        const message =
-          error instanceof Error
-            ? error.message
-            : 'Failed to discover MCP tools.';
-        yield emit(
-          endSpan(open, {
-            ok: false,
-            summary: 'MCP discovery failed',
-            detail: { error: message },
-          }),
-        );
-        yield* finish(false, {
-          code: 'mcp_discovery_failed',
-          message,
-        });
-        return;
+      {
+        const open = yield* begin('mcp_sync', 'tooling', 'Syncing MCP tools…');
+        try {
+          await this.discovery.ensureRemoteTools();
+          const toolsListed = this.registry.list();
+          yield emit(
+            endSpan(open, {
+              ok: true,
+              summary: `MCP tools synced (${toolsListed.length})`,
+              detail: {
+                force: false,
+                toolCount: toolsListed.length,
+                toolNames: toolsListed.map((t) => t.name),
+              },
+            }),
+          );
+        } catch (error) {
+          const message =
+            error instanceof Error
+              ? error.message
+              : 'Failed to discover MCP tools.';
+          yield emit(
+            endSpan(open, {
+              ok: false,
+              summary: 'MCP discovery failed',
+              phase: 'error',
+              detail: { error: message },
+            }),
+          );
+          yield* finish(false, {
+            code: 'mcp_discovery_failed',
+            message,
+          });
+          return;
+        }
       }
 
       const inventoryTools = this.registry.list().map((t) => t.name);
       const availableCorpora = [COMPREHENSIVE_RULES_CORPUS_ID];
 
+      const classifyOpen = yield* begin(
+        'intent',
+        'classifying',
+        'Classifying intent…',
+      );
       const intent = await this.intent.classify({
         message: req.message,
         availableTools: inventoryTools,
@@ -232,8 +402,29 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         assumptions: intent.assumptions,
       });
 
+      yield emit(
+        endSpan(classifyOpen, {
+          ok: true,
+          summary: `Intent ${intent.domain} (${intent.confidence.toFixed(2)})`,
+          detail: {
+            domain: intent.domain,
+            confidence: intent.confidence,
+            corpusId: intent.corpusId,
+            source: 'llm',
+            usedFallback: Boolean(intent.usedFallback),
+            rawJsonPreview: intent.rawJsonPreview ?? null,
+            languageCode: language.code,
+            needsClarify: ambiguity.needsClarify,
+          },
+        }),
+      );
+
       {
-        const open = startSpan('language', 'classifying');
+        const open = yield* begin(
+          'language',
+          'classifying',
+          'Recording language…',
+        );
         yield emit(
           endSpan(open, {
             ok: true,
@@ -242,7 +433,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               code: language.code,
               displayName: language.displayName,
               confidence: language.confidence,
-              source: 'llm',
+              source: 'post_classify',
               usedFallback: Boolean(intent.usedFallback),
             },
           }),
@@ -250,7 +441,11 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       }
 
       {
-        const open = startSpan('ambiguity', 'classifying');
+        const open = yield* begin(
+          'ambiguity',
+          'classifying',
+          'Checking ambiguity…',
+        );
         yield emit(
           endSpan(open, {
             ok: true,
@@ -261,25 +456,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               needsClarify: ambiguity.needsClarify,
               assumptions: ambiguity.assumptions,
               questions: ambiguity.questions,
-              source: 'llm',
-            },
-          }),
-        );
-      }
-
-      {
-        const open = startSpan('intent', 'classifying');
-        yield emit(
-          endSpan(open, {
-            ok: true,
-            summary: `Intent ${intent.domain} (${intent.confidence.toFixed(2)})`,
-            detail: {
-              domain: intent.domain,
-              confidence: intent.confidence,
-              corpusId: intent.corpusId,
-              source: 'llm',
-              usedFallback: Boolean(intent.usedFallback),
-              rawJsonPreview: intent.rawJsonPreview ?? null,
+              source: 'post_classify',
             },
           }),
         );
@@ -296,8 +473,30 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           buildClarifyLocalizePrompt(language, questions),
           clarifyFallbackMessage(language, questions),
         );
+        answerGenOpen = yield* begin(
+          'llm_generate_answer',
+          'generating',
+          'Localizing clarify…',
+          { stream: false, purpose: 'answer' },
+        );
         assistantMessage = text;
         yield { type: 'token', text };
+        {
+          const open = answerGenOpen;
+          answerGenOpen = null;
+          yield emit(
+            endSpan(open, {
+              ok: true,
+              summary: 'Clarify localized',
+              phase: 'done',
+              detail: {
+                tokenCount: text.length,
+                stream: false,
+                purpose: 'answer',
+              },
+            }),
+          );
+        }
         yield* finish();
         return;
       }
@@ -309,8 +508,30 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           buildOutOfScopeLocalizePrompt(language),
           outOfScopeFallbackMessage(language),
         );
+        answerGenOpen = yield* begin(
+          'llm_generate_answer',
+          'generating',
+          'Localizing out-of-scope…',
+          { stream: false, purpose: 'answer' },
+        );
         assistantMessage = text;
         yield { type: 'token', text };
+        {
+          const open = answerGenOpen;
+          answerGenOpen = null;
+          yield emit(
+            endSpan(open, {
+              ok: true,
+              summary: 'Out-of-scope localized',
+              phase: 'done',
+              detail: {
+                tokenCount: text.length,
+                stream: false,
+                purpose: 'answer',
+              },
+            }),
+          );
+        }
         yield* finish();
         return;
       }
@@ -322,7 +543,11 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
 
       // Pre-RAG entity extract → selective research tools (2A: orchestrator executes).
       yield { type: 'status', phase: 'tooling' };
-      const extractOpen = startSpan('entity_extract', 'classifying');
+      const extractOpen = yield* begin(
+        'entity_extract',
+        'classifying',
+        'Extracting entities…',
+      );
       const entities = await this.entityExtract.extract({
         message: req.message,
         languageCode: language.code,
@@ -349,8 +574,30 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           buildClarifyLocalizePrompt(language, entities.questions),
           clarifyFallbackMessage(language, entities.questions),
         );
+        answerGenOpen = yield* begin(
+          'llm_generate_answer',
+          'generating',
+          'Localizing entity clarify…',
+          { stream: false, purpose: 'answer' },
+        );
         assistantMessage = text;
         yield { type: 'token', text };
+        {
+          const open = answerGenOpen;
+          answerGenOpen = null;
+          yield emit(
+            endSpan(open, {
+              ok: true,
+              summary: 'Entity clarify localized',
+              phase: 'done',
+              detail: {
+                tokenCount: text.length,
+                stream: false,
+                purpose: 'answer',
+              },
+            }),
+          );
+        }
         yield* finish();
         return;
       }
@@ -383,6 +630,30 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         }),
       );
 
+      const resolution = resolveEntityBuckets({
+        cardNames: entities.cardNames,
+        keywordPhrases: entities.keywordPhrases,
+        abilityPhrases: entities.abilityPhrases,
+      });
+      {
+        const resolveOpen = yield* begin(
+          'entity_resolution',
+          'classifying',
+          'Resolving entity buckets…',
+        );
+        yield emit(
+          endSpan(resolveOpen, {
+            ok: true,
+            summary: `Resolved ${resolution.decompositions.length} phrases (${resolution.cardNamesForLookup.length} card lookups)`,
+            detail: {
+              decompositions: resolution.decompositions,
+              cardNamesForLookup: resolution.cardNamesForLookup,
+              keywordsToEnsure: resolution.keywordsToEnsure,
+            },
+          }),
+        );
+      }
+
       const researchResults: {
         name: string;
         args: Record<string, unknown>;
@@ -404,7 +675,12 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         if (this.isCancelled(req.conversationId)) {
           return;
         }
-        const toolOpen = startSpan('tool_call', 'tooling');
+        const toolOpen = yield* begin(
+          'tool_call',
+          'tooling',
+          `Calling ${call.name}…`,
+          { stage: 'research', phase, name: call.name, args: call.args },
+        );
         yield { type: 'tool_start', name: call.name, args: call.args };
         try {
           const result = await this.executor.execute(call.name, call.args);
@@ -448,7 +724,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 phase,
                 name: call.name,
                 args: call.args,
-                resultPreview: previewJson(payload, 800),
+                result: payload,
               },
             }),
           );
@@ -497,10 +773,10 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         }
       }
 
-      // Phase 2: card lookup only for cardNames that missed glossary (any language).
+      // Phase 2: card lookup only for non-descriptive cardNames that missed glossary.
       const cardCalls: { name: string; args: Record<string, unknown> }[] = [];
       if (inventoryNames.includes('get_card_by_name')) {
-        for (const cardName of entities.cardNames) {
+        for (const cardName of resolution.cardNamesForLookup) {
           const key = cardName.trim().toLowerCase();
           if (!key || glossaryHits.has(key)) {
             continue;
@@ -546,6 +822,328 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       );
 
       const researchBlock = formatResearchContext(researchResults);
+      const ragQuery = [req.message, ...englishCanonicals].join('\n');
+
+      let passages: RagPassage[] = [];
+      let ragVersion: string | null = null;
+      let closure: GraphExpandResult | null = null;
+      let interpretationPlan: InterpretationPlan = { steps: [] };
+      let ruleSetNodes: RulesGraphNode[] = [];
+
+      if (intent.corpusId === COMPREHENSIVE_RULES_CORPUS_ID) {
+        yield { type: 'status', phase: 'retrieving' };
+        {
+          const statusOpen = yield* begin(
+            'rag_status',
+            'retrieving',
+            'Checking RAG index…',
+          );
+          try {
+            const status = await this.rag.indexStatus(
+              COMPREHENSIVE_RULES_CORPUS_ID,
+            );
+            ragVersion = status.version;
+            yield emit(
+              endSpan(statusOpen, {
+                ok: status.ready,
+                summary: status.ready
+                  ? `RAG ready (${status.chunkCount ?? 0} chunks)`
+                  : 'RAG not ready',
+                detail: {
+                  ready: status.ready,
+                  version: status.version,
+                  modelId: status.modelId ?? null,
+                  chunkCount: status.chunkCount ?? 0,
+                },
+              }),
+            );
+
+            const retrieveOpen = yield* begin(
+              'rag_retrieve',
+              'retrieving',
+              'Retrieving passages…',
+            );
+            try {
+              if (status.ready) {
+                passages = await this.rag.retrieve({
+                  corpusId: COMPREHENSIVE_RULES_CORPUS_ID,
+                  text: ragQuery,
+                  topK: RAG_TOP_K,
+                  ruleIds: glossaryRuleIds,
+                });
+                for (const p of passages) {
+                  passageIds.push(p.id);
+                }
+                yield emit(
+                  endSpan(retrieveOpen, {
+                    ok: true,
+                    summary: `Retrieved ${passages.length} passages`,
+                    detail: {
+                      query: ragQuery,
+                      topK: RAG_TOP_K,
+                      englishCanonicals,
+                      ruleIds: glossaryRuleIds,
+                      passages: passages.map((p) => ({
+                        id: p.id,
+                        ruleRef: p.ruleRef ?? null,
+                        score: p.score,
+                        text: p.text,
+                      })),
+                    },
+                  }),
+                );
+              } else {
+                yield emit(
+                  endSpan(retrieveOpen, {
+                    ok: false,
+                    summary: 'Skipped retrieve — index not ready',
+                    detail: {
+                      query: ragQuery,
+                      topK: RAG_TOP_K,
+                      englishCanonicals,
+                      ruleIds: glossaryRuleIds,
+                    },
+                  }),
+                );
+              }
+            } catch (error) {
+              yield emit(
+                endSpan(retrieveOpen, {
+                  ok: false,
+                  summary: 'RAG retrieve failed',
+                  detail: {
+                    outcome: 'error',
+                    error:
+                      error instanceof Error
+                        ? error.message
+                        : 'retrieve failed',
+                  },
+                }),
+              );
+            }
+          } catch (error) {
+            yield emit(
+              endSpan(statusOpen, {
+                ok: false,
+                summary: 'RAG status failed',
+                detail: {
+                  outcome: 'error',
+                  error:
+                    error instanceof Error ? error.message : 'status failed',
+                },
+              }),
+            );
+          }
+        }
+
+        // Graph expand + auditor loop (maxRounds=2). Separate from interpretation plan.
+        try {
+          const graph = await this.rulesGraph.ensureLoaded();
+          let seeds = uniqueRefs([
+            ...glossaryRuleIds,
+            ...passages
+              .map((p) => p.ruleRef)
+              .filter((r): r is string => Boolean(r)),
+          ]);
+          let auditorRound = 0;
+          let lastAudit = auditRuleCoverage({
+            ruleSet: [],
+            glossaryRuleIds,
+            budgetHit: false,
+            round: 0,
+          });
+
+          while (auditorRound < MAX_AUDITOR_ROUNDS) {
+            auditorRound += 1;
+            const expandOpen = yield* begin(
+              'graph_expand',
+              'retrieving',
+              'Expanding rules graph…',
+            );
+            closure = expandRulesClosure(
+              graph,
+              seeds,
+              DEFAULT_GRAPH_EXPAND_BUDGET,
+              {
+                queryText: req.message,
+                englishCanonicals,
+                preferredRuleRefs: [
+                  ...glossaryRuleIds,
+                  ...passages
+                    .map((p) => p.ruleRef)
+                    .filter((r): r is string => Boolean(r)),
+                ],
+              },
+            );
+            ruleSetNodes = closure.ruleSet;
+            turnSeeds = seeds;
+            turnReachByRef = closure.reachByRef;
+            turnRuleSetNodes = closure.ruleSet;
+            const expandOutcome =
+              closure.budgetHit || closure.relevancePruned
+                ? 'budget_pruned'
+                : 'success';
+            yield emit(
+              endSpan(expandOpen, {
+                ok: true,
+                summary: closure.relevancePruned
+                  ? `Graph expand relevance pruned (${closure.ruleSet.length} rules)`
+                  : closure.budgetHit
+                    ? `Graph expand budget pruned (${closure.ruleSet.length} rules)`
+                    : `Graph expand ${closure.ruleSet.length} rules depth ${closure.depthReached}`,
+                detail: {
+                  outcome: expandOutcome,
+                  crVersion: closure.crVersion,
+                  expandedFrom: closure.expandedFrom,
+                  depthReached: closure.depthReached,
+                  budgetHit: closure.budgetHit,
+                  pruned: closure.pruned,
+                  relevancePruned: closure.relevancePruned,
+                  droppedRefs: closure.droppedRefs,
+                  ruleRefs: closure.ruleSet.map((n) => n.ruleRef),
+                  expansionTrail: closure.expansionTrail.slice(0, 80),
+                  tokenEstimate: closure.tokenEstimate,
+                  ragVersion,
+                },
+              }),
+            );
+
+            const unmappedKeywords = resolution.keywordsToEnsure.filter(
+              (kw) => {
+                const key = kw.trim().toLowerCase();
+                return (
+                  key &&
+                  !englishCanonicals.includes(key) &&
+                  !glossaryHits.has(key)
+                );
+              },
+            );
+
+            const auditorOpen = yield* begin(
+              'auditor',
+              'reasoning',
+              `Auditing coverage (round ${auditorRound})…`,
+            );
+            lastAudit = auditRuleCoverage({
+              ruleSet: closure.ruleSet,
+              glossaryRuleIds,
+              budgetHit: closure.budgetHit,
+              pruned: closure.pruned,
+              round: auditorRound,
+              unmappedKeywords,
+            });
+            yield emit(
+              endSpan(auditorOpen, {
+                ok: true,
+                summary: `Auditor ${lastAudit.coverage} (round ${lastAudit.round})`,
+                detail: {
+                  outcome:
+                    lastAudit.coverage === 'undecidable'
+                      ? 'undecidable'
+                      : lastAudit.reason === 'budget_pruned'
+                        ? 'budget_pruned'
+                        : 'success',
+                  decision: lastAudit.decision,
+                  coverage: lastAudit.coverage,
+                  gaps: lastAudit.gaps,
+                  round: lastAudit.round,
+                  reason: lastAudit.reason,
+                  regime: lastAudit.regime,
+                },
+              }),
+            );
+
+            turnRegime = lastAudit.regime;
+
+            if (
+              lastAudit.coverage === 'complete' ||
+              lastAudit.coverage === 'undecidable'
+            ) {
+              break;
+            }
+            if (auditorRound >= MAX_AUDITOR_ROUNDS) {
+              break;
+            }
+            // Retry expand only for recoverable gaps.
+            seeds = uniqueRefs([...seeds, ...lastAudit.gaps]);
+          }
+
+          allowedCitationRefs = new Set(ruleSetNodes.map((n) => n.ruleRef));
+          turnEnglishCanonicals = englishCanonicals;
+        } catch (error) {
+          const open = yield* begin(
+            'graph_expand',
+            'retrieving',
+            'Graph expand failed',
+          );
+          const err =
+            error instanceof Error ? error : new Error('graph expand failed');
+          yield emit(
+            endSpan(open, {
+              ok: false,
+              summary: 'Graph expand failed',
+              detail: {
+                outcome: 'error',
+                error: {
+                  message: err.message,
+                  name: err.name,
+                  inputPreview: {
+                    seeds: glossaryRuleIds.slice(0, 12),
+                    passageRefs: passages
+                      .map((p) => p.ruleRef)
+                      .filter(Boolean)
+                      .slice(0, 12),
+                  },
+                },
+              },
+            }),
+          );
+        }
+
+        // Interpretation plan — failures must not emit graph_expand or flip regime.
+        if (ruleSetNodes.length > 0) {
+          try {
+            if (this.runtime.isReady()) {
+              const planRaw = await collectText(
+                this.runtime.generate({
+                  messages: [
+                    {
+                      role: 'user',
+                      content: buildInterpretationPlanPrompt({
+                        message: req.message,
+                        ruleRefs: ruleSetNodes.map((n) => n.ruleRef),
+                        languageCode: language.code,
+                      }),
+                    },
+                  ],
+                  stream: false,
+                  temperature: 0,
+                  maxTokens: INTERPRETATION_MAX_TOKENS,
+                  responseFormat: { type: 'json_object' },
+                }),
+              );
+              interpretationPlan = parseAndValidateInterpretationPlan(
+                planRaw,
+                new Set(ruleSetNodes.map((n) => n.ruleRef)),
+              );
+            }
+          } catch {
+            interpretationPlan = { steps: [] };
+          }
+          if (interpretationPlan.steps.length === 0) {
+            interpretationPlan = buildFallbackInterpretationPlan(
+              uniqueRefs([
+                ...glossaryRuleIds,
+                ...passages
+                  .map((p) => p.ruleRef)
+                  .filter((r): r is string => Boolean(r)),
+              ]),
+              ruleSetNodes,
+            );
+          }
+        }
+      }
+
       // WebLLM requires a single leading system message (SystemMessageOrderError).
       let systemContent = [
         buildJudgeSystemPrompt({
@@ -553,104 +1151,34 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           tools,
           assumptions: ambiguity.assumptions,
           includeSpellbook,
+          regime: turnRegime,
+          interpretationPlan,
         }),
         researchBlock,
       ]
         .filter(Boolean)
         .join('\n\n');
 
-      const ragQuery = [req.message, ...englishCanonicals].join('\n');
-
-      if (intent.corpusId === COMPREHENSIVE_RULES_CORPUS_ID) {
-        yield { type: 'status', phase: 'retrieving' };
-        try {
-          const statusOpen = startSpan('rag_status', 'retrieving');
-          const status = await this.rag.indexStatus(
-            COMPREHENSIVE_RULES_CORPUS_ID,
-          );
-          yield emit(
-            endSpan(statusOpen, {
-              ok: status.ready,
-              summary: status.ready
-                ? `RAG ready (${status.chunkCount ?? 0} chunks)`
-                : 'RAG not ready',
-              detail: {
-                ready: status.ready,
-                version: status.version,
-                modelId: status.modelId ?? null,
-                chunkCount: status.chunkCount ?? 0,
-              },
-            }),
-          );
-
-          const retrieveOpen = startSpan('rag_retrieve', 'retrieving');
-          if (status.ready) {
-            const passages = await this.rag.retrieve({
-              corpusId: COMPREHENSIVE_RULES_CORPUS_ID,
-              text: ragQuery,
-              topK: RAG_TOP_K,
-              ruleIds: glossaryRuleIds,
-            });
-            for (const p of passages) {
-              passageIds.push(p.id);
-            }
-            systemContent = mergeSystemWithPassages(
-              systemContent,
-              passagesToSystemMessage(passages).content,
-            );
-            yield emit(
-              endSpan(retrieveOpen, {
-                ok: true,
-                summary: `Retrieved ${passages.length} passages`,
-                detail: {
-                  query: truncateText(ragQuery, 300),
-                  topK: RAG_TOP_K,
-                  englishCanonicals,
-                  ruleIds: glossaryRuleIds,
-                  passages: passages.map((p) => ({
-                    id: p.id,
-                    ruleRef: p.ruleRef ?? null,
-                    score: p.score,
-                    textPreview: truncateText(p.text),
-                  })),
-                },
-              }),
-            );
-          } else {
-            systemContent = mergeSystemWithPassages(
-              systemContent,
-              passagesToSystemMessage([]).content,
-            );
-            yield emit(
-              endSpan(retrieveOpen, {
-                ok: false,
-                summary: 'Skipped retrieve — index not ready',
-                detail: {
-                  query: truncateText(ragQuery, 300),
-                  topK: RAG_TOP_K,
-                  englishCanonicals,
-                  ruleIds: glossaryRuleIds,
-                },
-              }),
-            );
-          }
-        } catch (error) {
-          systemContent = mergeSystemWithPassages(
-            systemContent,
-            passagesToSystemMessage([]).content,
-          );
-          const open = startSpan('rag_retrieve', 'retrieving');
-          yield emit(
-            endSpan(open, {
-              ok: false,
-              summary: 'RAG retrieve failed',
-              detail: {
-                error:
-                  error instanceof Error ? error.message : 'retrieve failed',
-              },
-            }),
-          );
-        }
+      if (passages.length > 0) {
+        systemContent = mergeSystemWithPassages(
+          systemContent,
+          passagesToSystemMessage(passages).content,
+        );
+      }
+      if (ruleSetNodes.length > 0) {
+        const formatted = formatClosurePassagesWithRefs(
+          ruleSetNodes,
+          PROMPT_CLOSURE_MAX_TOKENS,
+          {
+            seeds: turnSeeds,
+            reachByRef: turnReachByRef,
+          },
+        );
+        injectedRuleRefs = formatted.injectedRuleRefs;
+        systemContent = mergeSystemWithPassages(
+          systemContent,
+          formatted.text,
+        );
       }
 
       const messages: ChatMessage[] = [
@@ -659,9 +1187,14 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           content: systemContent,
         },
       ];
+      systemPromptChars = systemContent.length;
 
       {
-        const open = startSpan('system_prompt', 'tooling');
+        const open = yield* begin(
+          'system_prompt',
+          'tooling',
+          'Building system prompt…',
+        );
         yield emit(
           endSpan(open, {
             ok: true,
@@ -669,9 +1202,13 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             detail: {
               charLength: systemContent.length,
               hash: hashText(systemContent),
-              preview: truncateText(systemContent, 600),
+              content: systemContent,
               toolNames: tools.map((t) => t.name),
               systemCount: 1,
+              regime: turnRegime,
+              interpretationSteps: interpretationPlan.steps.length,
+              promptClosureMaxTokens: PROMPT_CLOSURE_MAX_TOKENS,
+              injectedRuleRefs,
             },
           }),
         );
@@ -693,13 +1230,25 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           return;
         }
 
-        const llmOpen = startSpan('llm_generate', 'tooling');
-        const started = performance.now();
+        // Non-stream generate: model decides whether more tool data is needed
+        // (WebLLM tool_calls only reliable with stream:false). No answer tokens here.
+        const llmOpen = yield* begin(
+          'llm_decision_reasoning',
+          'tooling',
+          `Deciding if more data is needed (round ${round + 1})…`,
+          {
+            round: round + 1,
+            stream: false,
+            purpose: 'need_more_data',
+            toolsPassed: tools.map((t) => t.name),
+          },
+        );
         const events = await collectGenerate(
           this.runtime.generate({
             messages,
             tools,
             stream: false,
+            maxTokens: ANSWER_MAX_TOKENS,
           }),
         );
 
@@ -714,73 +1263,136 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           )
           .map((e) => e.text)
           .join('');
+        const doneEvent = events.find(
+          (e): e is Extract<GenerateEvent, { type: 'done' }> =>
+            e.type === 'done',
+        );
+        const finishReason = doneEvent?.finishReason ?? null;
 
         yield emit(
           endSpan(llmOpen, {
             ok: true,
             summary:
               calls.length > 0
-                ? `LLM round ${round + 1}: ${calls.length} tool call(s)`
-                : `LLM round ${round + 1}: text response`,
+                ? `Needs more data — ${calls.length} tool call(s) (round ${round + 1})`
+                : `Enough data — will stream answer (round ${round + 1})`,
             detail: {
               round: round + 1,
               modelId: loadedModelId(this.runtime),
               stream: false,
+              purpose: 'need_more_data',
+              needsMoreData: calls.length > 0,
               toolsPassed: tools.map((t) => t.name),
-              latencyMs: Math.round(performance.now() - started),
+              toolCalls: calls.map((c) => ({
+                id: c.id,
+                name: c.name,
+                argsJson: c.argsJson,
+              })),
               tokenCount: tokenText.length,
               toolCallCount: calls.length,
+              regime: turnRegime,
+              finishReason,
             },
           }),
         );
 
         if (calls.length === 0) {
+          // Always stream the user-visible answer (never dump non-stream tokenText).
           yield { type: 'status', phase: 'generating' };
-          if (tokenText.trim()) {
-            assistantMessage += tokenText;
-            yield { type: 'token', text: tokenText };
-          } else {
-            const streamOpen = startSpan('llm_generate', 'generating');
-            const streamStart = performance.now();
-            let streamed = 0;
-            for await (const event of this.runtime.generate({
-              messages,
-              stream: true,
-            })) {
-              if (this.isCancelled(req.conversationId)) {
+          let streamFinishReason: string | null = null;
+          answerGenOpen = yield* begin(
+            'llm_generate_answer',
+            'generating',
+            'Streaming LLM answer…',
+            { stream: true, purpose: 'answer' },
+          );
+          let streamed = 0;
+          for await (const event of this.runtime.generate({
+            messages,
+            stream: true,
+            maxTokens: ANSWER_MAX_TOKENS,
+          })) {
+            if (this.isCancelled(req.conversationId)) {
+              const open = answerGenOpen;
+              answerGenOpen = null;
+              if (open) {
                 yield emit(
-                  endSpan(streamOpen, {
+                  endSpan(open, {
                     ok: false,
                     summary: 'LLM stream cancelled',
+                    phase: 'error',
                     detail: {
-                      latencyMs: Math.round(performance.now() - streamStart),
                       tokenCount: streamed,
+                      stream: true,
+                      purpose: 'answer',
+                      cancelled: true,
                     },
                   }),
                 );
-                yield* finish(true);
-                return;
               }
-              if (event.type === 'token') {
-                streamed += event.text.length;
-                assistantMessage += event.text;
-                yield { type: 'token', text: event.text };
-              }
+              yield* finish(true);
+              return;
             }
+            if (event.type === 'token') {
+              streamed += event.text.length;
+              assistantMessage += event.text;
+              yield { type: 'token', text: event.text };
+            }
+            if (event.type === 'done') {
+              streamFinishReason = event.finishReason ?? null;
+            }
+          }
+          {
+            const open = answerGenOpen;
+            answerGenOpen = null;
+            if (open) {
+              yield emit(
+                endSpan(open, {
+                  ok: true,
+                  summary: 'LLM answer stream finished',
+                  phase: 'done',
+                  detail: {
+                    modelId: loadedModelId(this.runtime),
+                    stream: true,
+                    purpose: 'answer',
+                    tokenCount: streamed,
+                    toolCallCount: 0,
+                    finishReason: streamFinishReason,
+                  },
+                }),
+              );
+            }
+          }
+
+          if (streamFinishReason === 'length') {
+            const budgetOpen = yield* begin(
+              'llm_generate_answer',
+              'error',
+              'Generation budget exceeded…',
+              { code: 'prompt_generation_budget', purpose: 'answer' },
+            );
             yield emit(
-              endSpan(streamOpen, {
-                ok: true,
-                summary: 'LLM stream finished',
+              endSpan(budgetOpen, {
+                ok: false,
+                summary: 'Generation budget exceeded (finishReason=length)',
                 detail: {
-                  modelId: loadedModelId(this.runtime),
-                  stream: true,
-                  latencyMs: Math.round(performance.now() - streamStart),
-                  tokenCount: streamed,
-                  toolCallCount: 0,
+                  code: 'prompt_generation_budget',
+                  finishReason: streamFinishReason,
+                  systemChars: systemPromptChars,
+                  injectedRuleCount: injectedRuleRefs.length,
+                  injectedRuleRefs,
+                  answerChars: assistantMessage.length,
                 },
               }),
             );
+            yield* finish(false, {
+              code: 'prompt_generation_budget',
+              message:
+                'The local model hit the generation length limit before finishing a grounded answer. Try a shorter question or reduce prompt size.',
+            });
+            return;
           }
+
           yield* finish();
           return;
         }
@@ -807,7 +1419,12 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           try {
             args = parseArgsJson(call.argsJson);
           } catch {
-            const toolOpen = startSpan('tool_call', 'tooling');
+            const toolOpen = yield* begin(
+              'tool_call',
+              'tooling',
+              `Calling ${call.name}…`,
+              { name: call.name },
+            );
             yield { type: 'tool_start', name: call.name, args: {} };
             yield { type: 'tool_end', name: call.name, ok: false };
             toolTrace.push({ name: call.name, args: {}, ok: false });
@@ -832,9 +1449,13 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             continue;
           }
 
-          const toolOpen = startSpan('tool_call', 'tooling');
+          const toolOpen = yield* begin(
+            'tool_call',
+            'tooling',
+            `Calling ${call.name}…`,
+            { name: call.name, args },
+          );
           yield { type: 'tool_start', name: call.name, args };
-          const toolStart = performance.now();
           const result = await this.executor.execute(call.name, args);
           const structured = result.ok ? result.structuredContent : undefined;
           yield {
@@ -859,12 +1480,9 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 name: call.name,
                 args,
                 ok: result.ok,
-                latencyMs: Math.round(performance.now() - toolStart),
-                resultPreview: previewJson(
-                  result.ok
-                    ? result.structuredContent
-                    : { error: result.errorMessage },
-                ),
+                result: result.ok
+                  ? result.structuredContent
+                  : { error: result.errorMessage },
                 error: result.ok ? null : result.errorMessage,
               },
             }),
@@ -888,25 +1506,38 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       }
 
       yield { type: 'status', phase: 'generating' };
+      let finalFinishReason: string | null = null;
       {
-        const streamOpen = startSpan('llm_generate', 'generating');
-        const streamStart = performance.now();
+        answerGenOpen = yield* begin(
+          'llm_generate_answer',
+          'generating',
+          'Streaming final LLM answer…',
+          { stream: true, purpose: 'answer' },
+        );
         let streamed = 0;
         for await (const event of this.runtime.generate({
           messages,
           stream: true,
+          maxTokens: ANSWER_MAX_TOKENS,
         })) {
           if (this.isCancelled(req.conversationId)) {
-            yield emit(
-              endSpan(streamOpen, {
-                ok: false,
-                summary: 'Final LLM stream cancelled',
-                detail: {
-                  latencyMs: Math.round(performance.now() - streamStart),
-                  tokenCount: streamed,
-                },
-              }),
-            );
+            const open = answerGenOpen;
+            answerGenOpen = null;
+            if (open) {
+              yield emit(
+                endSpan(open, {
+                  ok: false,
+                  summary: 'Final LLM stream cancelled',
+                  phase: 'error',
+                  detail: {
+                    tokenCount: streamed,
+                    stream: true,
+                    purpose: 'answer',
+                    cancelled: true,
+                  },
+                }),
+              );
+            }
             yield* finish(true);
             return;
           }
@@ -915,21 +1546,62 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             assistantMessage += event.text;
             yield { type: 'token', text: event.text };
           }
+          if (event.type === 'done') {
+            finalFinishReason = event.finishReason ?? null;
+          }
         }
+        {
+          const open = answerGenOpen;
+          answerGenOpen = null;
+          if (open) {
+            yield emit(
+              endSpan(open, {
+                ok: true,
+                summary: 'Final LLM answer stream finished',
+                phase: 'done',
+                detail: {
+                  modelId: loadedModelId(this.runtime),
+                  stream: true,
+                  purpose: 'answer',
+                  tokenCount: streamed,
+                  toolCallCount: 0,
+                  finishReason: finalFinishReason,
+                },
+              }),
+            );
+          }
+        }
+      }
+
+      if (finalFinishReason === 'length') {
+        const budgetOpen = yield* begin(
+          'llm_generate_answer',
+          'error',
+          'Generation budget exceeded…',
+          { code: 'prompt_generation_budget', purpose: 'answer' },
+        );
         yield emit(
-          endSpan(streamOpen, {
-            ok: true,
-            summary: 'Final LLM stream finished',
+          endSpan(budgetOpen, {
+            ok: false,
+            summary: 'Generation budget exceeded (finishReason=length)',
             detail: {
-              modelId: loadedModelId(this.runtime),
-              stream: true,
-              latencyMs: Math.round(performance.now() - streamStart),
-              tokenCount: streamed,
-              toolCallCount: 0,
+              code: 'prompt_generation_budget',
+              finishReason: finalFinishReason,
+              systemChars: systemPromptChars,
+              injectedRuleCount: injectedRuleRefs.length,
+              injectedRuleRefs,
+              answerChars: assistantMessage.length,
             },
           }),
         );
+        yield* finish(false, {
+          code: 'prompt_generation_budget',
+          message:
+            'The local model hit the generation length limit before finishing a grounded answer. Try a shorter question or reduce prompt size.',
+        });
+        return;
       }
+
       yield* finish();
     } catch (error) {
       const message =
@@ -1161,4 +1833,16 @@ async function collectGenerate(
     events.push(event);
   }
   return events;
+}
+
+async function collectText(
+  iterable: AsyncIterable<GenerateEvent>,
+): Promise<string> {
+  const parts: string[] = [];
+  for await (const event of iterable) {
+    if (event.type === 'token') {
+      parts.push(event.text);
+    }
+  }
+  return parts.join('').trim();
 }

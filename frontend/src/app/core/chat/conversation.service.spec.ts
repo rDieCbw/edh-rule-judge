@@ -35,7 +35,7 @@ describe('ConversationService', () => {
       createdAt: new Date().toISOString(),
       userMessage: 'How does the stack work in Magic?',
       assistantMessage: 'The stack…',
-      intent: 'rules',
+      intent: 'judge',
       toolTrace: [],
       passageIds: [],
     });

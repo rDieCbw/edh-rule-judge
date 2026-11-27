@@ -250,9 +250,14 @@ export class ChatPage implements OnInit {
         break;
       }
       case 'trace': {
-        liveSpans.push(event.span);
+        const idx = liveSpans.findIndex((s) => s.id === event.span.id);
+        if (idx >= 0) {
+          liveSpans[idx] = event.span;
+        } else {
+          liveSpans.push(event.span);
+        }
         const citations =
-          event.span.name === 'answer' &&
+          event.span.name === 'llm_generate_answer' &&
           Array.isArray(event.span.detail?.['citations'])
             ? (event.span.detail['citations'] as string[])
             : undefined;
@@ -305,7 +310,7 @@ function citationsFromTrace(trace: TurnTrace | null | undefined): string[] {
   for (let i = trace.spans.length - 1; i >= 0; i -= 1) {
     const span = trace.spans[i]!;
     if (
-      span.name === 'answer' &&
+      span.name === 'llm_generate_answer' &&
       Array.isArray(span.detail?.['citations'])
     ) {
       return span.detail['citations'] as string[];

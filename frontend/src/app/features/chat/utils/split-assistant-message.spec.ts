@@ -36,4 +36,52 @@ describe('splitAssistantMessage', () => {
     expect(split.thinking).toBeNull();
     expect(split.answer).toBe('1. Qual é o nome exato?');
   });
+
+  it('treats <think> blocks as collapsible thinking', () => {
+    const text = [
+      '<think>',
+      'Internal notes about combat damage.',
+      '</think>',
+      '',
+      '## Verdict',
+      'Confirmed',
+    ].join('\n');
+    const split = splitAssistantMessage(text);
+    expect(split.thinking).toContain('Internal notes');
+    expect(split.answer.startsWith('## Verdict')).toBe(true);
+  });
+
+  it('keeps unclosed <think> in the Thinking panel (not answer)', () => {
+    const text =
+      '<think>\nOkay, first strike deals damage first. But';
+    const split = splitAssistantMessage(text);
+    expect(split.thinking).toContain('first strike');
+    expect(split.answer).toBe('');
+  });
+
+  it('moves mid-message <think> into Thinking, not Answer', () => {
+    const text = [
+      '<think>',
+      'First pass CoT.',
+      '</think>',
+      '',
+      '## Verdict',
+      'Confirmed',
+      '## Answer',
+      'Partial…',
+      '<think>',
+      'Continuation CoT should not show in answer.',
+      '</think>',
+      '',
+      'Rest of answer.',
+      '## Citations',
+      '- CR 702.7b',
+    ].join('\n');
+    const split = splitAssistantMessage(text);
+    expect(split.thinking).toContain('First pass CoT');
+    expect(split.thinking).toContain('Continuation CoT');
+    expect(split.answer).toContain('## Verdict');
+    expect(split.answer).toContain('Rest of answer');
+    expect(split.answer).not.toContain('Continuation CoT');
+  });
 });

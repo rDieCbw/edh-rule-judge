@@ -14,6 +14,17 @@ export type JudgePromptInput = {
   tools: ToolDescriptor[];
   assumptions: string[];
   includeSpellbook: boolean;
+  regime?: 'local' | 'global';
+  interpretationPlan?: InterpretationPlan;
+};
+
+export type InterpretationPlanStep = {
+  label: string;
+  ruleRefs: string[];
+};
+
+export type InterpretationPlan = {
+  steps: InterpretationPlanStep[];
 };
 
 /**
@@ -24,7 +35,7 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
   const langLine =
     input.language.code === 'und'
       ? 'Always answer in the same language as the user message.'
-      : `Always answer in the same language as the user (detected: ${input.language.code} — ${input.language.displayName}). Cite English CR/Oracle text but explain in that language.`;
+      : `Always answer in the same language as the user (detected: ${input.language.code} — ${input.language.displayName}). Cite English CR/Oracle text but explain in the user language.`;
 
   const toolLines = input.tools
     .map((t) => `- ${t.name}: ${t.description}`)
@@ -39,6 +50,30 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
     ? 'Commander Spellbook lists cataloged combos only — never treat it as Comprehensive Rules.'
     : 'Do not use Commander Spellbook for this turn.';
 
+  const regime = input.regime ?? 'local';
+  const regimeLines =
+    regime === 'global'
+      ? [
+          'Regime: GLOBAL (closure budget exceeded or undecidable interaction).',
+          'You MUST include a Markdown section "## Limites da resposta" (or English "## Response limits") stating premises and why no guaranteed algorithmic decision exists.',
+          'Prefer Verdict Conditional or Insufficient — never pretend absolute certainty.',
+        ]
+      : [
+          'Regime: LOCAL (finite rule closure under budget).',
+          'Ground every material claim in a CR ruleRef from the provided passages/closure.',
+        ];
+
+  const planLines =
+    input.interpretationPlan && input.interpretationPlan.steps.length > 0
+      ? [
+          'Ordered interpretation steps (cite these ruleRefs; do not invent others):',
+          ...input.interpretationPlan.steps.map((step, index) => {
+            const refs = step.ruleRefs.map((r) => `CR ${r}`).join(', ');
+            return `${index + 1}. ${step.label}${refs ? ` [${refs}]` : ''}`;
+          }),
+        ]
+      : [];
+
   return [
     'You are a Magic: The Gathering rules judge running fully in the browser.',
     langLine,
@@ -47,18 +82,42 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
     spellbookLine,
     'Never invent card text or rule text. If sources are missing, say so.',
     'Differentiate Confirmed conclusions from Conditional ones.',
-    'Cite official rule ids as CR {id} (example: CR 100.1a).',
+    'Cite official rule ids as CR {id} (example: CR 100.1a). Only cite ruleRefs present in the provided graph closure / passages.',
     'Identify missing information and ask clarifying questions when needed.',
+    ...regimeLines,
+    ...planLines,
     assumptions,
     'Answer format (Markdown; keep these English headings):',
     '## Verdict',
     'Confirmed | Conditional | Insufficient',
     '## Assumptions',
     '## Answer',
+    'In the Answer body, enumerate ordered steps. Use as many steps as the interaction requires — one claim per step.',
     '## Citations',
     '## Missing info',
+    regime === 'global' ? '## Limites da resposta' : '',
     'Available tools:',
     toolLines || '(none)',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function buildInterpretationPlanPrompt(input: {
+  message: string;
+  ruleRefs: string[];
+  languageCode: string;
+}): string {
+  return [
+    'Produce an ordered interpretation plan for a Magic: The Gathering rules question.',
+    'Return ONLY one JSON object: {"steps":[{"label":"...","ruleRefs":["100.1a"]}]}',
+    'Each ruleRefs entry MUST be chosen from the allowedRuleRefs list — never invent ids.',
+    'Use as many short steps as needed (stack/complex interactions may need many). One claim per step. Labels in English.',
+    `languageCode: ${input.languageCode}`,
+    `allowedRuleRefs: ${JSON.stringify(input.ruleRefs)}`,
+    '',
+    'User message:',
+    input.message,
   ].join('\n');
 }
 
@@ -104,6 +163,7 @@ export function buildEntityExtractPrompt(input: {
     'abilityPhrases: other ability text snippets the user wrote (may be empty).',
     'cardNames: proper card names as the user wrote them (any language / localized print names OK). Do not translate.',
     'Generic unnamed creatures/spells are NOT cardNames — leave cardNames empty for those.',
+    'Descriptive phrases like "creature with first strike" belong in keywordPhrases, not cardNames.',
     'Do NOT put keyword abilities into cardNames. Do NOT invent English keyword translations.',
     'needsClarify=true only if the board is too vague after naming what you extracted.',
     'questions: English clarifying questions only when needsClarify=true; else [].',

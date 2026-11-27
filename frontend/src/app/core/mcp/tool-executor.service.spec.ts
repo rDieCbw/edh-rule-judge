@@ -52,7 +52,7 @@ describe('ToolExecutorService', () => {
       {
         name: 'get_card',
         description: 'by id',
-        domains: ['rules'],
+        domains: ['judge'],
         source: 'remote',
         inputSchema: {
           type: 'object',

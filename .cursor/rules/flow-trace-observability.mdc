@@ -22,10 +22,10 @@ Any edit that affects how a user message becomes the on-screen answer, including
 1. **No silent stages.** If a stage changes intent, tools, RAG, prompts, LLM calls, or the final answer, it **must** emit a `TraceSpan` via `{ type: 'trace', span }` during `submitTurn`.
 2. **Stable `name`.** Add new names to `TraceSpanName` in `frontend/src/app/core/ai/turn-trace.ts` and keep them kebab/snake identifiers (e.g. `rag_retrieve`, `tool_call`).
 3. **Readable `summary`.** One short human line (English UI copy).
-4. **Observable `detail`.** Flat JSON-serializable object with the stage inputs/outputs that explain the decision. Use `truncateText` / `previewJson` / `hashText` from `turn-trace.ts` for long strings. **Never** put API keys, weights, or full embedding vectors in `detail`.
-5. **Lifecycle.** Prefer `startSpan` → work → `endSpan` so `latencyMs` is recorded. Yield `trace_done` with the full `TurnTrace` before `done` / with error paths that still persist when possible.
+4. **Observable `detail`.** Flat JSON-serializable object with the stage inputs/outputs that explain the decision. Prefer **full** values in `detail` (no `truncateText` / ellipsis previews in spans the UI shows). `hashText` is fine as an extra fingerprint. **Never** put API keys, weights, or full embedding vectors in `detail`.
+5. **Lifecycle.** Always emit `runningSpan` (via orchestrator `begin`) **when the stage starts**, then `endSpan` with the same id on success or failure so the Data flow panel shows in-progress work. Top-level `latencyMs` (and `detail.latencyMs`) come from `endSpan`. Yield `trace_done` with the full `TurnTrace` before `done` / with error paths that still persist when possible. Do not pass a manual `latencyMs` in `detail` — `endSpan` owns the measured value.
 6. **Persistence.** Persist `trace` on `StoredTurn` so history reload restores the panel.
-7. **UI.** Standard spans appear automatically in `turn-trace-panel`. Do not invent a parallel debug UI.
+7. **UI.** **Data flow** sits at the **top** of the assistant bubble (above Thinking/Answer), expanded by default with per-span JSON collapsed. Show live/completed duration, relative bars, wall-clock total. Each span has one Copy for the whole span object; do not show truncated ellipsis previews. Tool status lives on `tool_call` rows — do not add a parallel phase pill or external tool chips.
 8. **Tests.** Add at least one assertion that the new span `name` appears in the orchestrator event stream (or a unit test of the helper that builds its detail).
 
 ## Canonical span names (current pipeline)
@@ -33,17 +33,20 @@ Any edit that affects how a user message becomes the on-screen answer, including
 | name | Stage |
 |------|--------|
 | `input` | User message + ids |
-| `language` | Language from LLM classify (`detail.source: 'llm'`) |
-| `ambiguity` | Clarify / assumptions from LLM classify |
-| `intent` | Domain routing from LLM classify |
+| `intent` | Wraps LLM `classify()` — real latency (`detail.source: 'llm'`) |
+| `language` | Language annotation after classify (`detail.source: 'post_classify'`) |
+| `ambiguity` | Clarify / assumptions annotation (`detail.source: 'post_classify'`) |
 | `entity_extract` | Cards / keywords / researchCalls planned for pre-RAG tools |
 | `mcp_sync` | Remote tool discovery (runs before classify; full inventory) |
+| `entity_resolution` | Descriptive vs card-name buckets for research |
 | `rag_status` | Local index readiness |
 | `rag_retrieve` | Passages + scores |
-| `system_prompt` | Prompt size / hash / preview |
-| `llm_generate` | Model generate round |
-| `tool_call` | Each tool execution |
-| `answer` | Final answer + citations |
+| `graph_expand` | CR graph closure under budget (`budgetHit`, `crVersion`) |
+| `auditor` | Coverage complete/gaps/undecidable (`phase: reasoning`) |
+| `system_prompt` | Prompt size / hash / preview / regime |
+| `llm_decision_reasoning` | Model decides if more tool data is needed (`stream: false`, `purpose: need_more_data`) |
+| `llm_generate_answer` | User-visible answer stream (`stream: true`, `purpose: answer`); citations enriched in `finish()` |
+| `tool_call` | Each tool execution (`detail.name` + ok in UI label) |
 | `error` | Failures |
 
 When you add a stage, **update this table** and `TraceSpanName` in the same change.
@@ -51,5 +54,4 @@ When you add a stage, **update this table** and `TraceSpanName` in the same chan
 ## Forbidden
 
 - Shipping a pipeline change that alters answers/tools/RAG without a new or updated span
-- Dumping entire multi-KB prompts into the UI by default (preview + hash only)
-- Logging secrets, auth headers, or model weight bytes into Flow Trace
+- Putting API keys, auth headers, or model weight bytes into Data flow (full prompts/passages in detail are OK for inspection; never secrets)

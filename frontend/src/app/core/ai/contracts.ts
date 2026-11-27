@@ -59,7 +59,7 @@ export type GenerateRequest = {
 export type GenerateEvent =
   | { type: 'token'; text: string }
   | { type: 'tool_call'; id: string; name: string; argsJson: string }
-  | { type: 'done' };
+  | { type: 'done'; finishReason?: string | null };
 
 export type ModelKind = 'chat' | 'embedding' | 'rerank';
 

@@ -17,13 +17,12 @@ Generated API reference. Symbols: **3**.
 - `planResearchCalls` ← `EntityExtractService.extract`
 - `push` ← `collectText`
 - `trim` ← `collectText`
-- `truncateText` ← `EntityExtractService.extract`
 
 ## Symbols
 
 ### `EntityExtractService`
 - **Kind:** class
-- **File:** `frontend/src/app/core/ai/entity-extract.service.ts:29`
+- **File:** `frontend/src/app/core/ai/entity-extract.service.ts:28`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `@Injectable()`
@@ -31,7 +30,7 @@ Generated API reference. Symbols: **3**.
 
 ### `EntityExtractService.extract`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/entity-extract.service.ts:33`
+- **File:** `frontend/src/app/core/ai/entity-extract.service.ts:32`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -41,12 +40,12 @@ Generated API reference. Symbols: **3**.
     availableTools: string[];
   }`
 - **Returns:** `Promise<EntityExtractPayload & { rawJsonPreview?: string }>`
-- **Calls:** `(RESEARCH_TOOL_NAMES as readonly string[]).includes()`, `buildEntityExtractPrompt()`, `collectText()`, `emptyEntityExtract()`, `entityExtractJsonSchema()`, `input.availableTools.filter()`, `input.availableTools.includes()`, `parseEntityExtractResult()`, `planResearchCalls()`, `planned.researchCalls.filter()`, `this.runtime.generate()`, `this.runtime.isReady()`, `truncateText()`
+- **Calls:** `(RESEARCH_TOOL_NAMES as readonly string[]).includes()`, `buildEntityExtractPrompt()`, `collectText()`, `emptyEntityExtract()`, `entityExtractJsonSchema()`, `input.availableTools.filter()`, `input.availableTools.includes()`, `parseEntityExtractResult()`, `planResearchCalls()`, `planned.researchCalls.filter()`, `this.runtime.generate()`, `this.runtime.isReady()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `collectText`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/entity-extract.service.ts:95`
+- **File:** `frontend/src/app/core/ai/entity-extract.service.ts:94`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

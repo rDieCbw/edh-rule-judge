@@ -10,7 +10,6 @@ import {
 } from '../judge';
 import type { GenerateEvent } from './contracts';
 import { LOCAL_AI_RUNTIME } from './tokens';
-import { truncateText } from './turn-trace';
 
 const EXTRACT_MAX_TOKENS = 768;
 const EXTRACT_TEMPERATURE = 0;
@@ -79,7 +78,7 @@ export class EntityExtractService {
         return {
           ...planned,
           researchCalls: liveCalls,
-          rawJsonPreview: truncateText(raw, 400),
+          rawJsonPreview: raw,
         };
       } catch {
         // Retry once.
@@ -87,7 +86,7 @@ export class EntityExtractService {
     }
     return {
       ...emptyEntityExtract(),
-      rawJsonPreview: truncateText(lastRaw, 400),
+      rawJsonPreview: lastRaw || undefined,
     };
   }
 }

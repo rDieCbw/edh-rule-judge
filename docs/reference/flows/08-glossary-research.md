@@ -41,5 +41,6 @@ Rules:
 - Always run `lookup_glossary` first for each candidate.
 - Run `get_card_by_name` only when the term was a `cardName` and glossary returned `found: false` (localized names OK).
 - Glossary hits ground RAG: append `englishCanonical` to retrieve text; pass `locales.*.rule_id` as `ruleIds` (lexical boost, including child refs).
+- Answer-phase tools: `get_card_by_name` is included only when `cardNamesForLookup` is non-empty (intentional — not a regression).
 
 Sources: glossary service, `planResearchCalls`, `EntityExtractService`, `AgentOrchestratorService`.

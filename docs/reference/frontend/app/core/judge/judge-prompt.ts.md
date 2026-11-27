@@ -1,12 +1,13 @@
 # `frontend/src/app/core/judge/judge-prompt.ts`
 
-Generated API reference. Symbols: **9**.
+Generated API reference. Symbols: **12**.
 
 ## Reverse call index (same-file)
 
-- `join` ← `buildCitationsExtractPrompt`, `buildClarifyLocalizePrompt`, `buildClassifyPrompt`, `buildEntityExtractPrompt`, `buildJudgeSystemPrompt`, `buildOutOfScopeLocalizePrompt`, `clarifyFallbackMessage`
+- `filter` ← `buildJudgeSystemPrompt`
+- `join` ← `buildCitationsExtractPrompt`, `buildClarifyLocalizePrompt`, `buildClassifyPrompt`, `buildEntityExtractPrompt`, `buildInterpretationPlanPrompt`, `buildJudgeSystemPrompt`, `buildOutOfScopeLocalizePrompt`, `clarifyFallbackMessage`
 - `map` ← `buildClarifyLocalizePrompt`, `buildJudgeSystemPrompt`, `clarifyFallbackMessage`
-- `stringify` ← `buildClassifyPrompt`, `buildEntityExtractPrompt`
+- `stringify` ← `buildClassifyPrompt`, `buildEntityExtractPrompt`, `buildInterpretationPlanPrompt`
 
 ## Symbols
 
@@ -20,12 +21,35 @@ Generated API reference. Symbols: **9**.
   tools: ToolDescriptor[];
   assumptions: string[];
   includeSpellbook: boolean;
+  regime?: 'local' | 'global';
+  interpretationPlan?: InterpretationPlan;
+}`
+- **Called by:** see module reverse index / flow diagrams
+
+### `InterpretationPlanStep`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:21`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `{
+  label: string;
+  ruleRefs: string[];
+}`
+- **Called by:** see module reverse index / flow diagrams
+
+### `InterpretationPlan`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:26`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `{
+  steps: InterpretationPlanStep[];
 }`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `buildJudgeSystemPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:23`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:34`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -39,27 +63,83 @@ Generated API reference. Symbols: **9**.
     spellbookLine,
     'Never invent card text or rule text. If sources are missing, say so.',
     'Differentiate Confirmed conclusions from Conditional ones.',
-    'Cite official rule ids as CR {id} (example: CR 100.1a).',
+    'Cite official rule ids as CR {id} (example: CR 100.1a). Only cite ruleRefs present in the provided graph closure / passages.',
     'Identify missing information and ask clarifying questions when needed.',
+    ...regimeLines,
+    ...planLines,
     assumptions,
     'Answer format (Markdown; keep these English headings):',
     '## Verdict',
     'Confirmed | Conditional | Insufficient',
     '## Assumptions',
     '## Answer',
+    'In the Answer body, enumerate ordered steps. Use as many steps as the interaction requires — one claim per step.',
     '## Citations',
     '## Missing info',
+    regime === 'global' ? '## Limites da resposta' : '',
     'Available tools:',
     toolLines || '(none)',
-  ].join()`, `input.assumptions.map((a) => `- ${a}`).join()`, `input.assumptions.map()`, `input.tools
+  ]
+    .filter()`, `[
+    'You are a Magic: The Gathering rules judge running fully in the browser.',
+    langLine,
+    'Source priority (highest first): Comprehensive Rules → Oracle Text → Rulings → Commander Spellbook.',
+    `Priority codes: ${SOURCE_PRIORITY.join(' > ')}.`,
+    spellbookLine,
+    'Never invent card text or rule text. If sources are missing, say so.',
+    'Differentiate Confirmed conclusions from Conditional ones.',
+    'Cite official rule ids as CR {id} (example: CR 100.1a). Only cite ruleRefs present in the provided graph closure / passages.',
+    'Identify missing information and ask clarifying questions when needed.',
+    ...regimeLines,
+    ...planLines,
+    assumptions,
+    'Answer format (Markdown; keep these English headings):',
+    '## Verdict',
+    'Confirmed | Conditional | Insufficient',
+    '## Assumptions',
+    '## Answer',
+    'In the Answer body, enumerate ordered steps. Use as many steps as the interaction requires — one claim per step.',
+    '## Citations',
+    '## Missing info',
+    regime === 'global' ? '## Limites da resposta' : '',
+    'Available tools:',
+    toolLines || '(none)',
+  ]
+    .filter(Boolean)
+    .join()`, `input.assumptions.map((a) => `- ${a}`).join()`, `input.assumptions.map()`, `input.interpretationPlan.steps.map()`, `input.tools
     .map((t) => `- ${t.name}: ${t.description}`)
     .join()`, `input.tools
-    .map()`
+    .map()`, `step.ruleRefs.map((r) => `CR ${r}`).join()`, `step.ruleRefs.map()`
+- **Called by:** see module reverse index / flow diagrams
+
+### `buildInterpretationPlanPrompt`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:106`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `input`: `{
+  message: string;
+  ruleRefs: string[];
+  languageCode: string;
+}`
+- **Returns:** `string`
+- **Calls:** `JSON.stringify()`, `[
+    'Produce an ordered interpretation plan for a Magic: The Gathering rules question.',
+    'Return ONLY one JSON object: {"steps":[{"label":"...","ruleRefs":["100.1a"]}]}',
+    'Each ruleRefs entry MUST be chosen from the allowedRuleRefs list — never invent ids.',
+    'Use as many short steps as needed (stack/complex interactions may need many). One claim per step. Labels in English.',
+    `languageCode: ${input.languageCode}`,
+    `allowedRuleRefs: ${JSON.stringify(input.ruleRefs)}`,
+    '',
+    'User message:',
+    input.message,
+  ].join()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `buildClassifyPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:65`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:124`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -96,7 +176,7 @@ Generated API reference. Symbols: **9**.
 
 ### `buildEntityExtractPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:95`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:154`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -113,6 +193,7 @@ Generated API reference. Symbols: **9**.
     'abilityPhrases: other ability text snippets the user wrote (may be empty).',
     'cardNames: proper card names as the user wrote them (any language / localized print names OK). Do not translate.',
     'Generic unnamed creatures/spells are NOT cardNames — leave cardNames empty for those.',
+    'Descriptive phrases like "creature with first strike" belong in keywordPhrases, not cardNames.',
     'Do NOT put keyword abilities into cardNames. Do NOT invent English keyword translations.',
     'needsClarify=true only if the board is too vague after naming what you extracted.',
     'questions: English clarifying questions only when needsClarify=true; else [].',
@@ -131,7 +212,7 @@ Generated API reference. Symbols: **9**.
 
 ### `buildCitationsExtractPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:123`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:183`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -149,7 +230,7 @@ Generated API reference. Symbols: **9**.
 
 ### `buildClarifyLocalizePrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:135`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:195`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -167,7 +248,7 @@ Generated API reference. Symbols: **9**.
 
 ### `buildOutOfScopeLocalizePrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:154`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:214`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -181,7 +262,7 @@ Generated API reference. Symbols: **9**.
 
 ### `clarifyFallbackMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:167`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:227`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -193,7 +274,7 @@ Generated API reference. Symbols: **9**.
 
 ### `outOfScopeFallbackMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:178`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:238`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

@@ -103,7 +103,7 @@ Generated API reference. Symbols: **22**.
 - **Visibility:** public
 - **Returns:** `| { type: 'token'; text: string }
   | { type: 'tool_call'; id: string; name: string; argsJson: string }
-  | { type: 'done' }`
+  | { type: 'done'; finishReason?: string | null }`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `ModelKind`

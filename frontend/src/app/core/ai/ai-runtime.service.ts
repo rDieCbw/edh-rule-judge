@@ -121,6 +121,10 @@ export class AIRuntimeService implements LocalAiRuntimePort {
       });
       const message = completion.choices[0]?.message;
       const toolCalls = message?.tool_calls;
+      const choice = completion.choices[0] as
+        | { finish_reason?: string; native_finish_reason?: string }
+        | undefined;
+      const finishReason = choice?.finish_reason ?? null;
       if (toolCalls?.length) {
         for (const call of toolCalls) {
           yield {
@@ -130,7 +134,7 @@ export class AIRuntimeService implements LocalAiRuntimePort {
             argsJson: call.function.arguments ?? '{}',
           };
         }
-        yield { type: 'done' };
+        yield { type: 'done', finishReason };
         return;
       }
 
@@ -138,7 +142,7 @@ export class AIRuntimeService implements LocalAiRuntimePort {
       if (text) {
         yield { type: 'token', text };
       }
-      yield { type: 'done' };
+      yield { type: 'done', finishReason };
       return;
     }
 
@@ -150,13 +154,23 @@ export class AIRuntimeService implements LocalAiRuntimePort {
       ...(tools ? { tools, tool_choice: 'auto' } : {}),
     });
 
+    let lastFinish: string | null = null;
     for await (const chunk of stream) {
-      const delta = chunk.choices[0]?.delta?.content;
+      const choice = chunk.choices[0] as
+        | {
+            delta?: { content?: string };
+            finish_reason?: string | null;
+          }
+        | undefined;
+      if (choice?.finish_reason) {
+        lastFinish = choice.finish_reason;
+      }
+      const delta = choice?.delta?.content;
       if (delta) {
         yield { type: 'token', text: delta };
       }
     }
-    yield { type: 'done' };
+    yield { type: 'done', finishReason: lastFinish };
   }
 
   async unload(): Promise<void> {

@@ -1,0 +1,80 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+
+import { AssistantMessageComponent } from './assistant-message';
+
+describe('AssistantMessageComponent thinking collapse', () => {
+  let fixture: ComponentFixture<AssistantMessageComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [AssistantMessageComponent],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(AssistantMessageComponent);
+  });
+
+  function setInputs(text: string, streaming: boolean): void {
+    fixture.componentRef.setInput('text', text);
+    fixture.componentRef.setInput('streaming', streaming);
+    fixture.detectChanges();
+  }
+
+  it('auto-opens thinking while streaming into Thinking', () => {
+    setInputs('still reasoning about first strike', true);
+    expect(fixture.componentInstance.thinkingOpen()).toBe(true);
+    expect(fixture.componentInstance.thinkingStreaming()).toBe(true);
+    expect(fixture.nativeElement.querySelector('[role="status"]')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('still reasoning');
+  });
+
+  it('keeps thinking collapsed after user collapses during stream', () => {
+    setInputs('still reasoning about first strike', true);
+    expect(fixture.componentInstance.thinkingOpen()).toBe(true);
+
+    const toggle = fixture.debugElement.query(By.css('button[aria-expanded]'));
+    toggle.triggerEventHandler('click', null);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.thinkingOpen()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[role="status"]')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).not.toContain('still reasoning');
+
+    setInputs('still reasoning about first strike — more tokens', true);
+    expect(fixture.componentInstance.thinkingOpen()).toBe(false);
+    expect(fixture.nativeElement.textContent).not.toContain('more tokens');
+  });
+
+  it('hides thinking spinner once answer section exists', () => {
+    setInputs('## Answer\nDone.', true);
+    expect(fixture.componentInstance.thinkingStreaming()).toBe(false);
+  });
+
+  it('shows stage wait label before Thinking tokens arrive', () => {
+    fixture.componentRef.setInput('text', '');
+    fixture.componentRef.setInput('streaming', true);
+    fixture.componentRef.setInput('trace', {
+      turnId: 't1',
+      conversationId: 'c1',
+      spans: [
+        {
+          id: '1',
+          name: 'llm_decision_reasoning',
+          phase: 'tooling',
+          status: 'running',
+          startedAt: new Date().toISOString(),
+          summary: 'Deciding…',
+          ok: false,
+          detail: {},
+        },
+      ],
+    });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.waitLabel()).toBe(
+      'Searching the library…',
+    );
+    expect(fixture.nativeElement.textContent).toContain(
+      'Searching the library…',
+    );
+  });
+});

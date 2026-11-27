@@ -1,20 +1,22 @@
 # `backend/app/routes/comprehensive_rules/comprehensive_rules.py`
 
-Generated API reference. Symbols: **4**.
+Generated API reference. Symbols: **5**.
 
 ## Reverse call index (same-file)
 
-- `get` ← `comprehensive_rule`, `comprehensive_rules_document`, `comprehensive_rules_metadata`, `comprehensive_rules_sections`
+- `ensure_graph_matches_snapshot` ← `comprehensive_rules_graph`
+- `get` ← `comprehensive_rule`, `comprehensive_rules_document`, `comprehensive_rules_graph`, `comprehensive_rules_metadata`, `comprehensive_rules_sections`
 - `get_document` ← `comprehensive_rules_document`
 - `get_metadata` ← `comprehensive_rules_metadata`
 - `get_rule` ← `comprehensive_rule`
+- `get_rules_graph` ← `comprehensive_rules_graph`
 - `list_sections` ← `comprehensive_rules_sections`
 
 ## Symbols
 
 ### `comprehensive_rules_metadata`
 - **Kind:** function
-- **File:** `backend/app/routes/comprehensive_rules/comprehensive_rules.py:20`
+- **File:** `backend/app/routes/comprehensive_rules/comprehensive_rules.py:25`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `router.get('/api/rules/comprehensive/metadata', response_model=ComprehensiveRulesMetadata)`
@@ -26,7 +28,7 @@ Generated API reference. Symbols: **4**.
 
 ### `comprehensive_rules_document`
 - **Kind:** function
-- **File:** `backend/app/routes/comprehensive_rules/comprehensive_rules.py:25`
+- **File:** `backend/app/routes/comprehensive_rules/comprehensive_rules.py:30`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `router.get('/api/rules/comprehensive', response_model=ComprehensiveRulesDocument)`
@@ -36,9 +38,21 @@ Generated API reference. Symbols: **4**.
 - **Calls:** `get_document()`, `router.get()`
 - **Called by:** see module reverse index / flow diagrams
 
+### `comprehensive_rules_graph`
+- **Kind:** function
+- **File:** `backend/app/routes/comprehensive_rules/comprehensive_rules.py:38`
+- **Export:** yes
+- **Visibility:** public
+- **Decorators:** `router.get('/api/rules/comprehensive/graph', response_model=RulesGraphDocument)`
+- **HTTP routes:** `router.get('/api/rules/comprehensive/graph', response_model=RulesGraphDocument)`
+- **Parameters:** *(none)*
+- **Returns:** `RulesGraphDocument`
+- **Calls:** `ensure_graph_matches_snapshot()`, `get_rules_graph()`, `router.get()`
+- **Called by:** see module reverse index / flow diagrams
+
 ### `comprehensive_rules_sections`
 - **Kind:** function
-- **File:** `backend/app/routes/comprehensive_rules/comprehensive_rules.py:30`
+- **File:** `backend/app/routes/comprehensive_rules/comprehensive_rules.py:45`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `router.get('/api/rules/comprehensive/sections', response_model=list[RulesSection])`
@@ -50,7 +64,7 @@ Generated API reference. Symbols: **4**.
 
 ### `comprehensive_rule`
 - **Kind:** function
-- **File:** `backend/app/routes/comprehensive_rules/comprehensive_rules.py:35`
+- **File:** `backend/app/routes/comprehensive_rules/comprehensive_rules.py:50`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `router.get('/api/rules/comprehensive/rules/{rule_id}', response_model=RuleEntry)`

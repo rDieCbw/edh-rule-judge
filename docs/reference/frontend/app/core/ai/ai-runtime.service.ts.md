@@ -107,7 +107,7 @@ Generated API reference. Symbols: **11**.
 
 ### `AIRuntimeService.unload`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/ai-runtime.service.ts:162`
+- **File:** `frontend/src/app/core/ai/ai-runtime.service.ts:176`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -117,7 +117,7 @@ Generated API reference. Symbols: **11**.
 
 ### `AIRuntimeService.defaultEngineFactory`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/ai-runtime.service.ts:178`
+- **File:** `frontend/src/app/core/ai/ai-runtime.service.ts:192`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:** *(none)*
@@ -127,7 +127,7 @@ Generated API reference. Symbols: **11**.
 
 ### `toWebLlmTools`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/ai-runtime.service.ts:187`
+- **File:** `frontend/src/app/core/ai/ai-runtime.service.ts:201`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

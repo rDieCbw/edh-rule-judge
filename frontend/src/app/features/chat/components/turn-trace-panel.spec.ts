@@ -14,21 +14,47 @@ describe('TurnTracePanelComponent', () => {
         id: 's1',
         name: 'input',
         phase: 'classifying',
+        status: 'completed',
         startedAt: '2026-01-01T00:00:00.000Z',
         endedAt: '2026-01-01T00:00:00.010Z',
+        latencyMs: 10,
         ok: true,
         summary: 'User message received',
-        detail: { messageLength: 12 },
+        detail: { messageLength: 12, latencyMs: 10 },
+      },
+      {
+        id: 's-tool',
+        name: 'tool_call',
+        phase: 'tooling',
+        status: 'completed',
+        startedAt: '2026-01-01T00:00:00.020Z',
+        endedAt: '2026-01-01T00:00:00.120Z',
+        latencyMs: 100,
+        ok: true,
+        summary: 'Tool lookup_glossary ok',
+        detail: { name: 'lookup_glossary', ok: true, latencyMs: 100 },
+      },
+      {
+        id: 's-run',
+        name: 'llm_generate_answer',
+        phase: 'generating',
+        status: 'running',
+        startedAt: new Date(Date.now() - 250).toISOString(),
+        ok: true,
+        summary: 'Streaming answer…',
+        detail: { stream: true, purpose: 'answer' },
       },
       {
         id: 's2',
         name: 'intent',
         phase: 'classifying',
+        status: 'completed',
         startedAt: '2026-01-01T00:00:00.010Z',
-        endedAt: '2026-01-01T00:00:00.020Z',
+        endedAt: '2026-01-01T00:00:01.210Z',
+        latencyMs: 1200,
         ok: true,
-        summary: 'Intent rules',
-        detail: { domain: 'rules' },
+        summary: 'Intent judge',
+        detail: { domain: 'judge', latencyMs: 1200 },
       },
     ],
   };
@@ -40,21 +66,36 @@ describe('TurnTracePanelComponent', () => {
     fixture = TestBed.createComponent(TurnTracePanelComponent);
   });
 
-  it('renders span count and export actions when expanded', () => {
+  it('is expanded by default and shows span names, tool label, and running marker', () => {
     fixture.componentRef.setInput('trace', sample);
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.textContent).toContain('Flow Trace');
-    expect(root.textContent).toContain('2 spans');
-
-    const toggle = root.querySelector('button');
-    toggle?.click();
-    fixture.detectChanges();
-
+    expect(root.textContent).toContain('Data flow');
+    expect(root.textContent).toContain('4 spans');
+    // Expanded by default — no need to click the header
     expect(root.textContent).toContain('input');
     expect(root.textContent).toContain('intent');
+    expect(root.textContent).toContain('tool_call · lookup_glossary');
+    expect(root.textContent).toContain('ok');
+    expect(root.textContent).toContain('Streaming answer…');
+    // Running span shows a live ms/s counter (not bare "…")
+    expect(root.textContent).toMatch(/\d+\s(ms|s)/);
+    expect(root.textContent).toContain('10 ms');
+    expect(root.textContent).toContain('1.2 s');
     expect(root.textContent).toContain('Copy JSON');
-    expect(root.textContent).toContain('Download JSON');
+
+    // Open a span — one Copy for the whole span object
+    const spanToggle = root.querySelectorAll('li > button')[0] as
+      | HTMLButtonElement
+      | undefined;
+    spanToggle?.click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('"messageLength"');
+    expect(
+      Array.from(root.querySelectorAll('button')).some(
+        (b) => b.textContent?.trim() === 'Copy',
+      ),
+    ).toBe(true);
   });
 });

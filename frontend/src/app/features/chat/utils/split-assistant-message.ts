@@ -1,6 +1,8 @@
 /** Structured judge answer headings from buildJudgeSystemPrompt. */
 const ANSWER_HEADING =
-  /^##\s+(Verdict|Assumptions|Answer|Citations|Missing info)\b/im;
+  /^##\s+(Verdict|Assumptions|Answer|Citations|Missing info|Limites da resposta|Response limits)\b/im;
+
+const THINK_BLOCK_GLOBAL = /<think\b[^>]*>([\s\S]*?)(?:<\/think\s*>|$)/gi;
 
 export type SplitAssistantMessage = {
   /** Model preamble / chain-of-thought before structured sections. */
@@ -11,7 +13,8 @@ export type SplitAssistantMessage = {
 
 /**
  * Split leaked model "thinking" from the structured Markdown answer.
- * While streaming with no heading yet, treat the whole buffer as thinking.
+ * Collects every <think> block (including mid-message / unclosed) into Thinking.
+ * While streaming with no heading yet and no think tags, treat the buffer as thinking.
  */
 export function splitAssistantMessage(
   text: string,
@@ -23,10 +26,28 @@ export function splitAssistantMessage(
     return { thinking: null, answer: '' };
   }
 
-  const match = raw.match(ANSWER_HEADING);
+  const thinkParts: string[] = [];
+  let withoutThink = trimmed.replace(THINK_BLOCK_GLOBAL, (_full, body: string) => {
+    const part = (body ?? '').trim();
+    if (part) {
+      thinkParts.push(part);
+    }
+    return '\n';
+  });
+  withoutThink = withoutThink.trim();
+
+  if (!withoutThink) {
+    return {
+      thinking: thinkParts.join('\n\n') || null,
+      answer: '',
+    };
+  }
+
+  const match = withoutThink.match(ANSWER_HEADING);
   if (match && match.index !== undefined) {
-    const thinking = raw.slice(0, match.index).trim();
-    const answer = raw.slice(match.index).trim();
+    const preamble = withoutThink.slice(0, match.index).trim();
+    const answer = withoutThink.slice(match.index).trim();
+    const thinking = [...thinkParts, preamble].filter(Boolean).join('\n\n');
     return {
       thinking: thinking.length > 0 ? thinking : null,
       answer,
@@ -34,8 +55,19 @@ export function splitAssistantMessage(
   }
 
   if (options.streaming) {
-    return { thinking: trimmed, answer: '' };
+    return {
+      thinking: [...thinkParts, withoutThink].filter(Boolean).join('\n\n') || null,
+      answer: '',
+    };
   }
 
-  return { thinking: null, answer: trimmed };
+  if (thinkParts.length > 0) {
+    // Think-only remainder without headings → keep remainder out of answer if it looks like CoT.
+    return {
+      thinking: [...thinkParts, withoutThink].filter(Boolean).join('\n\n'),
+      answer: '',
+    };
+  }
+
+  return { thinking: null, answer: withoutThink };
 }

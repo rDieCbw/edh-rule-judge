@@ -7,17 +7,10 @@ import {
   output,
 } from '@angular/core';
 
-import type { ChatPhase, TimelineItem } from '../models/chat-ui.models';
+import type { TimelineItem } from '../models/chat-ui.models';
 import { WELCOME_SUGGESTIONS } from '../models/chat-ui.models';
 import { AssistantMessageComponent } from './assistant-message';
 import { UserMessageComponent } from './user-message';
-
-const PHASE_LABEL: Record<string, string> = {
-  classifying: 'Classifying intent',
-  retrieving: 'Retrieving rules',
-  tooling: 'Calling tools',
-  generating: 'Generating answer',
-};
 
 @Component({
   selector: 'app-chat-thread',
@@ -63,24 +56,10 @@ const PHASE_LABEL: Record<string, string> = {
                 [text]="item.text"
                 [citations]="item.citations"
                 [cards]="item.cards"
-                [tools]="item.tools"
                 [streaming]="item.streaming"
                 [trace]="item.trace ?? null"
               />
             }
-          }
-
-          @if (busy() && phase() !== 'idle' && phase() !== 'done') {
-            <div class="flex justify-start">
-              <span
-                class="inline-flex items-center gap-2 rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-1 text-xs text-[var(--app-muted)]"
-              >
-                <span
-                  class="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--app-accent)]"
-                ></span>
-                {{ phaseLabel() }}
-              </span>
-            </div>
           }
         }
       </div>
@@ -90,7 +69,6 @@ const PHASE_LABEL: Record<string, string> = {
 export class ChatThreadComponent implements AfterViewChecked {
   readonly items = input<TimelineItem[]>([]);
   readonly busy = input(false);
-  readonly phase = input<ChatPhase>('idle');
 
   readonly suggestionClick = output<string>();
 
@@ -123,9 +101,5 @@ export class ChatThreadComponent implements AfterViewChecked {
     }
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
     this.stickToBottom = distance < 80;
-  }
-
-  protected phaseLabel(): string {
-    return PHASE_LABEL[this.phase()] ?? this.phase();
   }
 }

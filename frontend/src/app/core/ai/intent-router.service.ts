@@ -13,7 +13,6 @@ import type {
   IntentRouterPort,
 } from './contracts';
 import { LOCAL_AI_RUNTIME } from './tokens';
-import { truncateText } from './turn-trace';
 
 const CLASSIFY_MAX_TOKENS = 512;
 const CLASSIFY_TEMPERATURE = 0;
@@ -61,7 +60,7 @@ export class IntentRouterService implements IntentRouterPort {
         const parsed = parseClassifyResult(raw, inventory);
         return toIntentResult(parsed, {
           usedFallback: false,
-          rawJsonPreview: truncateText(raw, 400),
+          rawJsonPreview: raw,
         });
       } catch {
         // Retry once; then fall through to safe defaults.
@@ -71,7 +70,7 @@ export class IntentRouterService implements IntentRouterPort {
     const fallback = safeClassifyFallback({ corpora });
     return {
       ...fallback,
-      rawJsonPreview: truncateText(lastRaw, 400),
+      rawJsonPreview: lastRaw || undefined,
     };
   }
 }
