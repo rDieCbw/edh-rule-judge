@@ -1,9 +1,14 @@
 export {
   languageDisplayName,
+  normalizeLanguageCode,
   undeterminedLanguage,
   type DetectedLanguage,
 } from './language-detect';
-export { ambiguityFromClassify, type AmbiguityAnalysis } from './ambiguity';
+export {
+  ambiguityFromClassify,
+  parseAmbiguityVsPlanResult,
+  type AmbiguityAnalysis,
+} from './ambiguity';
 export {
   buildJudgeSystemPrompt,
   buildClassifyPrompt,
@@ -12,6 +17,7 @@ export {
   buildClarifyLocalizePrompt,
   buildOutOfScopeLocalizePrompt,
   buildInterpretationPlanPrompt,
+  buildAmbiguityVsPlanPrompt,
   clarifyFallbackMessage,
   outOfScopeFallbackMessage,
   SOURCE_PRIORITY,
@@ -21,6 +27,7 @@ export {
 } from './judge-prompt';
 export {
   DOMAINS,
+  QUESTION_KINDS,
   classifyJsonSchema,
   citationsJsonSchema,
   parseClassifyResult,
@@ -31,6 +38,15 @@ export {
   type ClassifyLlmPayload,
   type CitationsLlmPayload,
 } from './classify-schema';
+export {
+  answerJsonSchema,
+  parseAnswerResult,
+  renderJudgeAnswerMarkdown,
+  degradeAnswerForCitationWarning,
+  enforceVerdictForCoverageRegime,
+  AnswerParseError,
+  type JudgeAnswerPayload,
+} from './answer-schema';
 export {
   entityExtractJsonSchema,
   parseEntityExtractResult,

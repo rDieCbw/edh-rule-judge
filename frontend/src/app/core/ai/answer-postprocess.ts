@@ -1,3 +1,60 @@
+const VERDICT_VALUES = ['Confirmed', 'Conditional', 'Insufficient'] as const;
+export type VerdictValue = (typeof VERDICT_VALUES)[number];
+
+/**
+ * @deprecated Prefer structured JSON answer + degradeAnswerForCitationWarning.
+ * Kept for legacy Markdown fixtures only.
+ */
+export function forceVerdictConditional(
+  text: string,
+  missingNote: string,
+): string {
+  // Legacy safety net — happy path must use structured JSON validators.
+  console.warn(
+    '[pipeline.verdict_forced_by_regex] forceVerdictConditional invoked; prefer structured answer validation',
+  );
+  let out = text;
+  const verdictMatch = out.match(/^##\s*Verdict\s*\n[^\n]*/im);
+  if (verdictMatch) {
+    out = out.replace(verdictMatch[0], '## Verdict\nConditional');
+  } else {
+    out = `## Verdict\nConditional\n\n${out}`;
+  }
+  if (!/^##\s*Missing info\b/im.test(out)) {
+    out = `${out.trimEnd()}\n\n## Missing info\n${missingNote}`;
+  }
+  return out;
+}
+
+/**
+ * @deprecated Prefer parseAnswerResult on structured JSON.
+ * Kept for legacy Markdown fixtures only.
+ */
+export function normalizeVerdictSection(text: string): {
+  text: string;
+  corrected: boolean;
+  verdict: VerdictValue | null;
+} {
+  const match = text.match(/^##\s*Verdict\s*\n([^\n#]+)/im);
+  if (!match) {
+    return { text, corrected: false, verdict: null };
+  }
+  const raw = match[1]!.trim();
+  const exact = VERDICT_VALUES.find(
+    (v) => v.toLowerCase() === raw.toLowerCase(),
+  );
+  if (exact) {
+    return { text, corrected: false, verdict: exact };
+  }
+  const mentioned = VERDICT_VALUES.filter((v) =>
+    new RegExp(`\\b${v}\\b`, 'i').test(raw),
+  );
+  const chosen: VerdictValue =
+    mentioned.length === 1 ? mentioned[0]! : 'Confirmed';
+  const repaired = text.replace(match[0], `## Verdict\n${chosen}`);
+  return { text: repaired, corrected: true, verdict: chosen };
+}
+
 /** Strip all model CoT wrappers (leading or mid-message). */
 export function stripThinkTags(text: string): string {
   let out = text.replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, '');

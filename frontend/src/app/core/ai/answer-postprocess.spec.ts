@@ -1,10 +1,30 @@
 import {
   extractCitationsFromText,
   filterCitationsToAllowed,
+  forceVerdictConditional,
+  normalizeVerdictSection,
   stripThinkTags,
 } from './answer-postprocess';
 
 describe('answer-postprocess', () => {
+  it('normalizes menu-literal Verdict to a single value', () => {
+    const raw =
+      '## Verdict\nConfirmed | Conditional | Insufficient\n## Answer\nOk';
+    const result = normalizeVerdictSection(raw);
+    expect(result.corrected).toBe(true);
+    expect(result.verdict).toBe('Confirmed');
+    expect(result.text).toContain('## Verdict\nConfirmed\n');
+  });
+
+  it('forceVerdictConditional never leaves Confirmed', () => {
+    const out = forceVerdictConditional(
+      '## Verdict\nConfirmed\n## Answer\nX',
+      'missing SBA cite',
+    );
+    expect(out).toContain('## Verdict\nConditional');
+    expect(out).toContain('## Missing info');
+  });
+
   it('strips closed think blocks', () => {
     const raw =
       '<think>internal reasoning</think>\n\n## Verdict\nConfirmed\n';

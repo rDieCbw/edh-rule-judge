@@ -23,6 +23,7 @@ function judgeIntent(overrides: Partial<IntentResult> = {}): IntentResult {
     confidence: 0.9,
     corpusId: 'comprehensive_rules',
     language: { code: 'pt', displayName: 'Portuguese', confidence: 0.9 },
+    questionKind: 'rule_interpretation',
     needsClarify: false,
     questions: [],
     assumptions: [],
@@ -304,23 +305,28 @@ describe('AgentOrchestratorService (judge)', () => {
       };
       yield { type: 'done' };
     });
-    // Tool-round probe (stream:false + tools) — no tool_calls, no text.
-    generatePlans.push(async function* () {
-      yield { type: 'done' };
-    });
-    // User-visible answer stream (stream:true).
-    generatePlans.push(async function* () {
-      yield {
-        type: 'token',
-        text: '## Verdict\nConfirmed\n## Answer\nFirst strike damages first.\n',
-      };
-      yield { type: 'done' };
-    });
     generatePlans.push(async function* () {
       yield {
         type: 'token',
         text: JSON.stringify({
+          needsClarify: false,
+          questions: [],
+          assumptions: [],
+          missingSlots: [],
+        }),
+      };
+      yield { type: 'done' };
+    });
+    // Auditor complete → no llm_decision_reasoning; structured answer next.
+    generatePlans.push(async function* () {
+      yield {
+        type: 'token',
+        text: JSON.stringify({
+          verdict: 'Confirmed',
+          assumptions: [],
+          answer: 'First strike damages first.',
           citations: ['CR 702.7b', 'CR 702.2', 'CR 510.4', 'CR 704.5'],
+          missingInfo: [],
         }),
       };
       yield { type: 'done' };
@@ -402,7 +408,10 @@ describe('AgentOrchestratorService (judge)', () => {
     );
     expect(auditorSpan?.span.detail?.['coverage']).toBe('complete');
     expect(auditorSpan?.span.ok).toBe(true);
-    expect(auditorSpan?.span.detail?.['regime']).toBe('local');
+    expect(auditorSpan?.span.detail?.['scope']).toBe('local');
+    expect(['guaranteed', 'best_effort', 'insufficient']).toContain(
+      auditorSpan?.span.detail?.['regime'],
+    );
 
     const systemSpan = events.find(
       (e): e is Extract<TurnEvent, { type: 'trace' }> =>
@@ -410,7 +419,10 @@ describe('AgentOrchestratorService (judge)', () => {
         e.span.name === 'system_prompt' &&
         e.span.status === 'completed',
     );
-    expect(systemSpan?.span.detail?.['regime']).toBe('local');
+    expect(systemSpan?.span.detail?.['scope']).toBe('local');
+    expect(['guaranteed', 'best_effort', 'insufficient']).toContain(
+      systemSpan?.span.detail?.['regime'],
+    );
     expect(
       (systemSpan?.span.detail?.['interpretationSteps'] as number) ?? 0,
     ).toBeGreaterThanOrEqual(1);
@@ -452,17 +464,16 @@ describe('AgentOrchestratorService (judge)', () => {
         e.span.name === 'ambiguity' &&
         e.span.status === 'completed',
     );
-    expect(ambiguitySpan?.span.detail?.['source']).toBe('post_classify');
+    expect(ambiguitySpan?.span.detail?.['source']).toBe('llm_vs_plan');
 
+    // Auditor complete → skip llm_decision_reasoning; go straight to answer.
     const toolDecisionSpan = events.find(
       (e): e is Extract<TurnEvent, { type: 'trace' }> =>
         e.type === 'trace' &&
         e.span.name === 'llm_decision_reasoning' &&
-        e.span.status === 'completed' &&
-        e.span.detail?.['purpose'] === 'need_more_data',
+        e.span.status === 'completed',
     );
-    expect(toolDecisionSpan?.span.detail?.['regime']).toBe('local');
-    expect(typeof toolDecisionSpan?.span.latencyMs).toBe('number');
+    expect(toolDecisionSpan).toBeUndefined();
 
     const answerTraces = events.filter(
       (e): e is Extract<TurnEvent, { type: 'trace' }> =>
@@ -476,7 +487,10 @@ describe('AgentOrchestratorService (judge)', () => {
     const answerSpan = answerCompleted[answerCompleted.length - 1];
     expect(answerSpan?.span.detail?.['purpose']).toBe('answer');
     expect(typeof answerSpan?.span.latencyMs).toBe('number');
-    expect(answerSpan?.span.detail?.['regime']).toBe('local');
+    expect(answerSpan?.span.detail?.['scope']).toBe('local');
+    expect(['guaranteed', 'best_effort', 'insufficient']).toContain(
+      answerSpan?.span.detail?.['regime'],
+    );
     expect(answerSpan?.span.detail?.['citations']).toEqual(
       expect.arrayContaining(['CR 702.7b', 'CR 702.2', 'CR 510.4']),
     );
@@ -524,16 +538,27 @@ describe('AgentOrchestratorService (judge)', () => {
       yield { type: 'done' };
     });
     generatePlans.push(async function* () {
-      yield { type: 'done' };
-    });
-    generatePlans.push(async function* () {
-      yield { type: 'token', text: '## Answer\nok\n' };
+      yield {
+        type: 'token',
+        text: JSON.stringify({
+          needsClarify: false,
+          questions: [],
+          assumptions: [],
+          missingSlots: [],
+        }),
+      };
       yield { type: 'done' };
     });
     generatePlans.push(async function* () {
       yield {
         type: 'token',
-        text: JSON.stringify({ citations: [] }),
+        text: JSON.stringify({
+          verdict: 'Confirmed',
+          assumptions: [],
+          answer: 'ok',
+          citations: ['CR 702.7b'],
+          missingInfo: [],
+        }),
       };
       yield { type: 'done' };
     });
@@ -551,19 +576,19 @@ describe('AgentOrchestratorService (judge)', () => {
     ]);
   });
 
-  it('keeps regime local with budget_pruned when expand hits budget', async () => {
+  it('expands wide fan-out without traversal budgetHit', async () => {
     const graph = TestBed.inject(RulesGraphService) as {
       ensureLoaded: () => Promise<unknown>;
     };
-    // Fan-out from one seed exceeds maxRules=40 within depth 1.
-    const many = Array.from({ length: 50 }, (_, i) => `801.${i}`);
+    // Full reachable REFERENCES fan-out — no mechanical truncate.
+    const many = Array.from({ length: 80 }, (_, i) => `801.${i}`);
     graph.ensureLoaded = async () => ({
       crVersion: 'test',
       byKeyword: {},
       nodes: [
         {
           ruleRef: '801.0',
-          text: 'seed hub',
+          text: 'Seed hub for the wide keyword ability.',
           parentRef: null,
           subrules: [],
           references: many.slice(1),
@@ -573,7 +598,7 @@ describe('AgentOrchestratorService (judge)', () => {
         },
         ...many.slice(1).map((ruleRef) => ({
           ruleRef,
-          text: `node ${ruleRef}`,
+          text: `Peripheral child node ${ruleRef} with enough text.`,
           parentRef: null,
           subrules: [],
           references: [] as string[],
@@ -639,17 +664,28 @@ describe('AgentOrchestratorService (judge)', () => {
       yield { type: 'done' };
     });
     generatePlans.push(async function* () {
+      yield {
+        type: 'token',
+        text: JSON.stringify({
+          needsClarify: false,
+          questions: [],
+          assumptions: [],
+          missingSlots: [],
+        }),
+      };
       yield { type: 'done' };
     });
     generatePlans.push(async function* () {
       yield {
         type: 'token',
-        text: '## Verdict\nConfirmed\n## Answer\nLocal after prune.\n',
+        text: JSON.stringify({
+          verdict: 'Confirmed',
+          assumptions: [],
+          answer: 'Full closure retained.',
+          citations: ['CR 801.0'],
+          missingInfo: [],
+        }),
       };
-      yield { type: 'done' };
-    });
-    generatePlans.push(async function* () {
-      yield { type: 'token', text: JSON.stringify({ citations: [] }) };
       yield { type: 'done' };
     });
 
@@ -667,10 +703,12 @@ describe('AgentOrchestratorService (judge)', () => {
         e.span.name === 'graph_expand' &&
         e.span.status === 'completed',
     );
-    expect(graphSpan?.span.detail?.['budgetHit']).toBe(true);
-    expect(graphSpan?.span.detail?.['pruned']).toBe(true);
+    expect(graphSpan?.span.detail?.['budgetHit']).toBe(false);
+    expect(graphSpan?.span.detail?.['pruned']).toBe(false);
     expect(graphSpan?.span.ok).toBe(true);
-    expect(graphSpan?.span.detail?.['outcome']).toBe('budget_pruned');
+    expect(graphSpan?.span.detail?.['outcome']).toBe('success');
+    const ruleRefs = graphSpan?.span.detail?.['ruleRefs'] as string[] | undefined;
+    expect(ruleRefs?.length).toBeGreaterThanOrEqual(80);
 
     const auditorSpan = events.find(
       (e): e is Extract<TurnEvent, { type: 'trace' }> =>
@@ -678,20 +716,16 @@ describe('AgentOrchestratorService (judge)', () => {
         e.span.name === 'auditor' &&
         e.span.status === 'completed',
     );
-    expect(auditorSpan?.span.detail?.['coverage']).toBe('complete');
-    expect(auditorSpan?.span.detail?.['reason']).toBe('budget_pruned');
-    expect(auditorSpan?.span.detail?.['regime']).toBe('local');
-    expect(auditorSpan?.span.ok).toBe(true);
-
-    const llmSpan = events.find(
-      (e): e is Extract<TurnEvent, { type: 'trace' }> =>
-        e.type === 'trace' && e.span.name === 'llm_decision_reasoning' &&
-        e.span.status === 'completed',
+    // Soft relevance prune may leave catalog_gap best_effort — expand itself must not truncate.
+    expect(auditorSpan?.span.detail?.['scope']).toBe('local');
+    expect(['guaranteed', 'best_effort']).toContain(
+      auditorSpan?.span.detail?.['regime'],
     );
-    expect(llmSpan?.span.detail?.['regime']).toBe('local');
+    expect(auditorSpan?.span.ok).toBe(true);
+    expect(events.some((e) => e.type === 'done')).toBe(true);
   });
 
-  it('marks regime global for complexity class 706+613', async () => {
+  it('marks scope global for complexity class 706+613', async () => {
     const graph = TestBed.inject(RulesGraphService) as {
       ensureLoaded: () => Promise<unknown>;
     };
@@ -776,17 +810,32 @@ describe('AgentOrchestratorService (judge)', () => {
       yield { type: 'done' };
     });
     generatePlans.push(async function* () {
+      yield {
+        type: 'token',
+        text: JSON.stringify({
+          needsClarify: false,
+          questions: [],
+          assumptions: [],
+          missingSlots: [],
+        }),
+      };
+      yield { type: 'done' };
+    });
+    generatePlans.push(async function* () {
       yield { type: 'done' };
     });
     generatePlans.push(async function* () {
       yield {
         type: 'token',
-        text: '## Verdict\nConditional\n## Limites da resposta\nUndecidable interaction.\n',
+        text: JSON.stringify({
+          verdict: 'Conditional',
+          assumptions: [],
+          answer: 'Undecidable interaction.',
+          citations: ['CR 706.2', 'CR 613.1'],
+          missingInfo: [],
+          limits: 'Undecidable interaction.',
+        }),
       };
-      yield { type: 'done' };
-    });
-    generatePlans.push(async function* () {
-      yield { type: 'token', text: JSON.stringify({ citations: [] }) };
       yield { type: 'done' };
     });
 
@@ -806,23 +855,36 @@ describe('AgentOrchestratorService (judge)', () => {
     );
     expect(auditorSpan?.span.detail?.['coverage']).toBe('undecidable');
     expect(auditorSpan?.span.detail?.['reason']).toBe('complexity_class');
-    expect(auditorSpan?.span.detail?.['regime']).toBe('global');
+    expect(auditorSpan?.span.detail?.['scope']).toBe('global');
+    expect(auditorSpan?.span.detail?.['regime']).toBe('insufficient');
+    expect(auditorSpan?.span.detail?.['insufficientReason']).toBe(
+      'pathological_state',
+    );
     expect(auditorSpan?.span.ok).toBe(true);
 
-    const llmSpan = events.find(
+    const answerSpans = events.filter(
       (e): e is Extract<TurnEvent, { type: 'trace' }> =>
-        e.type === 'trace' && e.span.name === 'llm_decision_reasoning' &&
+        e.type === 'trace' &&
+        e.span.name === 'llm_generate_answer' &&
         e.span.status === 'completed',
     );
-    expect(llmSpan?.span.detail?.['regime']).toBe('global');
+    const answerSpan = answerSpans[answerSpans.length - 1];
+    expect(answerSpan?.span.detail?.['scope']).toBe('global');
+    expect(answerSpan?.span.detail?.['regime']).toBe('insufficient');
+    expect(answerSpan?.span.detail?.['insufficientReason']).toBe(
+      'pathological_state',
+    );
   });
 
-  it('localizes clarify via classify without research', async () => {
-    classifyResult = judgeIntent({
+  it('localizes clarify via entity_extract without research', async () => {
+    extractPayload = {
+      cardNames: [],
+      keywordPhrases: [],
+      abilityPhrases: [],
       needsClarify: true,
       questions: ['What is the exact card name?'],
-      corpusId: null,
-    });
+      researchCalls: [],
+    };
 
     generatePlans.push(async function* () {
       yield { type: 'token', text: '1. Qual é o nome exato?' };

@@ -30,7 +30,7 @@ Generated API reference. Symbols: **25**.
 - `fetch_wizards_glossary_entries` ← `_match_online_term`
 - `find_in_document` ← `lookup_glossary`
 - `findall` ← `_match_online_term`
-- `get` ← `_english_keyword_set`, `_http_get_text`
+- `get` ← `_english_keyword_set`, `_http_get_text`, `_locale_from_hint`
 - `get_catalog` ← `_english_keyword_set`
 - `get_document` ← `ensure_fresh`
 - `glossary_path` ← `load_glossary`, `save_glossary`
@@ -156,18 +156,18 @@ Generated API reference. Symbols: **25**.
 
 ### `_locale_from_hint`
 - **Kind:** function
-- **File:** `backend/app/services/glossary/glossary.py:106`
+- **File:** `backend/app/services/glossary/glossary.py:119`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
   - `language_hint`: `str | None`
 - **Returns:** `str`
-- **Calls:** `code.split()`, `code.startswith()`, `language_hint.strip()`, `language_hint.strip().lower()`, `language_hint.strip().lower().replace()`
+- **Calls:** `_ISO639_2_TO_1.get()`, `code.split()`, `language_hint.strip()`, `language_hint.strip().lower()`, `language_hint.strip().lower().replace()`, `primary.startswith()`
 - **Called by:** `resolve_online_and_persist`
 
 ### `_wizards_locale_path`
 - **Kind:** function
-- **File:** `backend/app/services/glossary/glossary.py:125`
+- **File:** `backend/app/services/glossary/glossary.py:135`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -178,14 +178,14 @@ Generated API reference. Symbols: **25**.
 
 ### `_GlossaryHtmlParser`
 - **Kind:** class
-- **File:** `backend/app/services/glossary/glossary.py:133`
+- **File:** `backend/app/services/glossary/glossary.py:143`
 - **Export:** no
 - **Visibility:** private
 - **Called by:** `fetch_wizards_glossary_entries`
 
 ### `_GlossaryHtmlParser.__init__`
 - **Kind:** method
-- **File:** `backend/app/services/glossary/glossary.py:136`
+- **File:** `backend/app/services/glossary/glossary.py:146`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -196,7 +196,7 @@ Generated API reference. Symbols: **25**.
 
 ### `_GlossaryHtmlParser.handle_starttag`
 - **Kind:** method
-- **File:** `backend/app/services/glossary/glossary.py:145`
+- **File:** `backend/app/services/glossary/glossary.py:155`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -209,7 +209,7 @@ Generated API reference. Symbols: **25**.
 
 ### `_GlossaryHtmlParser.handle_endtag`
 - **Kind:** method
-- **File:** `backend/app/services/glossary/glossary.py:154`
+- **File:** `backend/app/services/glossary/glossary.py:164`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -221,7 +221,7 @@ Generated API reference. Symbols: **25**.
 
 ### `_GlossaryHtmlParser.handle_data`
 - **Kind:** method
-- **File:** `backend/app/services/glossary/glossary.py:166`
+- **File:** `backend/app/services/glossary/glossary.py:176`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -233,7 +233,7 @@ Generated API reference. Symbols: **25**.
 
 ### `_GlossaryHtmlParser._flush_paragraph`
 - **Kind:** method
-- **File:** `backend/app/services/glossary/glossary.py:172`
+- **File:** `backend/app/services/glossary/glossary.py:182`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -244,7 +244,7 @@ Generated API reference. Symbols: **25**.
 
 ### `_http_get_text`
 - **Kind:** function
-- **File:** `backend/app/services/glossary/glossary.py:185`
+- **File:** `backend/app/services/glossary/glossary.py:195`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -255,7 +255,7 @@ Generated API reference. Symbols: **25**.
 
 ### `fetch_wizards_glossary_entries`
 - **Kind:** function
-- **File:** `backend/app/services/glossary/glossary.py:198`
+- **File:** `backend/app/services/glossary/glossary.py:208`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -266,7 +266,7 @@ Generated API reference. Symbols: **25**.
 
 ### `_english_keyword_set`
 - **Kind:** function
-- **File:** `backend/app/services/glossary/glossary.py:207`
+- **File:** `backend/app/services/glossary/glossary.py:217`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:** *(none)*
@@ -276,7 +276,7 @@ Generated API reference. Symbols: **25**.
 
 ### `_match_online_term`
 - **Kind:** function
-- **File:** `backend/app/services/glossary/glossary.py:232`
+- **File:** `backend/app/services/glossary/glossary.py:242`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -288,7 +288,7 @@ Generated API reference. Symbols: **25**.
 
 ### `upsert_entry`
 - **Kind:** function
-- **File:** `backend/app/services/glossary/glossary.py:333`
+- **File:** `backend/app/services/glossary/glossary.py:343`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -300,7 +300,7 @@ Generated API reference. Symbols: **25**.
 
 ### `resolve_online_and_persist`
 - **Kind:** function
-- **File:** `backend/app/services/glossary/glossary.py:341`
+- **File:** `backend/app/services/glossary/glossary.py:351`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -312,7 +312,7 @@ Generated API reference. Symbols: **25**.
 
 ### `ensure_fresh`
 - **Kind:** function
-- **File:** `backend/app/services/glossary/glossary.py:356`
+- **File:** `backend/app/services/glossary/glossary.py:366`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -323,7 +323,7 @@ Generated API reference. Symbols: **25**.
 
 ### `lookup_glossary`
 - **Kind:** function
-- **File:** `backend/app/services/glossary/glossary.py:377`
+- **File:** `backend/app/services/glossary/glossary.py:387`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -336,7 +336,7 @@ Generated API reference. Symbols: **25**.
 
 ### `scryfall_catalog_name_for_tool`
 - **Kind:** function
-- **File:** `backend/app/services/glossary/glossary.py:433`
+- **File:** `backend/app/services/glossary/glossary.py:443`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

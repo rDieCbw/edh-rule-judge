@@ -1,69 +1,73 @@
 # `frontend/src/app/core/rag/graph-expand.ts`
 
-Generated API reference. Symbols: **19**.
+Generated API reference. Symbols: **27**.
 
 ## Reverse call index (same-file)
 
-- `add` ← `expandRulesClosure`, `partitionRuleTiers`, `uniqueRefs`
+- `add` ← `buildInterpretationPlanFromTrail`, `collectRequiresCheckTargets`, `emitChecksAfter`, `expandRulesClosure`, `partitionRuleTiers`, `push`, `uniqueRefs`
+- `append` ← `formatClosurePassagesWithRefs`
 - `Boolean` ← `expandRulesClosure`
 - `buildHintTokens` ← `buildHintTokenSet`, `expandRulesClosure`
+- `buildInterpretationPlanFromTrail` ← `buildFallbackInterpretationPlan`
 - `ceil` ← `estimateTokens`
+- `checksFrom` ← `buildInterpretationPlanFromTrail`, `emitChecksAfter`
 - `classifyGranularity` ← `expandRulesClosure`, `shouldFollowEdge`
-- `delete` ← `expandRulesClosure`
+- `emitChecksAfter` ← `buildInterpretationPlanFromTrail`
 - `entries` ← `partitionRuleTiers`
-- `estimateTokens` ← `expandRulesClosure`, `formatClosurePassages`, `formatClosurePassagesWithRefs`, `pruneRuleSet`
-- `filter` ← `buildHintTokens`, `expandRulesClosure`
-- `get` ← `buildFallbackInterpretationPlan`, `expandRulesClosure`, `partitionRuleTiers`, `pruneRuleSet`, `shouldFollowEdge`
-- `has` ← `buildFallbackInterpretationPlan`, `expandRulesClosure`, `partitionRuleTiers`, `pickSectionChildren`, `pruneRuleSet`, `rank`, `shouldFollowEdge`, `sortNodesByRelevance`, `tokenOverlap`, `uniqueRefs`
+- `estimateTokens` ← `append`, `expandRulesClosure`, `formatClosurePassagesWithRefs`
+- `filter` ← `buildFallbackInterpretationPlan`, `buildHintTokens`, `buildInterpretationPlanFromTrail`, `checksFrom`, `expandRulesClosure`
+- `formatClosurePassagesWithRefs` ← `formatClosurePassages`
+- `get` ← `buildInterpretationPlanFromTrail`, `expandRulesClosure`, `partitionRuleTiers`, `push`, `reachOf`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`
+- `has` ← `buildInterpretationPlanFromTrail`, `collectRequiresCheckTargets`, `emitChecksAfter`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `partitionRuleTiers`, `pickSectionChildren`, `push`, `rank`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`, `sortNodesByRelevance`, `tokenOverlap`, `uniqueRefs`, `wouldFollowEdge`
 - `indexOf` ← `expandRulesClosure`
 - `inferNodeKind` ← `shouldFollowEdge`
-- `join` ← `buildHintTokens`, `formatClosurePassages`, `formatClosurePassagesWithRefs`
-- `keys` ← `expandRulesClosure`, `partitionRuleTiers`
+- `join` ← `buildHintTokens`, `formatClosurePassagesWithRefs`
+- `keys` ← `partitionRuleTiers`
 - `localeCompare` ← `sortNodesByRelevance`
-- `map` ← `buildFallbackInterpretationPlan`, `expandRulesClosure`, `partitionRuleTiers`, `pickSectionChildren`, `pruneRuleSet`, `sortNodesByRelevance`
+- `map` ← `buildFallbackInterpretationPlan`, `buildInterpretationPlanFromTrail`, `collectRequiresCheckTargets`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `partitionRuleTiers`, `pickSectionChildren`, `scoreNodesForAuditorPrune`, `sortNodesByRelevance`
 - `match` ← `buildHintTokens`, `tokenOverlap`
 - `max` ← `estimateTokens`, `expandRulesClosure`
 - `pickSectionChildren` ← `expandRulesClosure`
-- `pruneRuleSet` ← `expandRulesClosure`
-- `push` ← `buildFallbackInterpretationPlan`, `expandRulesClosure`, `formatClosurePassages`, `formatClosurePassagesWithRefs`, `pickSectionChildren`, `pruneRuleSet`, `uniqueRefs`
+- `push` ← `append`, `buildInterpretationPlanFromTrail`, `collectRequiresCheckTargets`, `emitChecksAfter`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `pickSectionChildren`, `push`, `uniqueRefs`
 - `rank` ← `sortNodesByRelevance`
+- `reachOf` ← `scoreNodesForAuditorPrune`
 - `reduce` ← `expandRulesClosure`
 - `set` ← `expandRulesClosure`
 - `shift` ← `expandRulesClosure`
-- `shouldFollowEdge` ← `expandRulesClosure`
-- `slice` ← `expandRulesClosure`, `pickSectionChildren`
-- `some` ← `expandRulesClosure`, `partitionRuleTiers`
-- `sort` ← `expandRulesClosure`, `pickSectionChildren`, `pruneRuleSet`, `sortNodesByRelevance`
-- `sortNodesByRelevance` ← `formatClosurePassages`, `formatClosurePassagesWithRefs`
-- `startsWith` ← `buildFallbackInterpretationPlan`, `partitionRuleTiers`, `pickSectionChildren`, `pruneRuleSet`
-- `test` ← `buildFallbackInterpretationPlan`, `classifyGranularity`, `inferNodeKind`, `partitionRuleTiers`, `pruneRuleSet`
-- `tokenOverlap` ← `pickSectionChildren`, `pruneRuleSet`, `shouldFollowEdge`
-- `toLowerCase` ← `buildFallbackInterpretationPlan`, `buildHintTokens`, `expandRulesClosure`, `partitionRuleTiers`, `pickSectionChildren`, `pruneRuleSet`, `rank`, `shouldFollowEdge`, `sortNodesByRelevance`, `tokenOverlap`, `uniqueRefs`
-- `trim` ← `classifyGranularity`, `expandRulesClosure`, `inferNodeKind`, `uniqueRefs`
-- `uniqueRefs` ← `buildFallbackInterpretationPlan`, `expandRulesClosure`, `partitionRuleTiers`
+- `shouldFollowEdge` ← `expandRulesClosure`, `wouldFollowEdge`
+- `slice` ← `buildInterpretationPlanFromTrail`, `expandRulesClosure`, `pickSectionChildren`
+- `some` ← `partitionRuleTiers`
+- `sort` ← `buildInterpretationPlanFromTrail`, `expandRulesClosure`, `pickSectionChildren`, `scoreNodesForAuditorPrune`, `sortNodesByRelevance`
+- `sortNodesByRelevance` ← `formatClosurePassagesWithRefs`
+- `startsWith` ← `partitionRuleTiers`, `pickSectionChildren`, `scoreNodesForAuditorPrune`
+- `test` ← `classifyGranularity`, `inferNodeKind`, `partitionRuleTiers`, `scoreNodesForAuditorPrune`
+- `tokenOverlap` ← `pickSectionChildren`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`, `sortNodesByRelevance`
+- `toLowerCase` ← `buildHintTokens`, `buildInterpretationPlanFromTrail`, `checksFrom`, `collectRequiresCheckTargets`, `emitChecksAfter`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `partitionRuleTiers`, `pickSectionChildren`, `push`, `rank`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`, `sortNodesByRelevance`, `tokenOverlap`, `uniqueRefs`
+- `trim` ← `classifyGranularity`, `expandRulesClosure`, `inferNodeKind`, `sortNodesByRelevance`, `uniqueRefs`
+- `uniqueRefs` ← `buildInterpretationPlanFromTrail`, `expandRulesClosure`, `partitionRuleTiers`
 
 ## Symbols
 
 ### `expandRulesClosure`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:26`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:32`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `graph`: `RulesGraphDocument`
   - `seeds`: `string[]`
-  - `budget`: `GraphExpandBudget` — (optional) default=DEFAULT_GRAPH_EXPAND_BUDGET
+  - `_budget`: `GraphExpandBudget` — (optional) default=DEFAULT_GRAPH_EXPAND_BUDGET
   - `hints`: `GraphExpandHints` — (optional) default={}
 - **Returns:** `GraphExpandResult`
-- **Calls:** `(hints.preferredRuleRefs ?? []).map()`, `(outEdges.get(item.ref) ?? []).some()`, `Boolean()`, `EDGE_ORDER.indexOf()`, `Math.max()`, `[...before].filter()`, `[...visited]
+- **Calls:** `(hints.preferredRuleRefs ?? []).map()`, `Boolean()`, `EDGE_ORDER.indexOf()`, `Math.max()`, `[...visited]
     .map((id) => byRef.get(id))
     .filter()`, `[...visited]
-    .map()`, `before.filter()`, `buildHintTokens()`, `byRef.get()`, `byRef.has()`, `classifyGranularity()`, `droppedRefs.slice()`, `estimateTokens()`, `expandedFrom.map()`, `graph.nodes.map()`, `kept.has()`, `keptKeys.has()`, `list.push()`, `list.sort()`, `outEdges.get()`, `outEdges.set()`, `pickSectionChildren()`, `pruneRuleSet()`, `queue.filter()`, `queue.push()`, `queue.shift()`, `queue.some()`, `r.trim()`, `r.trim().toLowerCase()`, `reachByRef.delete()`, `reachByRef.keys()`, `reachByRef.set()`, `ruleSet.map()`, `ruleSet.reduce()`, `ruleSet.some()`, `s.toLowerCase()`, `shouldFollowEdge()`, `trail.push()`, `uniqueRefs()`, `uniqueRefs(seeds).filter()`, `uniqueRefs(seeds).map()`, `visited.add()`, `visited.has()`
+    .map()`, `buildHintTokens()`, `byRef.get()`, `byRef.has()`, `classifyGranularity()`, `estimateTokens()`, `expandedFrom.map()`, `graph.nodes.map()`, `list.push()`, `list.sort()`, `outEdges.get()`, `outEdges.set()`, `pickSectionChildren()`, `queue.push()`, `queue.shift()`, `r.trim()`, `r.trim().toLowerCase()`, `reachByRef.set()`, `ruleSet.reduce()`, `shouldFollowEdge()`, `trail.push()`, `trail.slice()`, `uniqueRefs()`, `uniqueRefs(seeds).filter()`, `visited.add()`, `visited.has()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `QueueItem`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:61`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:62`
 - **Export:** no
 - **Visibility:** public
 - **Returns:** `{ ref: string; depth: number; reach: RuleReachKind }`
@@ -71,16 +75,33 @@ Generated API reference. Symbols: **19**.
 
 ### `FollowResult`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:279`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:182`
 - **Export:** no
 - **Visibility:** public
 - **Returns:** `| { ok: true; nextReach: RuleReachKind }
   | { ok: false; reason: string }`
 - **Called by:** see module reverse index / flow diagrams
 
+### `wouldFollowEdge`
+- **Kind:** function
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:190`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `edge`: `RulesGraphEdge`
+  - `fromNode`: `RulesGraphNode`
+  - `byRef`: `Map<string, RulesGraphNode>`
+  - `fromReach`: `RuleReachKind`
+  - `hintTokens`: `Set<string>`
+  - `preferred`: `Set<string>`
+  - `opts`: `{ visited?: Set<string>; ignoreVisited?: boolean }` — (optional) default={}
+- **Returns:** `FollowResult`
+- **Calls:** `byRef.has()`, `shouldFollowEdge()`, `visited.has()`
+- **Called by:** see module reverse index / flow diagrams
+
 ### `shouldFollowEdge`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:283`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:217`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -93,11 +114,11 @@ Generated API reference. Symbols: **19**.
   - `preferred`: `Set<string>`
 - **Returns:** `FollowResult`
 - **Calls:** `byRef.get()`, `byRef.has()`, `classifyGranularity()`, `edge.to.toLowerCase()`, `inferNodeKind()`, `preferred.has()`, `tokenOverlap()`, `visited.has()`
-- **Called by:** `expandRulesClosure`
+- **Called by:** `expandRulesClosure`, `wouldFollowEdge`
 
 ### `pickSectionChildren`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:334`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:276`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -110,25 +131,48 @@ Generated API reference. Symbols: **19**.
 - **Calls:** `key.startsWith()`, `preferred.has()`, `ref.toLowerCase()`, `scored.push()`, `scored.slice()`, `scored.slice(0, limit).map()`, `scored.sort()`, `sectionId.toLowerCase()`, `tokenOverlap()`
 - **Called by:** `expandRulesClosure`
 
-### `pruneRuleSet`
+### `scoreNodesForAuditorPrune`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:358`
-- **Export:** no
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:303`
+- **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `nodes`: `RulesGraphNode[]`
   - `seeds`: `string[]`
   - `hintTokens`: `Set<string>`
   - `preferred`: `Set<string>`
-  - `reachByRef`: `Map<string, RuleReachKind>`
-  - `budget`: `GraphExpandBudget`
-- **Returns:** `RulesGraphNode[]`
-- **Calls:** `/[a-z]$/i.test()`, `estimateTokens()`, `kept.push()`, `key.startsWith()`, `node.ruleRef.toLowerCase()`, `nodes.map()`, `preferred.has()`, `reachByRef.get()`, `s.toLowerCase()`, `scored.sort()`, `seedSet.has()`, `seeds.map()`, `tokenOverlap()`
-- **Called by:** `expandRulesClosure`
+  - `reachByRef`: `Map<string, RuleReachKind> | Record<string, RuleReachKind>`
+  - `requiredCheckKeys`: `Set<string>`
+- **Returns:** `{ node: RulesGraphNode; score: number }[]`
+- **Calls:** `/[a-z]$/i.test()`, `key.startsWith()`, `node.ruleRef.toLowerCase()`, `nodes.map()`, `preferred.has()`, `reachByRef.get()`, `reachOf()`, `requiredCheckKeys.has()`, `s.toLowerCase()`, `scored.sort()`, `seedSet.has()`, `seeds.map()`, `tokenOverlap()`
+- **Called by:** see module reverse index / flow diagrams
+
+### `reachOf`
+- **Kind:** const-fn
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:312`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `ref`: `string`
+- **Returns:** `RuleReachKind`
+- **Calls:** `reachByRef.get()`
+- **Called by:** `scoreNodesForAuditorPrune`
+
+### `collectRequiresCheckTargets`
+- **Kind:** function
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:356`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `graph`: `RulesGraphDocument`
+  - `candidateRefs`: `readonly string[]`
+- **Returns:** `string[]`
+- **Calls:** `candidateRefs.map()`, `edge.from.toLowerCase()`, `edge.to.toLowerCase()`, `out.push()`, `present.has()`, `r.toLowerCase()`, `seen.add()`, `seen.has()`
+- **Called by:** see module reverse index / flow diagrams
 
 ### `partitionRuleTiers`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:419`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:384`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -141,31 +185,35 @@ Generated API reference. Symbols: **19**.
 
 ### `sortNodesByRelevance`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:501`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:470`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `nodes`: `RulesGraphNode[]`
   - `seeds`: `string[]`
   - `reachByRef`: `Record<string, RuleReachKind>` — (optional)
+  - `options`: `{
+    hintTokens?: Set<string>;
+    pinRefs?: string[];
+  }` — (optional) default={}
 - **Returns:** `RulesGraphNode[]`
-- **Calls:** `[...nodes].sort()`, `a.ruleRef.localeCompare()`, `n.ruleRef.toLowerCase()`, `rank()`, `s.toLowerCase()`, `seedSet.has()`, `seeds.map()`
-- **Called by:** `formatClosurePassages`, `formatClosurePassagesWithRefs`
+- **Calls:** `(options.pinRefs ?? []).map()`, `[...nodes].sort()`, `a.ruleRef.localeCompare()`, `n.ruleRef.toLowerCase()`, `pinSet.has()`, `rank()`, `s.toLowerCase()`, `s.trim()`, `s.trim().toLowerCase()`, `seedSet.has()`, `seeds.map()`, `tokenOverlap()`
+- **Called by:** `formatClosurePassagesWithRefs`
 
 ### `rank`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:507`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:484`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
   - `n`: `RulesGraphNode`
 - **Returns:** `number`
-- **Calls:** `n.ruleRef.toLowerCase()`, `seedSet.has()`
+- **Calls:** `n.ruleRef.toLowerCase()`, `pinSet.has()`, `seedSet.has()`
 - **Called by:** `sortNodesByRelevance`
 
 ### `buildHintTokens`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:525`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:515`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -187,7 +235,7 @@ Generated API reference. Symbols: **19**.
 
 ### `tokenOverlap`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:537`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:527`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -195,11 +243,11 @@ Generated API reference. Symbols: **19**.
   - `hints`: `Set<string>`
 - **Returns:** `number`
 - **Calls:** `hints.has()`, `text.toLowerCase()`, `text.toLowerCase().match()`
-- **Called by:** `shouldFollowEdge`, `pickSectionChildren`, `pruneRuleSet`
+- **Called by:** `shouldFollowEdge`, `pickSectionChildren`, `scoreNodesForAuditorPrune`, `sortNodesByRelevance`
 
 ### `buildHintTokenSet`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:551`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:541`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -210,7 +258,7 @@ Generated API reference. Symbols: **19**.
 
 ### `classifyGranularity`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:555`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:545`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -221,40 +269,40 @@ Generated API reference. Symbols: **19**.
 
 ### `inferNodeKind`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:559`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:549`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `ruleId`: `string`
-- **Returns:** `'section' | 'keyword' | 'rule'`
-- **Calls:** `/^\d{3}$/.test()`, `/^\d{3}\.\d+[a-z]?$/i.test()`, `ruleId.trim()`
+- **Returns:** `'section' | 'keyword' | 'rule' | 'subrule'`
+- **Calls:** `/^702\.\d+[a-z]?$/i.test()`, `/^\d{3}$/.test()`, `/^\d{3}\.\d+$/i.test()`, `/^\d{3}\.\d+[a-z]$/i.test()`, `ruleId.trim()`
 - **Called by:** `shouldFollowEdge`
 
 ### `estimateTokens`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:572`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:569`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `text`: `string`
 - **Returns:** `number`
 - **Calls:** `Math.ceil()`, `Math.max()`
-- **Called by:** `expandRulesClosure`, `pruneRuleSet`, `formatClosurePassages`, `formatClosurePassagesWithRefs`
+- **Called by:** `expandRulesClosure`, `formatClosurePassagesWithRefs`, `append`
 
 ### `uniqueRefs`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:576`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:573`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `refs`: `string[]`
 - **Returns:** `string[]`
 - **Calls:** `id.toLowerCase()`, `out.push()`, `raw.trim()`, `seen.add()`, `seen.has()`
-- **Called by:** `expandRulesClosure`, `partitionRuleTiers`, `buildFallbackInterpretationPlan`
+- **Called by:** `expandRulesClosure`, `partitionRuleTiers`, `buildInterpretationPlanFromTrail`
 
 ### `formatClosurePassages`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:595`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:592`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -263,14 +311,16 @@ Generated API reference. Symbols: **19**.
   - `options`: `{
     seeds?: string[];
     reachByRef?: Record<string, RuleReachKind>;
+    pinRefs?: string[];
+    hintTokens?: Set<string>;
   }` — (optional) default={}
 - **Returns:** `string`
-- **Calls:** `estimateTokens()`, `injected.push()`, `lines.join()`, `lines.push()`, `sortNodesByRelevance()`
+- **Calls:** `formatClosurePassagesWithRefs()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `formatClosurePassagesWithRefs`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:628`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:610`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -279,19 +329,96 @@ Generated API reference. Symbols: **19**.
   - `options`: `{
     seeds?: string[];
     reachByRef?: Record<string, RuleReachKind>;
+    pinRefs?: string[];
+    hintTokens?: Set<string>;
   }` — (optional) default={}
-- **Returns:** `{ text: string; injectedRuleRefs: string[] }`
-- **Calls:** `estimateTokens()`, `injectedRuleRefs.push()`, `lines.join()`, `lines.push()`, `sortNodesByRelevance()`
-- **Called by:** see module reverse index / flow diagrams
+- **Returns:** `{
+  text: string;
+  injectedRuleRefs: string[];
+  pinOverflow: boolean;
+  omittedPinRefs: string[];
+}`
+- **Calls:** `append()`, `deferredPeripheral.push()`, `estimateTokens()`, `injectedKeys.has()`, `injectedRuleRefs.map()`, `injectedRuleRefs.push()`, `lines.join()`, `lines.push()`, `node.ruleRef.toLowerCase()`, `omittedPinRefs.push()`, `pin.toLowerCase()`, `pinKeys.has()`, `pinRefs.map()`, `r.toLowerCase()`, `sortNodesByRelevance()`
+- **Called by:** `formatClosurePassages`
+
+### `append`
+- **Kind:** const-fn
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:642`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `node`: `RulesGraphNode`
+  - `force`: `boolean`
+- **Returns:** `boolean`
+- **Calls:** `estimateTokens()`, `injectedRuleRefs.push()`, `lines.push()`
+- **Called by:** `formatClosurePassagesWithRefs`
+
+### `buildInterpretationPlanFromTrail`
+- **Kind:** function
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:694`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `trail`: `readonly ExpansionTrailEntry[]`
+  - `seeds`: `string[]`
+  - `ruleSet`: `RulesGraphNode[]`
+- **Returns:** `{ steps: { label: string; ruleRefs: string[] }[] }`
+- **Calls:** `checksFrom()`, `emitChecksAfter()`, `emittedChecks.add()`, `emittedChecks.has()`, `fromRef.toLowerCase()`, `n.ruleRef.toLowerCase()`, `present.get()`, `present.has()`, `push()`, `ref.toLowerCase()`, `ruleSet.map()`, `seed.toLowerCase()`, `seenRefs.add()`, `seenRefs.has()`, `steps.push()`, `t.from.toLowerCase()`, `t.to.toLowerCase()`, `trail
+    .filter((t) => !t.skipped && t.type !== 'REQUIRES_CHECK')
+    .slice()`, `trail
+    .filter((t) => !t.skipped && t.type !== 'REQUIRES_CHECK')
+    .slice()
+    .sort()`, `trail
+    .filter()`, `trail.filter()`, `uniqueRefs()`
+- **Called by:** `buildFallbackInterpretationPlan`
+
+### `push`
+- **Kind:** const-fn
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:707`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `label`: `string`
+  - `ref`: `string`
+- **Returns:** `boolean`
+- **Calls:** `present.get()`, `present.has()`, `ref.toLowerCase()`, `seenRefs.add()`, `seenRefs.has()`, `steps.push()`
+- **Called by:** `expandRulesClosure`, `pickSectionChildren`, `collectRequiresCheckTargets`, `uniqueRefs`, `formatClosurePassagesWithRefs`, `append`, `buildInterpretationPlanFromTrail`, `push`, `emitChecksAfter`
+
+### `checksFrom`
+- **Kind:** const-fn
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:720`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `fromRef`: `string`
+- **Returns:** `ExpansionTrailEntry[]`
+- **Calls:** `fromRef.toLowerCase()`, `t.from.toLowerCase()`, `trail.filter()`
+- **Called by:** `buildInterpretationPlanFromTrail`, `emitChecksAfter`
+
+### `emitChecksAfter`
+- **Kind:** const-fn
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:728`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `fromRef`: `string`
+- **Returns:** `void`
+- **Calls:** `checksFrom()`, `emittedChecks.add()`, `emittedChecks.has()`, `push()`, `t.from.toLowerCase()`, `t.to.toLowerCase()`
+- **Called by:** `buildInterpretationPlanFromTrail`
 
 ### `buildFallbackInterpretationPlan`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:661`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:785`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `seeds`: `string[]`
   - `ruleSet`: `RulesGraphNode[]`
+  - `edges`: `readonly RulesGraphEdge[]` — (optional) default=[]
+  - `trail`: `readonly ExpansionTrailEntry[]` — (optional) default=[]
 - **Returns:** `{ steps: { label: string; ruleRefs: string[] }[] }`
-- **Calls:** `/[a-z]$/i.test()`, `key.startsWith()`, `n.ruleRef.toLowerCase()`, `node.ruleRef.toLowerCase()`, `present.get()`, `present.has()`, `refs.push()`, `ruleSet.map()`, `seed.toLowerCase()`, `steps.push()`, `uniqueRefs()`
+- **Calls:** `buildInterpretationPlanFromTrail()`, `edges
+    .filter((e) => e.type === 'REQUIRES_CHECK')
+    .map()`, `edges
+    .filter()`
 - **Called by:** see module reverse index / flow diagrams

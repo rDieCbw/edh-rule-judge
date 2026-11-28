@@ -98,4 +98,39 @@ describe('TurnTracePanelComponent', () => {
       ),
     ).toBe(true);
   });
+
+  it('keeps wall-clock total live while live=true even without a running span', () => {
+    const completedOnly: TurnTrace = {
+      turnId: 'turn-live',
+      conversationId: 'c1',
+      spans: [
+        {
+          id: 's1',
+          name: 'input',
+          phase: 'classifying',
+          status: 'completed',
+          startedAt: new Date(Date.now() - 800).toISOString(),
+          endedAt: new Date(Date.now() - 700).toISOString(),
+          latencyMs: 100,
+          ok: true,
+          summary: 'User message received',
+          detail: { latencyMs: 100 },
+        },
+      ],
+    };
+    fixture.componentRef.setInput('trace', completedOnly);
+    fixture.componentRef.setInput('live', true);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    // Live total extends past the completed span end (~800ms+), not stuck at 100 ms.
+    const match = root.textContent?.match(
+      /Data flow · 1 span\s*·\s*([\d.]+)\s(ms|s)/,
+    );
+    expect(match).toBeTruthy();
+    const value = Number(match![1]);
+    const unit = match![2];
+    const ms = unit === 's' ? value * 1000 : value;
+    expect(ms).toBeGreaterThan(500);
+  });
 });

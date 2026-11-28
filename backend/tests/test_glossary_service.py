@@ -8,7 +8,12 @@ from app.services.glossary import (
     set_glossary_path,
     set_http_get,
 )
-from app.services.glossary.glossary import ensure_fresh, find_in_document, load_glossary
+from app.services.glossary.glossary import (
+    _locale_from_hint,
+    ensure_fresh,
+    find_in_document,
+    load_glossary,
+)
 
 
 SAMPLE_HTML = """
@@ -19,6 +24,12 @@ SAMPLE_HTML = """
 <p>Creatures with first strike deal combat damage first.</p>
 </body></html>
 """
+
+
+def test_locale_from_hint_accepts_iso639_2_por() -> None:
+    assert _locale_from_hint("por") == "pt"
+    assert _locale_from_hint("pt-BR") == "pt"
+    assert _locale_from_hint("eng") == "en"
 
 
 def test_lookup_hit_from_flat_file(tmp_path: Path) -> None:

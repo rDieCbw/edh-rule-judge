@@ -29,11 +29,16 @@ export type DetectedLanguage = {
   confidence: number;
 };
 
+/** Classify question class — drives expand budget and coverage honesty. */
+export type QuestionKind = 'rule_interpretation' | 'state_resolution';
+
 export type IntentResult = {
   domain: Domain;
   confidence: number;
   corpusId: CorpusId | null;
   language: DetectedLanguage;
+  /** User-driven: rule text vs board-state resolution. */
+  questionKind: QuestionKind;
   needsClarify: boolean;
   questions: string[];
   assumptions: string[];

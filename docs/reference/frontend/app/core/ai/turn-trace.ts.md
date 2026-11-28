@@ -141,19 +141,20 @@ Generated API reference. Symbols: **21**.
 
 ### `turnWallClockMs`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:97`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:100`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `trace`: `TurnTrace`
   - `nowMs`: `number` — (optional) default=Date.now()
+  - `opts`: `{ live?: boolean }` — (optional) default={}
 - **Returns:** `number`
 - **Calls:** `Date.parse()`, `Math.max()`, `Math.min()`, `Math.round()`, `Number.isFinite()`, `isSpanRunning()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `truncateText`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:132`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:139`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -165,7 +166,7 @@ Generated API reference. Symbols: **21**.
 
 ### `previewJson`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:142`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:149`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -177,7 +178,7 @@ Generated API reference. Symbols: **21**.
 
 ### `hashText`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:154`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:161`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -188,7 +189,7 @@ Generated API reference. Symbols: **21**.
 
 ### `OpenTraceSpan`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:163`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:170`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -203,7 +204,7 @@ Generated API reference. Symbols: **21**.
 
 ### `startSpan`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:172`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:179`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -216,7 +217,7 @@ Generated API reference. Symbols: **21**.
 
 ### `runningSpan`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:188`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:195`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -231,7 +232,7 @@ Generated API reference. Symbols: **21**.
 
 ### `endSpan`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:208`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:215`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -249,14 +250,14 @@ Generated API reference. Symbols: **21**.
 
 ### `TurnTraceBuilder`
 - **Kind:** class
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:238`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:245`
 - **Export:** yes
 - **Visibility:** public
 - **Called by:** see module reverse index / flow diagrams
 
 ### `TurnTraceBuilder.constructor`
 - **Kind:** constructor
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:241`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:248`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -268,7 +269,7 @@ Generated API reference. Symbols: **21**.
 
 ### `TurnTraceBuilder.add`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:246`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:253`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -279,7 +280,7 @@ Generated API reference. Symbols: **21**.
 
 ### `TurnTraceBuilder.upsert`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:252`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:259`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -290,7 +291,7 @@ Generated API reference. Symbols: **21**.
 
 ### `TurnTraceBuilder.finish`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/turn-trace.ts:262`
+- **File:** `frontend/src/app/core/ai/turn-trace.ts:269`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*

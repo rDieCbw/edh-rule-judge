@@ -1,15 +1,25 @@
 import type { Domain } from '../../shared';
 import type { CorpusId } from '../../shared/models/domain';
-import type { DetectedLanguage, IntentResult } from '../ai/contracts';
-import { languageDisplayName } from './language-detect';
+import type {
+  DetectedLanguage,
+  IntentResult,
+  QuestionKind,
+} from '../ai/contracts';
+import { languageDisplayName, normalizeLanguageCode } from './language-detect';
 
 export const DOMAINS: readonly Domain[] = ['judge', 'out_of_scope'] as const;
+
+export const QUESTION_KINDS: readonly QuestionKind[] = [
+  'rule_interpretation',
+  'state_resolution',
+] as const;
 
 export type ClassifyLlmPayload = {
   languageCode: string;
   languageConfidence: number;
   domain: Domain;
   confidence: number;
+  questionKind: QuestionKind;
   needsClarify: boolean;
   questions: string[];
   assumptions: string[];
@@ -27,6 +37,7 @@ export function classifyJsonSchema(availableCorpora: string[]): string {
       'languageConfidence',
       'domain',
       'confidence',
+      'questionKind',
       'needsClarify',
       'questions',
       'assumptions',
@@ -37,6 +48,7 @@ export function classifyJsonSchema(availableCorpora: string[]): string {
       languageConfidence: { type: 'number' },
       domain: { type: 'string', enum: [...DOMAINS] },
       confidence: { type: 'number' },
+      questionKind: { type: 'string', enum: [...QUESTION_KINDS] },
       needsClarify: { type: 'boolean' },
       questions: { type: 'array', items: { type: 'string' } },
       assumptions: { type: 'array', items: { type: 'string' } },
@@ -94,7 +106,7 @@ export function parseClassifyResult(
 
   const languageCode =
     typeof parsed['languageCode'] === 'string' && parsed['languageCode'].trim()
-      ? parsed['languageCode'].trim().toLowerCase()
+      ? normalizeLanguageCode(parsed['languageCode'])
       : 'und';
 
   const languageConfidence = clamp01(
@@ -116,11 +128,19 @@ export function parseClassifyResult(
     corpusId = null;
   }
 
+  const questionKindRaw = parsed['questionKind'];
+  const questionKind: QuestionKind =
+    typeof questionKindRaw === 'string' &&
+    QUESTION_KINDS.includes(questionKindRaw as QuestionKind)
+      ? (questionKindRaw as QuestionKind)
+      : 'rule_interpretation';
+
   return {
     languageCode,
     languageConfidence,
     domain: domain as Domain,
     confidence,
+    questionKind,
     needsClarify: Boolean(parsed['needsClarify']),
     questions: asStringArray(parsed['questions']),
     assumptions: asStringArray(parsed['assumptions']),
@@ -159,6 +179,7 @@ export function toIntentResult(
     confidence: payload.confidence,
     corpusId: payload.corpusId,
     language,
+    questionKind: payload.questionKind,
     needsClarify: payload.needsClarify,
     questions: payload.questions,
     assumptions: payload.assumptions,
@@ -183,6 +204,7 @@ export function safeClassifyFallback(inventory: {
       displayName: languageDisplayName('und'),
       confidence: 0,
     },
+    questionKind: 'rule_interpretation',
     needsClarify: false,
     questions: [],
     assumptions: [],

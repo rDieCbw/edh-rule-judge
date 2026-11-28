@@ -21,19 +21,19 @@ Generated API reference. Symbols: **14**.
 - `map` ← `asStringArray`
 - `max` ← `clamp01`
 - `min` ← `clamp01`
+- `normalizeLanguageCode` ← `parseClassifyResult`
 - `parse` ← `parseCitationsResult`, `parseClassifyResult`
 - `slice` ← `extractJsonObject`
 - `startsWith` ← `extractJsonObject`
 - `String` ← `parseClassifyResult`
 - `stringify` ← `citationsJsonSchema`, `classifyJsonSchema`
-- `toLowerCase` ← `parseClassifyResult`
 - `trim` ← `asStringArray`, `extractJsonObject`, `parseClassifyResult`
 
 ## Symbols
 
 ### `ClassifyLlmPayload`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:8`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:17`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -41,6 +41,7 @@ Generated API reference. Symbols: **14**.
   languageConfidence: number;
   domain: Domain;
   confidence: number;
+  questionKind: QuestionKind;
   needsClarify: boolean;
   questions: string[];
   assumptions: string[];
@@ -50,7 +51,7 @@ Generated API reference. Symbols: **14**.
 
 ### `classifyJsonSchema`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:20`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:30`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -61,7 +62,7 @@ Generated API reference. Symbols: **14**.
 
 ### `CitationsLlmPayload`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:48`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:60`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -71,7 +72,7 @@ Generated API reference. Symbols: **14**.
 
 ### `citationsJsonSchema`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:52`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:64`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -81,14 +82,14 @@ Generated API reference. Symbols: **14**.
 
 ### `ClassifyParseError`
 - **Kind:** class
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:63`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:75`
 - **Export:** yes
 - **Visibility:** public
 - **Called by:** see module reverse index / flow diagrams
 
 ### `ClassifyParseError.constructor`
 - **Kind:** constructor
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:64`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:76`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -99,19 +100,19 @@ Generated API reference. Symbols: **14**.
 
 ### `parseClassifyResult`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:74`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:86`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `raw`: `string`
   - `inventory`: `{ corpora: Set<string> }`
 - **Returns:** `ClassifyLlmPayload`
-- **Calls:** `Boolean()`, `DOMAINS.includes()`, `JSON.parse()`, `String()`, `asStringArray()`, `clamp01()`, `extractJsonObject()`, `inventory.corpora.has()`, `isRecord()`, `parsed['languageCode'].trim()`, `parsed['languageCode'].trim().toLowerCase()`
+- **Calls:** `Boolean()`, `DOMAINS.includes()`, `JSON.parse()`, `QUESTION_KINDS.includes()`, `String()`, `asStringArray()`, `clamp01()`, `extractJsonObject()`, `inventory.corpora.has()`, `isRecord()`, `normalizeLanguageCode()`, `parsed['languageCode'].trim()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `parseCitationsResult`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:131`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:151`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -122,7 +123,7 @@ Generated API reference. Symbols: **14**.
 
 ### `toIntentResult`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:147`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:167`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -134,7 +135,7 @@ Generated API reference. Symbols: **14**.
 
 ### `safeClassifyFallback`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:170`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:191`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -147,7 +148,7 @@ Generated API reference. Symbols: **14**.
 
 ### `extractJsonObject`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:193`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:215`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -158,7 +159,7 @@ Generated API reference. Symbols: **14**.
 
 ### `asStringArray`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:209`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:231`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -175,7 +176,7 @@ Generated API reference. Symbols: **14**.
 
 ### `isRecord`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:219`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:241`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -186,7 +187,7 @@ Generated API reference. Symbols: **14**.
 
 ### `clamp01`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/classify-schema.ts:223`
+- **File:** `frontend/src/app/core/judge/classify-schema.ts:245`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

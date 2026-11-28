@@ -29,7 +29,9 @@ describe('judge-prompt', () => {
     expect(prompt).toContain('detected: es — Spanish');
     expect(prompt).toContain(SOURCE_PRIORITY.join(' > '));
     expect(prompt).toContain('Never invent');
-    expect(prompt).toContain('Confirmed | Conditional | Insufficient');
+    expect(prompt).toContain(
+      'Write exactly one of: Confirmed, Conditional, Insufficient.',
+    );
     expect(prompt).toContain('Do not use Commander Spellbook');
   });
 

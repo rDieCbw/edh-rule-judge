@@ -3,16 +3,22 @@ import { Injectable, inject } from '@angular/core';
 import type { ChatMessage, Domain } from '../../shared';
 import {
   ambiguityFromClassify,
-  buildCitationsExtractPrompt,
+  answerJsonSchema,
+  buildAmbiguityVsPlanPrompt,
   buildClarifyLocalizePrompt,
   buildInterpretationPlanPrompt,
   buildJudgeSystemPrompt,
   buildOutOfScopeLocalizePrompt,
-  citationsJsonSchema,
   clarifyFallbackMessage,
+  degradeAnswerForCitationWarning,
+  enforceVerdictForCoverageRegime,
   outOfScopeFallbackMessage,
-  parseCitationsResult,
+  parseAmbiguityVsPlanResult,
+  parseAnswerResult,
+  renderJudgeAnswerMarkdown,
   type InterpretationPlan,
+  AnswerParseError,
+  type JudgeAnswerPayload,
 } from '../judge';
 import { parseAndValidateInterpretationPlan } from '../judge/interpretation-plan';
 import {
@@ -24,7 +30,7 @@ import {
 import {
   auditRuleCoverage,
   buildFallbackInterpretationPlan,
-  DEFAULT_GRAPH_EXPAND_BUDGET,
+  buildHintTokenSet,
   expandRulesClosure,
   formatClosurePassagesWithRefs,
   LOCAL_RAG_ENGINE,
@@ -33,9 +39,18 @@ import {
   resolveEntityBuckets,
   RulesGraphService,
   uniqueRefs,
+  type AuditorCoverage,
+  type AuditorResult,
+  type AuditorScope,
+  type CoverageCause,
+  type CoverageRegime,
+  type DegradedReason,
+  type ExpansionTrailEntry,
   type GraphExpandResult,
+  type InsufficientReason,
   type RagPassage,
   type RuleReachKind,
+  type RulesGraphDocument,
   type RulesGraphNode,
 } from '../rag';
 import { COMPREHENSIVE_RULES_CORPUS_ID, INDEXED_DB } from '../storage';
@@ -43,6 +58,7 @@ import type {
   AgentOrchestratorPort,
   GenerateEvent,
   LocalAiRuntimePort,
+  QuestionKind,
   SubmitTurnRequest,
   TurnEvent,
 } from './contracts';
@@ -50,6 +66,7 @@ import {
   extractCitationsFromText,
   filterCitationsToAllowed,
   stripThinkTags,
+  type VerdictValue,
 } from './answer-postprocess';
 import { validateCitationsByTier } from './citation-validate';
 import { EntityExtractService } from './entity-extract.service';
@@ -71,10 +88,11 @@ const DEFAULT_MAX_TOOL_ROUNDS = 3;
 const HARD_MAX_TOOL_ROUNDS = 5;
 const HARD_MAX_TOOL_CALLS = 8;
 const RAG_TOP_K = 6;
-const CITATIONS_MAX_TOKENS = 256;
 const MAX_AUDITOR_ROUNDS = 2;
 const INTERPRETATION_MAX_TOKENS = 512;
-/** Output budget for judge answers (Qwen3 CoT + structured Markdown). */
+/** Cap for need-more-data JSON decisions (not free-form CoT). */
+const DECISION_REASONING_MAX_TOKENS = 200;
+/** Output budget for judge answers (structured JSON). */
 const ANSWER_MAX_TOKENS = 2048;
 /**
  * Cap rule-text injected into the system prompt. Expand budget stays higher;
@@ -121,15 +139,36 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
     let assistantMessage = '';
     let answerCitations: string[] = [];
     let intentDomain: Domain = 'judge';
-    let turnRegime: 'local' | 'global' = 'local';
+    let turnScope: AuditorScope = 'local';
+    let turnCoverageRegime: CoverageRegime = 'best_effort';
+    let turnInsufficientReason: InsufficientReason | undefined;
+    let turnCoverageCause: CoverageCause | undefined;
+    let turnQuestionKind: QuestionKind = 'rule_interpretation';
+    let auditorCoverage: AuditorCoverage | null = null;
     let allowedCitationRefs = new Set<string>();
     let turnSeeds: string[] = [];
     let turnReachByRef: Record<string, RuleReachKind> = {};
     let turnRuleSetNodes: RulesGraphNode[] = [];
     let turnEnglishCanonicals: string[] = [];
+    let turnRequiredChecks: string[] = [];
+    let turnExpansionTrail: ExpansionTrailEntry[] = [];
+    let turnGlossarySeeds: string[] = [];
     let injectedRuleRefs: string[] = [];
     let systemPromptChars = 0;
-    /** Open while user-visible answer tokens are streaming (`llm_generate_answer`). */
+    let loadedGraphEdges: RulesGraphDocument['edges'] = [];
+    let ambiguity = ambiguityFromClassify({
+      needsClarify: false,
+      questions: [],
+      assumptions: [],
+    });
+    let extractCardNames: string[] = [];
+    let extractKeywordPhrases: string[] = [];
+    let answerSource: 'structured_json' | 'markdown_fallback' | null = null;
+    let structuredVerdict: VerdictValue | null = null;
+    let answerDegraded = false;
+    let answerDegradedReason: DegradedReason | null = null;
+    let finishCitationWarning: string | null = null;
+    /** Open while user-visible answer is generating (`llm_generate_answer`). */
     let answerGenOpen: OpenTraceSpan | null = null;
     const toolTrace: {
       name: string;
@@ -177,62 +216,19 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           }),
         );
       } else if (assistantMessage.trim()) {
-        // Cite from answer body only; keep raw message so UI/split can show Thinking.
-        const answerBody = stripThinkTags(assistantMessage);
+        const finalAnswerBody = stripThinkTags(assistantMessage);
         if (answerCitations.length === 0) {
-          answerCitations = extractCitationsFromText(answerBody);
-        }
-        if (answerCitations.length === 0 && answerBody.trim()) {
-          answerCitations = await extractCitationsViaLlm(
-            this.runtime,
-            answerBody,
-          );
+          answerCitations = extractCitationsFromText(finalAnswerBody);
         }
         answerCitations = filterCitationsToAllowed(
           answerCitations,
           allowedCitationRefs,
         );
-        let citationWarning: string | null =
-          answerCitations.length === 0 && turnRegime === 'local'
+        const citationWarning =
+          finishCitationWarning ??
+          (answerCitations.length === 0 && turnScope === 'local'
             ? 'no_citations_extracted'
-            : null;
-        if (turnRuleSetNodes.length > 0) {
-          const tiered = validateCitationsByTier({
-            citations: answerCitations,
-            seeds: turnSeeds,
-            ruleSet: turnRuleSetNodes,
-            reachByRef: turnReachByRef,
-            hints: {
-              queryText: req.message,
-              englishCanonicals: turnEnglishCanonicals,
-              preferredRuleRefs: turnSeeds,
-            },
-          });
-          answerCitations = tiered.citations;
-          if (tiered.citationWarning === 'no_core_citations' && answerBody.trim()) {
-            const retry = await extractCitationsViaLlm(
-              this.runtime,
-              `${answerBody}\n\nPrefer citing these core rule ids: ${tiered.coreRefs.join(', ')}`,
-            );
-            const retried = validateCitationsByTier({
-              citations: filterCitationsToAllowed(retry, allowedCitationRefs),
-              seeds: turnSeeds,
-              ruleSet: turnRuleSetNodes,
-              reachByRef: turnReachByRef,
-              hints: {
-                queryText: req.message,
-                englishCanonicals: turnEnglishCanonicals,
-                preferredRuleRefs: turnSeeds,
-              },
-            });
-            answerCitations = retried.citations;
-            citationWarning = retried.citationWarning;
-          } else if (tiered.citationWarning) {
-            citationWarning = tiered.citationWarning;
-          } else if (tiered.rejected.length > 0 && !citationWarning) {
-            citationWarning = null;
-          }
-        }
+            : null);
 
         const existingGen = [...trace.spans]
           .reverse()
@@ -240,20 +236,32 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             (s) =>
               s.name === 'llm_generate_answer' && s.status === 'completed',
           );
+        const detailExtra = {
+          length: finalAnswerBody.length,
+          citations: answerCitations,
+          answer: finalAnswerBody || assistantMessage,
+          cancelled,
+          source: 'llm',
+          regime: turnCoverageRegime,
+          coverageRegime: turnCoverageRegime,
+          insufficientReason: turnInsufficientReason ?? null,
+          coverageCause: turnCoverageCause ?? null,
+          questionKind: turnQuestionKind,
+          scope: turnScope,
+          citationWarning,
+          purpose: 'answer',
+          verdict: structuredVerdict,
+          answerSource: answerSource ?? 'markdown_fallback',
+          degraded: answerDegraded,
+          degradedReason: answerDegradedReason,
+        };
         if (existingGen) {
           yield emit({
             ...existingGen,
-            summary: `Answer ${answerBody.length} chars, ${answerCitations.length} citations`,
+            summary: `Answer ${finalAnswerBody.length} chars, ${answerCitations.length} citations`,
             detail: {
               ...existingGen.detail,
-              length: answerBody.length,
-              citations: answerCitations,
-              answer: answerBody || assistantMessage,
-              cancelled,
-              source: 'llm',
-              regime: turnRegime,
-              citationWarning,
-              purpose: 'answer',
+              ...detailExtra,
               latencyMs: existingGen.latencyMs,
             },
           });
@@ -261,23 +269,14 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           const open = yield* begin(
             'llm_generate_answer',
             'done',
-            `Answer ${answerBody.length} chars, ${answerCitations.length} citations`,
+            `Answer ${finalAnswerBody.length} chars, ${answerCitations.length} citations`,
             { purpose: 'answer' },
           );
           yield emit(
             endSpan(open, {
               ok: true,
-              summary: `Answer ${answerBody.length} chars, ${answerCitations.length} citations`,
-              detail: {
-                length: answerBody.length,
-                citations: answerCitations,
-                answer: answerBody || assistantMessage,
-                cancelled,
-                source: 'llm',
-                regime: turnRegime,
-                citationWarning,
-                purpose: 'answer',
-              },
+              summary: `Answer ${finalAnswerBody.length} chars, ${answerCitations.length} citations`,
+              detail: detailExtra,
             }),
           );
         }
@@ -295,6 +294,10 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           toolTrace,
           passageIds,
           citations: answerCitations,
+          coverageRegime: turnCoverageRegime,
+          insufficientReason: turnInsufficientReason,
+          coverageCause: turnCoverageCause,
+          questionKind: turnQuestionKind,
           trace: finished,
         });
       } catch {
@@ -395,10 +398,11 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         availableCorpora,
       });
       intentDomain = intent.domain;
+      turnQuestionKind = intent.questionKind ?? 'rule_interpretation';
       const language = intent.language;
-      const ambiguity = ambiguityFromClassify({
-        needsClarify: intent.needsClarify,
-        questions: intent.questions,
+      ambiguity = ambiguityFromClassify({
+        needsClarify: false,
+        questions: [],
         assumptions: intent.assumptions,
       });
 
@@ -414,7 +418,8 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             usedFallback: Boolean(intent.usedFallback),
             rawJsonPreview: intent.rawJsonPreview ?? null,
             languageCode: language.code,
-            needsClarify: ambiguity.needsClarify,
+            questionKind: turnQuestionKind,
+            needsClarify: intent.needsClarify,
           },
         }),
       );
@@ -438,67 +443,6 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             },
           }),
         );
-      }
-
-      {
-        const open = yield* begin(
-          'ambiguity',
-          'classifying',
-          'Checking ambiguity…',
-        );
-        yield emit(
-          endSpan(open, {
-            ok: true,
-            summary: ambiguity.needsClarify
-              ? 'Needs clarification'
-              : 'Ambiguity check passed',
-            detail: {
-              needsClarify: ambiguity.needsClarify,
-              assumptions: ambiguity.assumptions,
-              questions: ambiguity.questions,
-              source: 'post_classify',
-            },
-          }),
-        );
-      }
-
-      if (ambiguity.needsClarify) {
-        const questions =
-          ambiguity.questions.length > 0
-            ? ambiguity.questions
-            : ['Can you name the cards and describe the board state?'];
-        yield { type: 'status', phase: 'generating' };
-        const text = await localizeOrFallback(
-          this.runtime,
-          buildClarifyLocalizePrompt(language, questions),
-          clarifyFallbackMessage(language, questions),
-        );
-        answerGenOpen = yield* begin(
-          'llm_generate_answer',
-          'generating',
-          'Localizing clarify…',
-          { stream: false, purpose: 'answer' },
-        );
-        assistantMessage = text;
-        yield { type: 'token', text };
-        {
-          const open = answerGenOpen;
-          answerGenOpen = null;
-          yield emit(
-            endSpan(open, {
-              ok: true,
-              summary: 'Clarify localized',
-              phase: 'done',
-              detail: {
-                tokenCount: text.length,
-                stream: false,
-                purpose: 'answer',
-              },
-            }),
-          );
-        }
-        yield* finish();
-        return;
       }
 
       if (intent.domain === 'out_of_scope') {
@@ -553,6 +497,8 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         languageCode: language.code,
         availableTools: inventoryNames,
       });
+      extractCardNames = entities.cardNames;
+      extractKeywordPhrases = entities.keywordPhrases;
       if (entities.needsClarify && entities.questions.length > 0) {
         yield emit(
           endSpan(extractOpen, {
@@ -936,9 +882,10 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           }
         }
 
-        // Graph expand + auditor loop (maxRounds=2). Separate from interpretation plan.
+        // Graph expand (mechanical) + auditor (semantic prune / REQUIRES_CHECK).
         try {
           const graph = await this.rulesGraph.ensureLoaded();
+          loadedGraphEdges = graph.edges;
           let seeds = uniqueRefs([
             ...glossaryRuleIds,
             ...passages
@@ -946,12 +893,20 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               .filter((r): r is string => Boolean(r)),
           ]);
           let auditorRound = 0;
-          let lastAudit = auditRuleCoverage({
-            ruleSet: [],
-            glossaryRuleIds,
-            budgetHit: false,
+          let lastAudit: AuditorResult = {
+            coverage: 'complete',
+            gaps: [],
             round: 0,
-          });
+            decision: 'init',
+            reason: 'complete',
+            scope: 'local',
+            coverageRegime: 'best_effort',
+            catalogCoverage: {
+              applicableRequiresChecks: [],
+              present: [],
+              missing: [],
+            },
+          };
 
           while (auditorRound < MAX_AUDITOR_ROUNDS) {
             auditorRound += 1;
@@ -963,7 +918,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             closure = expandRulesClosure(
               graph,
               seeds,
-              DEFAULT_GRAPH_EXPAND_BUDGET,
+              undefined,
               {
                 queryText: req.message,
                 englishCanonicals,
@@ -975,30 +930,21 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 ],
               },
             );
-            ruleSetNodes = closure.ruleSet;
             turnSeeds = seeds;
+            turnGlossarySeeds = glossaryRuleIds;
             turnReachByRef = closure.reachByRef;
-            turnRuleSetNodes = closure.ruleSet;
-            const expandOutcome =
-              closure.budgetHit || closure.relevancePruned
-                ? 'budget_pruned'
-                : 'success';
+            turnExpansionTrail = closure.expansionTrail;
             yield emit(
               endSpan(expandOpen, {
                 ok: true,
-                summary: closure.relevancePruned
-                  ? `Graph expand relevance pruned (${closure.ruleSet.length} rules)`
-                  : closure.budgetHit
-                    ? `Graph expand budget pruned (${closure.ruleSet.length} rules)`
-                    : `Graph expand ${closure.ruleSet.length} rules depth ${closure.depthReached}`,
+                summary: `Graph expand ${closure.ruleSet.length} rules depth ${closure.depthReached}`,
                 detail: {
-                  outcome: expandOutcome,
+                  outcome: 'success',
                   crVersion: closure.crVersion,
                   expandedFrom: closure.expandedFrom,
                   depthReached: closure.depthReached,
-                  budgetHit: closure.budgetHit,
-                  pruned: closure.pruned,
-                  relevancePruned: closure.relevancePruned,
+                  budgetHit: false,
+                  pruned: false,
                   droppedRefs: closure.droppedRefs,
                   ruleRefs: closure.ruleSet.map((n) => n.ruleRef),
                   expansionTrail: closure.expansionTrail.slice(0, 80),
@@ -1024,14 +970,43 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               'reasoning',
               `Auditing coverage (round ${auditorRound})…`,
             );
-            lastAudit = auditRuleCoverage({
+            const pass = auditRuleCoverage({
               ruleSet: closure.ruleSet,
               glossaryRuleIds,
-              budgetHit: closure.budgetHit,
-              pruned: closure.pruned,
+              droppedRefs: closure.droppedRefs,
               round: auditorRound,
               unmappedKeywords,
+              graph,
+              hints: {
+                queryText: req.message,
+                englishCanonicals,
+                preferredRuleRefs: [
+                  ...glossaryRuleIds,
+                  ...passages
+                    .map((p) => p.ruleRef)
+                    .filter((r): r is string => Boolean(r)),
+                ],
+              },
+              reachByRef: closure.reachByRef,
             });
+            lastAudit = pass.audit;
+            ruleSetNodes = pass.finalRuleSet;
+            turnRuleSetNodes = pass.finalRuleSet;
+            turnRequiredChecks = pass.requiredChecks;
+            for (const ref of pass.resurrectedRefs) {
+              turnReachByRef = {
+                ...turnReachByRef,
+                [ref]: 'requires_check',
+              };
+            }
+            for (const ref of pass.requiredChecks) {
+              if (!turnReachByRef[ref]) {
+                turnReachByRef = {
+                  ...turnReachByRef,
+                  [ref]: 'requires_check',
+                };
+              }
+            }
             yield emit(
               endSpan(auditorOpen, {
                 ok: true,
@@ -1040,20 +1015,39 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                   outcome:
                     lastAudit.coverage === 'undecidable'
                       ? 'undecidable'
-                      : lastAudit.reason === 'budget_pruned'
-                        ? 'budget_pruned'
+                      : lastAudit.coverage === 'gaps'
+                        ? 'gaps'
                         : 'success',
                   decision: lastAudit.decision,
                   coverage: lastAudit.coverage,
                   gaps: lastAudit.gaps,
                   round: lastAudit.round,
                   reason: lastAudit.reason,
-                  regime: lastAudit.regime,
+                  scope: lastAudit.scope,
+                  regime: lastAudit.coverageRegime,
+                  coverageRegime: lastAudit.coverageRegime,
+                  insufficientReason: lastAudit.insufficientReason ?? null,
+                  coverageCause: lastAudit.coverageCause ?? null,
+                  questionKind: turnQuestionKind,
+                  catalogCoverage: lastAudit.catalogCoverage,
+                  ruleRefs: pass.finalRuleSet.map((n) => n.ruleRef),
+                  requiredChecks: pass.requiredChecks,
+                  droppedRefs: [
+                    ...closure.droppedRefs,
+                    ...pass.auditorDroppedRefs,
+                  ],
+                  resurrectedRefs: pass.resurrectedRefs,
                 },
               }),
             );
 
-            turnRegime = lastAudit.regime;
+            turnScope = lastAudit.scope;
+            turnCoverageRegime = lastAudit.coverageRegime;
+            turnInsufficientReason =
+              lastAudit.insufficientReason ?? turnInsufficientReason;
+            turnCoverageCause =
+              lastAudit.coverageCause ?? turnCoverageCause;
+            auditorCoverage = lastAudit.coverage;
 
             if (
               lastAudit.coverage === 'complete' ||
@@ -1064,7 +1058,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             if (auditorRound >= MAX_AUDITOR_ROUNDS) {
               break;
             }
-            // Retry expand only for recoverable gaps.
+            // Targeted re-expand for recoverable gaps.
             seeds = uniqueRefs([...seeds, ...lastAudit.gaps]);
           }
 
@@ -1139,19 +1133,167 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                   .filter((r): r is string => Boolean(r)),
               ]),
               ruleSetNodes,
+              loadedGraphEdges,
+              turnExpansionTrail,
             );
           }
+          // Keep plan refs ⊆ final auditor set.
+          interpretationPlan = parseAndValidateInterpretationPlan(
+            JSON.stringify(interpretationPlan),
+            new Set(ruleSetNodes.map((n) => n.ruleRef)),
+          );
+        }
+
+        // Ambiguity vs interpretation plan (user-driven; not classify pass-through).
+        {
+          const ambOpen = yield* begin(
+            'ambiguity',
+            'classifying',
+            'Checking mechanical completeness…',
+          );
+          try {
+            if (this.runtime.isReady() && interpretationPlan.steps.length > 0) {
+              const ambRaw = await collectText(
+                this.runtime.generate({
+                  messages: [
+                    {
+                      role: 'user',
+                      content: buildAmbiguityVsPlanPrompt({
+                        message: req.message,
+                        planSteps: interpretationPlan.steps,
+                        entities: {
+                          cardNames: extractCardNames,
+                          keywordPhrases: extractKeywordPhrases,
+                        },
+                        languageCode: language.code,
+                      }),
+                    },
+                  ],
+                  stream: false,
+                  temperature: 0,
+                  maxTokens: 256,
+                  responseFormat: { type: 'json_object' },
+                }),
+              );
+              ambiguity = parseAmbiguityVsPlanResult(ambRaw);
+            }
+          } catch {
+            ambiguity = ambiguityFromClassify({
+              needsClarify: false,
+              questions: [],
+              assumptions: intent.assumptions,
+            });
+          }
+          yield emit(
+            endSpan(ambOpen, {
+              ok: true,
+              summary: ambiguity.needsClarify
+                ? 'Needs clarification'
+                : 'Ambiguity check passed',
+              detail: {
+                needsClarify: ambiguity.needsClarify,
+                assumptions: ambiguity.assumptions,
+                questions: ambiguity.questions,
+                missingSlots: ambiguity.missingSlots ?? [],
+                source: 'llm_vs_plan',
+              },
+            }),
+          );
+        }
+
+        if (ambiguity.needsClarify) {
+          const questions =
+            ambiguity.questions.length > 0
+              ? ambiguity.questions
+              : [
+                  'Can you specify the missing board details for this interaction?',
+                ];
+          yield { type: 'status', phase: 'generating' };
+          const text = await localizeOrFallback(
+            this.runtime,
+            buildClarifyLocalizePrompt(language, questions),
+            clarifyFallbackMessage(language, questions),
+          );
+          answerGenOpen = yield* begin(
+            'llm_generate_answer',
+            'generating',
+            'Localizing clarify…',
+            { stream: false, purpose: 'answer' },
+          );
+          assistantMessage = text;
+          yield { type: 'token', text };
+          {
+            const open = answerGenOpen;
+            answerGenOpen = null;
+            yield emit(
+              endSpan(open, {
+                ok: true,
+                summary: 'Clarify localized',
+                phase: 'done',
+                detail: {
+                  tokenCount: text.length,
+                  stream: false,
+                  purpose: 'answer',
+                },
+              }),
+            );
+          }
+          yield* finish();
+          return;
         }
       }
 
       // WebLLM requires a single leading system message (SystemMessageOrderError).
+      // Prefer graph closure as the single CR text source; drop RAG dupes.
+      const closureRefKeys = new Set(
+        ruleSetNodes.map((n) => n.ruleRef.toLowerCase()),
+      );
+      const passagesOutsideClosure = passages.filter(
+        (p) =>
+          !p.ruleRef || !closureRefKeys.has(p.ruleRef.toLowerCase()),
+      );
+
+      let pinOverflow = false;
+      let omittedPinRefs: string[] = [];
+      let closureText = '';
+      if (ruleSetNodes.length > 0) {
+        const formatted = formatClosurePassagesWithRefs(
+          ruleSetNodes,
+          PROMPT_CLOSURE_MAX_TOKENS,
+          {
+            seeds: turnGlossarySeeds.length
+              ? turnGlossarySeeds
+              : turnSeeds,
+            reachByRef: turnReachByRef,
+            pinRefs: turnRequiredChecks,
+            hintTokens: buildHintTokenSet({
+              queryText: req.message,
+              englishCanonicals: turnEnglishCanonicals,
+              preferredRuleRefs: turnGlossarySeeds,
+            }),
+          },
+        );
+        injectedRuleRefs = formatted.injectedRuleRefs;
+        closureText = formatted.text;
+        pinOverflow = formatted.pinOverflow;
+        omittedPinRefs = formatted.omittedPinRefs;
+        if (pinOverflow) {
+          turnCoverageRegime = 'best_effort';
+          turnCoverageCause = 'catalog_gap';
+          turnInsufficientReason = undefined;
+        }
+      }
+
       let systemContent = [
         buildJudgeSystemPrompt({
           language,
           tools,
           assumptions: ambiguity.assumptions,
           includeSpellbook,
-          regime: turnRegime,
+          scope: turnScope,
+          coverageRegime: turnCoverageRegime,
+          insufficientReason: turnInsufficientReason,
+          coverageCause: turnCoverageCause,
           interpretationPlan,
         }),
         researchBlock,
@@ -1159,25 +1301,19 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         .filter(Boolean)
         .join('\n\n');
 
-      if (passages.length > 0) {
+      if (passagesOutsideClosure.length > 0) {
         systemContent = mergeSystemWithPassages(
           systemContent,
-          passagesToSystemMessage(passages).content,
+          passagesToSystemMessage(passagesOutsideClosure).content,
         );
       }
-      if (ruleSetNodes.length > 0) {
-        const formatted = formatClosurePassagesWithRefs(
-          ruleSetNodes,
-          PROMPT_CLOSURE_MAX_TOKENS,
-          {
-            seeds: turnSeeds,
-            reachByRef: turnReachByRef,
-          },
-        );
-        injectedRuleRefs = formatted.injectedRuleRefs;
+      if (closureText) {
+        systemContent = mergeSystemWithPassages(systemContent, closureText);
+      }
+      if (pinOverflow && omittedPinRefs.length > 0) {
         systemContent = mergeSystemWithPassages(
           systemContent,
-          formatted.text,
+          `Pin overflow: required checks could not fit the prompt budget: ${omittedPinRefs.join(', ')}.`,
         );
       }
 
@@ -1205,7 +1341,12 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               content: systemContent,
               toolNames: tools.map((t) => t.name),
               systemCount: 1,
-              regime: turnRegime,
+              regime: turnCoverageRegime,
+              coverageRegime: turnCoverageRegime,
+              insufficientReason: turnInsufficientReason ?? null,
+              coverageCause: turnCoverageCause ?? null,
+              questionKind: turnQuestionKind,
+              scope: turnScope,
               interpretationSteps: interpretationPlan.steps.length,
               promptClosureMaxTokens: PROMPT_CLOSURE_MAX_TOKENS,
               injectedRuleRefs,
@@ -1224,14 +1365,18 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       );
       let toolCalls = 0;
 
-      for (let round = 0; round < maxRounds; round += 1) {
+      // Auditor already decided coverage is complete — skip tool-decision LLM.
+      const decisionRounds =
+        auditorCoverage === 'complete' ? 0 : maxRounds;
+
+      for (let round = 0; round < decisionRounds; round += 1) {
         if (this.isCancelled(req.conversationId)) {
           yield* finish(true);
           return;
         }
 
         // Non-stream generate: model decides whether more tool data is needed
-        // (WebLLM tool_calls only reliable with stream:false). No answer tokens here.
+        // (WebLLM tool_calls only reliable with stream:false). Cap tokens hard.
         const llmOpen = yield* begin(
           'llm_decision_reasoning',
           'tooling',
@@ -1241,6 +1386,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             stream: false,
             purpose: 'need_more_data',
             toolsPassed: tools.map((t) => t.name),
+            auditorCoverage,
           },
         );
         const events = await collectGenerate(
@@ -1248,7 +1394,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             messages,
             tools,
             stream: false,
-            maxTokens: ANSWER_MAX_TOKENS,
+            maxTokens: DECISION_REASONING_MAX_TOKENS,
           }),
         );
 
@@ -1290,28 +1436,37 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               })),
               tokenCount: tokenText.length,
               toolCallCount: calls.length,
-              regime: turnRegime,
+              regime: turnCoverageRegime,
+              scope: turnScope,
               finishReason,
             },
           }),
         );
 
         if (calls.length === 0) {
-          // Always stream the user-visible answer (never dump non-stream tokenText).
           yield { type: 'status', phase: 'generating' };
-          let streamFinishReason: string | null = null;
           answerGenOpen = yield* begin(
             'llm_generate_answer',
             'generating',
-            'Streaming LLM answer…',
-            { stream: true, purpose: 'answer' },
+            'Generating structured answer…',
+            { stream: false, purpose: 'answer' },
           );
-          let streamed = 0;
-          for await (const event of this.runtime.generate({
-            messages,
-            stream: true,
-            maxTokens: ANSWER_MAX_TOKENS,
-          })) {
+          try {
+            const produced = await produceStructuredJudgeAnswer({
+              runtime: this.runtime,
+              messages,
+              queryText: req.message,
+              englishCanonicals: turnEnglishCanonicals,
+              glossarySeeds: turnGlossarySeeds,
+              seeds: turnSeeds,
+              ruleSetNodes: turnRuleSetNodes,
+              reachByRef: turnReachByRef,
+              requiredChecks: turnRequiredChecks,
+              allowedCitationRefs,
+              scope: turnScope,
+              coverageRegime: turnCoverageRegime,
+              insufficientReason: turnInsufficientReason,
+            });
             if (this.isCancelled(req.conversationId)) {
               const open = answerGenOpen;
               answerGenOpen = null;
@@ -1319,11 +1474,10 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 yield emit(
                   endSpan(open, {
                     ok: false,
-                    summary: 'LLM stream cancelled',
+                    summary: 'LLM answer cancelled',
                     phase: 'error',
                     detail: {
-                      tokenCount: streamed,
-                      stream: true,
+                      stream: false,
                       purpose: 'answer',
                       cancelled: true,
                     },
@@ -1333,68 +1487,104 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               yield* finish(true);
               return;
             }
-            if (event.type === 'token') {
-              streamed += event.text.length;
-              assistantMessage += event.text;
-              yield { type: 'token', text: event.text };
+            assistantMessage = produced.markdown;
+            answerCitations = produced.citations;
+            answerSource = produced.answerSource;
+            structuredVerdict = produced.payload.verdict;
+            answerDegraded = produced.degraded;
+            answerDegradedReason = produced.degradedReason;
+            turnCoverageRegime = produced.coverageRegime;
+            turnInsufficientReason =
+              produced.insufficientReason ?? turnInsufficientReason;
+            finishCitationWarning = produced.citationWarning;
+            yield { type: 'token', text: produced.markdown };
+            {
+              const open = answerGenOpen;
+              answerGenOpen = null;
+              if (open) {
+                yield emit(
+                  endSpan(open, {
+                    ok: true,
+                    summary: 'Structured LLM answer finished',
+                    phase: 'done',
+                    detail: {
+                      modelId: loadedModelId(this.runtime),
+                      stream: false,
+                      purpose: 'answer',
+                      tokenCount: produced.markdown.length,
+                      toolCallCount: 0,
+                      finishReason: produced.finishReason,
+                      regime: turnCoverageRegime,
+                      coverageRegime: turnCoverageRegime,
+                      insufficientReason: turnInsufficientReason ?? null,
+                      coverageCause: turnCoverageCause ?? null,
+                      questionKind: turnQuestionKind,
+                      scope: turnScope,
+                      verdict: produced.payload.verdict,
+                      answerSource: produced.answerSource,
+                      degraded: produced.degraded,
+                      degradedReason: produced.degradedReason,
+                      citationWarning: produced.citationWarning,
+                    },
+                  }),
+                );
+              }
             }
-            if (event.type === 'done') {
-              streamFinishReason = event.finishReason ?? null;
+            if (produced.finishReason === 'length') {
+              const budgetOpen = yield* begin(
+                'llm_generate_answer',
+                'error',
+                'Generation budget exceeded…',
+                { code: 'prompt_generation_budget', purpose: 'answer' },
+              );
+              yield emit(
+                endSpan(budgetOpen, {
+                  ok: false,
+                  summary: 'Generation budget exceeded (finishReason=length)',
+                  detail: {
+                    code: 'prompt_generation_budget',
+                    finishReason: produced.finishReason,
+                    systemChars: systemPromptChars,
+                    injectedRuleCount: injectedRuleRefs.length,
+                    injectedRuleRefs,
+                    answerChars: assistantMessage.length,
+                  },
+                }),
+              );
+              yield* finish(false, {
+                code: 'prompt_generation_budget',
+                message:
+                  'The local model hit the generation length limit before finishing a grounded answer. Try a shorter question or reduce prompt size.',
+              });
+              return;
             }
-          }
-          {
+            yield* finish();
+            return;
+          } catch (err) {
             const open = answerGenOpen;
             answerGenOpen = null;
+            const message =
+              err instanceof Error ? err.message : 'Structured answer failed';
             if (open) {
               yield emit(
                 endSpan(open, {
-                  ok: true,
-                  summary: 'LLM answer stream finished',
-                  phase: 'done',
+                  ok: false,
+                  summary: message,
+                  phase: 'error',
                   detail: {
-                    modelId: loadedModelId(this.runtime),
-                    stream: true,
+                    stream: false,
                     purpose: 'answer',
-                    tokenCount: streamed,
-                    toolCallCount: 0,
-                    finishReason: streamFinishReason,
+                    error: message,
                   },
                 }),
               );
             }
-          }
-
-          if (streamFinishReason === 'length') {
-            const budgetOpen = yield* begin(
-              'llm_generate_answer',
-              'error',
-              'Generation budget exceeded…',
-              { code: 'prompt_generation_budget', purpose: 'answer' },
-            );
-            yield emit(
-              endSpan(budgetOpen, {
-                ok: false,
-                summary: 'Generation budget exceeded (finishReason=length)',
-                detail: {
-                  code: 'prompt_generation_budget',
-                  finishReason: streamFinishReason,
-                  systemChars: systemPromptChars,
-                  injectedRuleCount: injectedRuleRefs.length,
-                  injectedRuleRefs,
-                  answerChars: assistantMessage.length,
-                },
-              }),
-            );
             yield* finish(false, {
-              code: 'prompt_generation_budget',
-              message:
-                'The local model hit the generation length limit before finishing a grounded answer. Try a shorter question or reduce prompt size.',
+              code: 'answer_parse_failed',
+              message,
             });
             return;
           }
-
-          yield* finish();
-          return;
         }
 
         for (const call of calls) {
@@ -1506,50 +1696,59 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       }
 
       yield { type: 'status', phase: 'generating' };
-      let finalFinishReason: string | null = null;
-      {
-        answerGenOpen = yield* begin(
-          'llm_generate_answer',
-          'generating',
-          'Streaming final LLM answer…',
-          { stream: true, purpose: 'answer' },
-        );
-        let streamed = 0;
-        for await (const event of this.runtime.generate({
+      answerGenOpen = yield* begin(
+        'llm_generate_answer',
+        'generating',
+        'Generating structured answer…',
+        { stream: false, purpose: 'answer' },
+      );
+      try {
+        const produced = await produceStructuredJudgeAnswer({
+          runtime: this.runtime,
           messages,
-          stream: true,
-          maxTokens: ANSWER_MAX_TOKENS,
-        })) {
-          if (this.isCancelled(req.conversationId)) {
-            const open = answerGenOpen;
-            answerGenOpen = null;
-            if (open) {
-              yield emit(
-                endSpan(open, {
-                  ok: false,
-                  summary: 'Final LLM stream cancelled',
-                  phase: 'error',
-                  detail: {
-                    tokenCount: streamed,
-                    stream: true,
-                    purpose: 'answer',
-                    cancelled: true,
-                  },
-                }),
-              );
-            }
-            yield* finish(true);
-            return;
+          queryText: req.message,
+          englishCanonicals: turnEnglishCanonicals,
+          glossarySeeds: turnGlossarySeeds,
+          seeds: turnSeeds,
+          ruleSetNodes: turnRuleSetNodes,
+          reachByRef: turnReachByRef,
+          requiredChecks: turnRequiredChecks,
+          allowedCitationRefs,
+          scope: turnScope,
+          coverageRegime: turnCoverageRegime,
+          insufficientReason: turnInsufficientReason,
+        });
+        if (this.isCancelled(req.conversationId)) {
+          const open = answerGenOpen;
+          answerGenOpen = null;
+          if (open) {
+            yield emit(
+              endSpan(open, {
+                ok: false,
+                summary: 'Final LLM answer cancelled',
+                phase: 'error',
+                detail: {
+                  stream: false,
+                  purpose: 'answer',
+                  cancelled: true,
+                },
+              }),
+            );
           }
-          if (event.type === 'token') {
-            streamed += event.text.length;
-            assistantMessage += event.text;
-            yield { type: 'token', text: event.text };
-          }
-          if (event.type === 'done') {
-            finalFinishReason = event.finishReason ?? null;
-          }
+          yield* finish(true);
+          return;
         }
+        assistantMessage = produced.markdown;
+        answerCitations = produced.citations;
+        answerSource = produced.answerSource;
+        structuredVerdict = produced.payload.verdict;
+        answerDegraded = produced.degraded;
+        answerDegradedReason = produced.degradedReason;
+        turnCoverageRegime = produced.coverageRegime;
+        turnInsufficientReason =
+          produced.insufficientReason ?? turnInsufficientReason;
+        finishCitationWarning = produced.citationWarning;
+        yield { type: 'token', text: produced.markdown };
         {
           const open = answerGenOpen;
           answerGenOpen = null;
@@ -1557,52 +1756,86 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             yield emit(
               endSpan(open, {
                 ok: true,
-                summary: 'Final LLM answer stream finished',
+                summary: 'Structured LLM answer finished',
                 phase: 'done',
                 detail: {
                   modelId: loadedModelId(this.runtime),
-                  stream: true,
+                  stream: false,
                   purpose: 'answer',
-                  tokenCount: streamed,
+                  tokenCount: produced.markdown.length,
                   toolCallCount: 0,
-                  finishReason: finalFinishReason,
+                  finishReason: produced.finishReason,
+                  regime: turnCoverageRegime,
+                  coverageRegime: turnCoverageRegime,
+                  insufficientReason: turnInsufficientReason ?? null,
+                  coverageCause: turnCoverageCause ?? null,
+                  questionKind: turnQuestionKind,
+                  scope: turnScope,
+                  verdict: produced.payload.verdict,
+                  answerSource: produced.answerSource,
+                  degraded: produced.degraded,
+                  degradedReason: produced.degradedReason,
+                  citationWarning: produced.citationWarning,
                 },
               }),
             );
           }
         }
-      }
-
-      if (finalFinishReason === 'length') {
-        const budgetOpen = yield* begin(
-          'llm_generate_answer',
-          'error',
-          'Generation budget exceeded…',
-          { code: 'prompt_generation_budget', purpose: 'answer' },
-        );
-        yield emit(
-          endSpan(budgetOpen, {
-            ok: false,
-            summary: 'Generation budget exceeded (finishReason=length)',
-            detail: {
-              code: 'prompt_generation_budget',
-              finishReason: finalFinishReason,
-              systemChars: systemPromptChars,
-              injectedRuleCount: injectedRuleRefs.length,
-              injectedRuleRefs,
-              answerChars: assistantMessage.length,
-            },
-          }),
-        );
+        if (produced.finishReason === 'length') {
+          const budgetOpen = yield* begin(
+            'llm_generate_answer',
+            'error',
+            'Generation budget exceeded…',
+            { code: 'prompt_generation_budget', purpose: 'answer' },
+          );
+          yield emit(
+            endSpan(budgetOpen, {
+              ok: false,
+              summary: 'Generation budget exceeded (finishReason=length)',
+              detail: {
+                code: 'prompt_generation_budget',
+                finishReason: produced.finishReason,
+                systemChars: systemPromptChars,
+                injectedRuleCount: injectedRuleRefs.length,
+                injectedRuleRefs,
+                answerChars: assistantMessage.length,
+              },
+            }),
+          );
+          yield* finish(false, {
+            code: 'prompt_generation_budget',
+            message:
+              'The local model hit the generation length limit before finishing a grounded answer. Try a shorter question or reduce prompt size.',
+          });
+          return;
+        }
+        yield* finish();
+      } catch (answerErr) {
+        const open = answerGenOpen;
+        answerGenOpen = null;
+        const message =
+          answerErr instanceof Error
+            ? answerErr.message
+            : 'Structured answer failed';
+        if (open) {
+          yield emit(
+            endSpan(open, {
+              ok: false,
+              summary: message,
+              phase: 'error',
+              detail: {
+                stream: false,
+                purpose: 'answer',
+                error: message,
+              },
+            }),
+          );
+        }
         yield* finish(false, {
-          code: 'prompt_generation_budget',
-          message:
-            'The local model hit the generation length limit before finishing a grounded answer. Try a shorter question or reduce prompt size.',
+          code: 'answer_parse_failed',
+          message,
         });
-        return;
       }
-
-      yield* finish();
     } catch (error) {
       const message =
         error instanceof Error
@@ -1662,48 +1895,6 @@ async function localizeOrFallback(
     return text || fallback;
   } catch {
     return fallback;
-  }
-}
-
-async function extractCitationsViaLlm(
-  runtime: LocalAiRuntimePort,
-  answer: string,
-): Promise<string[]> {
-  if (!answer.trim() || !runtime.isReady()) {
-    return [];
-  }
-  try {
-    const events = await collectGenerate(
-      runtime.generate({
-        messages: [
-          {
-            role: 'user',
-            content: buildCitationsExtractPrompt(answer),
-          },
-        ],
-        stream: false,
-        temperature: 0,
-        maxTokens: CITATIONS_MAX_TOKENS,
-        responseFormat: {
-          type: 'json_object',
-          schema: citationsJsonSchema(),
-        },
-      }),
-    );
-    const text = events
-      .filter(
-        (e): e is Extract<GenerateEvent, { type: 'token' }> =>
-          e.type === 'token',
-      )
-      .map((e) => e.text)
-      .join('')
-      .trim();
-    if (!text) {
-      return [];
-    }
-    return parseCitationsResult(text);
-  } catch {
-    return [];
   }
 }
 
@@ -1845,4 +2036,238 @@ async function collectText(
     }
   }
   return parts.join('').trim();
+}
+
+async function collectTextWithMeta(
+  iterable: AsyncIterable<GenerateEvent>,
+): Promise<{ text: string; finishReason: string | null }> {
+  const parts: string[] = [];
+  let finishReason: string | null = null;
+  for await (const event of iterable) {
+    if (event.type === 'token') {
+      parts.push(event.text);
+    }
+    if (event.type === 'done') {
+      finishReason = event.finishReason ?? null;
+    }
+  }
+  return { text: parts.join('').trim(), finishReason };
+}
+
+/**
+ * Generate a structured judge answer (JSON), validate citations by field,
+ * retry once on coverage gaps, degrade verdict when still incomplete, then
+ * render Markdown for the chat UI.
+ */
+async function produceStructuredJudgeAnswer(input: {
+  runtime: LocalAiRuntimePort;
+  messages: ChatMessage[];
+  queryText: string;
+  englishCanonicals: string[];
+  glossarySeeds: string[];
+  seeds: string[];
+  ruleSetNodes: RulesGraphNode[];
+  reachByRef: Record<string, RuleReachKind>;
+  requiredChecks: string[];
+  allowedCitationRefs: Set<string>;
+  scope: AuditorScope;
+  coverageRegime: CoverageRegime;
+  insufficientReason?: InsufficientReason;
+}): Promise<{
+  markdown: string;
+  payload: JudgeAnswerPayload;
+  citations: string[];
+  citationWarning: string | null;
+  /** Unchanged from auditor input — never rewritten for parse/cite failures. */
+  coverageRegime: CoverageRegime;
+  insufficientReason?: InsufficientReason;
+  degraded: boolean;
+  degradedReason: DegradedReason | null;
+  answerSource: 'structured_json' | 'markdown_fallback';
+  finishReason: string | null;
+}> {
+  const schema = answerJsonSchema();
+  const generateOnce = async (
+    messages: ChatMessage[],
+  ): Promise<{ raw: string; finishReason: string | null }> => {
+    const { text, finishReason } = await collectTextWithMeta(
+      input.runtime.generate({
+        messages,
+        stream: false,
+        temperature: 0,
+        maxTokens: ANSWER_MAX_TOKENS,
+        responseFormat: { type: 'json_object', schema },
+      }),
+    );
+    return { raw: stripThinkTags(text), finishReason };
+  };
+
+  /** Coverage honesty stays auditor-owned; parse/cite only degrade output. */
+  const coverageRegime = input.coverageRegime;
+  const insufficientReason = input.insufficientReason;
+  let degraded = false;
+  let degradedReason: DegradedReason | null = null;
+  let answerSource: 'structured_json' | 'markdown_fallback' = 'structured_json';
+
+  let { raw, finishReason } = await generateOnce(input.messages);
+  let payload: JudgeAnswerPayload;
+  try {
+    payload = parseAnswerResult(raw);
+  } catch (error) {
+    if (!(error instanceof AnswerParseError)) {
+      throw error;
+    }
+    degraded = true;
+    degradedReason = 'parse_failure';
+    answerSource = 'markdown_fallback';
+    payload = {
+      verdict: coverageRegime === 'insufficient' ? 'Insufficient' : 'Conditional',
+      assumptions: [],
+      answer:
+        'The structured answer could not be parsed. Ask again or simplify the question.',
+      citations: [],
+      missingInfo: [`Answer JSON parse failure: ${error.message}`],
+    };
+    return {
+      markdown: renderJudgeAnswerMarkdown(payload),
+      payload,
+      citations: [],
+      citationWarning: 'parse_failure',
+      coverageRegime,
+      insufficientReason,
+      degraded,
+      degradedReason,
+      answerSource,
+      finishReason,
+    };
+  }
+
+  const citeHints = {
+    queryText: input.queryText,
+    englishCanonicals: input.englishCanonicals,
+    preferredRuleRefs: input.glossarySeeds.length
+      ? input.glossarySeeds
+      : input.seeds,
+  };
+
+  const runTier = (citations: string[]) => {
+    const filtered = filterCitationsToAllowed(
+      citations,
+      input.allowedCitationRefs,
+    );
+    if (input.ruleSetNodes.length === 0) {
+      return {
+        citations: filtered,
+        citationWarning:
+          filtered.length === 0 && input.scope === 'local'
+            ? 'no_citations_extracted'
+            : null,
+        coreRefs: [] as string[],
+      };
+    }
+    const tiered = validateCitationsByTier({
+      citations: filtered,
+      seeds: input.glossarySeeds.length ? input.glossarySeeds : input.seeds,
+      ruleSet: input.ruleSetNodes,
+      reachByRef: input.reachByRef,
+      hints: citeHints,
+    });
+    return {
+      citations: tiered.citations,
+      citationWarning: tiered.citationWarning,
+      coreRefs: tiered.coreRefs,
+    };
+  };
+
+  let tier = runTier(payload.citations);
+  const needsRetry =
+    tier.citationWarning === 'missing_requires_check_citations' ||
+    tier.citationWarning === 'no_core_citations';
+
+  if (needsRetry) {
+    const mustCite = [
+      ...input.requiredChecks.map((r) => `CR ${r}`),
+      ...tier.coreRefs.map((r) => `CR ${r}`),
+    ].slice(0, 12);
+    const retryMessages: ChatMessage[] = [
+      ...input.messages,
+      {
+        role: 'user',
+        content: [
+          'Revise the judge answer as JSON with the same schema.',
+          'You MUST explicitly apply and cite:',
+          mustCite.join(', '),
+          'State state-based actions between combat damage steps when those rules apply.',
+          'verdict must be Conditional if any required check cannot be grounded.',
+          '',
+          'Prior JSON:',
+          JSON.stringify(payload),
+        ].join('\n'),
+      },
+    ];
+    const retry = await generateOnce(retryMessages);
+    finishReason = retry.finishReason;
+    try {
+      payload = parseAnswerResult(retry.raw);
+    } catch (error) {
+      if (!(error instanceof AnswerParseError)) {
+        throw error;
+      }
+      degraded = true;
+      degradedReason = 'parse_failure';
+      answerSource = 'markdown_fallback';
+      payload = {
+        verdict:
+          coverageRegime === 'insufficient' ? 'Insufficient' : 'Conditional',
+        assumptions: payload.assumptions,
+        answer: payload.answer,
+        citations: payload.citations,
+        missingInfo: [
+          ...payload.missingInfo,
+          `Answer JSON retry parse failure: ${error.message}`,
+        ],
+      };
+    }
+    tier = runTier(payload.citations);
+  }
+
+  if (tier.citationWarning) {
+    payload = degradeAnswerForCitationWarning(
+      payload,
+      tier.citationWarning,
+      input.requiredChecks,
+    );
+    degraded = true;
+    degradedReason = degradedReason ?? 'citation_warning';
+    tier = runTier(payload.citations);
+  }
+
+  if (payload.verdict === 'Confirmed' && tier.citationWarning) {
+    payload = degradeAnswerForCitationWarning(
+      payload,
+      tier.citationWarning,
+      input.requiredChecks,
+    );
+    degraded = true;
+    degradedReason = degradedReason ?? 'citation_warning';
+  }
+
+  const enforced = enforceVerdictForCoverageRegime(payload, coverageRegime);
+  payload = enforced.payload;
+  if (enforced.degraded) {
+    degraded = true;
+  }
+
+  return {
+    markdown: renderJudgeAnswerMarkdown(payload),
+    payload,
+    citations: tier.citations,
+    citationWarning: tier.citationWarning,
+    coverageRegime,
+    insufficientReason,
+    degraded,
+    degradedReason,
+    answerSource,
+    finishReason,
+  };
 }

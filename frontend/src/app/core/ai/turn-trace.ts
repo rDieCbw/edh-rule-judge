@@ -92,9 +92,16 @@ export function formatLatencyMs(ms: number): string {
 
 /**
  * End-to-end wall-clock for a turn.
- * Uses min(startedAt) → max(endedAt of completed, or now for running).
+ * Uses min(startedAt) → max(endedAt of completed, or now while in progress).
+ *
+ * @param live When true (turn still streaming), always extend the end to `nowMs`
+ *   so the header total keeps ticking between spans — same idea as running-span timers.
  */
-export function turnWallClockMs(trace: TurnTrace, nowMs = Date.now()): number {
+export function turnWallClockMs(
+  trace: TurnTrace,
+  nowMs = Date.now(),
+  opts: { live?: boolean } = {},
+): number {
   if (trace.spans.length === 0) {
     return 0;
   }
@@ -117,7 +124,7 @@ export function turnWallClockMs(trace: TurnTrace, nowMs = Date.now()): number {
       }
     }
   }
-  if (hasRunning) {
+  if (hasRunning || opts.live) {
     maxEnd = Math.max(maxEnd, nowMs);
   }
   if (!Number.isFinite(minStart) || !Number.isFinite(maxEnd) || maxEnd < minStart) {

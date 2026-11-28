@@ -1,6 +1,11 @@
 import type { Domain } from '../../shared';
-import type { ModelKind } from '../ai/contracts';
+import type { ModelKind, QuestionKind } from '../ai/contracts';
 import type { TurnTrace } from '../ai/turn-trace';
+import type {
+  CoverageCause,
+  CoverageRegime,
+  InsufficientReason,
+} from '../rag/rules-auditor';
 
 export type StoredConversation = {
   id: string;
@@ -25,6 +30,14 @@ export type StoredTurn = {
   passageIds: string[];
   /** Structured citations from LLM extraction (no regex). */
   citations?: string[];
+  /** Catalog honesty for the turn (guaranteed | best_effort | insufficient). */
+  coverageRegime?: CoverageRegime;
+  /** Why coverage is insufficient, when applicable. */
+  insufficientReason?: InsufficientReason;
+  /** Soft catalog honesty cause when best_effort. */
+  coverageCause?: CoverageCause;
+  /** Classify question class for the turn. */
+  questionKind?: QuestionKind;
   /** Optional Flow Trace for UI inspection / export. */
   trace?: TurnTrace;
 };

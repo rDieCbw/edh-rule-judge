@@ -5,7 +5,6 @@ Generated API reference. Symbols: **15**.
 ## Reverse call index (same-file)
 
 - `add` ← `TurnTracePanelComponent.toggleSpan`
-- `Boolean` ← `TurnTracePanelComponent.constructor`
 - `clearInterval` ← `TurnTracePanelComponent.stopTicker`
 - `click` ← `TurnTracePanelComponent.downloadJson`
 - `createElement` ← `TurnTracePanelComponent.downloadJson`
@@ -17,7 +16,8 @@ Generated API reference. Symbols: **15**.
 - `formatLatencyMs` ← `TurnTracePanelComponent.latencyLabel`
 - `has` ← `TurnTracePanelComponent.toggleSpan`
 - `isFinite` ← `TurnTracePanelComponent.elapsedMs`
-- `isSpanRunning` ← `TurnTracePanelComponent.constructor`, `TurnTracePanelComponent.elapsedMs`, `TurnTracePanelComponent.isRunning`, `TurnTracePanelComponent.toolOkLabel`
+- `isLive` ← `TurnTracePanelComponent.constructor`
+- `isSpanRunning` ← `TurnTracePanelComponent.elapsedMs`, `TurnTracePanelComponent.isRunning`, `TurnTracePanelComponent.toolOkLabel`
 - `max` ← `TurnTracePanelComponent.barWidthPct`, `TurnTracePanelComponent.elapsedMs`
 - `maxSpanMs` ← `TurnTracePanelComponent.barWidthPct`
 - `now` ← `TurnTracePanelComponent.startTicker`
@@ -28,14 +28,12 @@ Generated API reference. Symbols: **15**.
 - `round` ← `TurnTracePanelComponent.barWidthPct`, `TurnTracePanelComponent.elapsedMs`
 - `set` ← `TurnTracePanelComponent.copyJson`, `TurnTracePanelComponent.copySpan`, `TurnTracePanelComponent.startTicker`
 - `setInterval` ← `TurnTracePanelComponent.startTicker`
-- `some` ← `TurnTracePanelComponent.constructor`
 - `spanJson` ← `TurnTracePanelComponent.copySpan`
 - `spanLatencyMs` ← `TurnTracePanelComponent.elapsedMs`
 - `startTicker` ← `TurnTracePanelComponent.constructor`
 - `stopTicker` ← `TurnTracePanelComponent.constructor`
 - `String` ← `TurnTracePanelComponent.spanJson`
 - `stringify` ← `TurnTracePanelComponent.copyJson`, `TurnTracePanelComponent.downloadJson`, `TurnTracePanelComponent.spanJson`
-- `trace` ← `TurnTracePanelComponent.constructor`
 - `trim` ← `TurnTracePanelComponent.spanLabel`
 - `update` ← `TurnTracePanelComponent.toggleSpan`
 - `writeText` ← `TurnTracePanelComponent.copyJson`, `TurnTracePanelComponent.copySpan`
@@ -64,7 +62,15 @@ Generated API reference. Symbols: **15**.
           <span class="font-medium">
             Data flow · {{ t.spans.length }} span{{ t.spans.length === 1 ? '' : 's' }}
             @if (totalLabel(); as total) {
-              <span class="font-normal text-[var(--app-muted)]"> · {{ total }}</span>
+              <span
+                class="font-normal tabular-nums"
+                [class]="
+                  isLive()
+                    ? 'text-[var(--app-accent)]'
+                    : 'text-[var(--app-muted)]'
+                "
+                > · {{ total }}</span
+              >
             }
           </span>
           <span aria-hidden="true">{{ expanded() ? '▾' : '▸' }}</span>
@@ -193,17 +199,17 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.constructor`
 - **Kind:** constructor
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:179`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:192`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
 - **Returns:** `unknown`
-- **Calls:** `Boolean()`, `effect()`, `isSpanRunning()`, `t?.spans.some()`, `this.destroyRef.onDestroy()`, `this.startTicker()`, `this.stopTicker()`, `this.trace()`
+- **Calls:** `effect()`, `this.destroyRef.onDestroy()`, `this.isLive()`, `this.startTicker()`, `this.stopTicker()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `TurnTracePanelComponent.isRunning`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:215`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:237`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:**
@@ -214,7 +220,7 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.spanLabel`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:219`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:241`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:**
@@ -225,7 +231,7 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.toolOkLabel`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:229`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:251`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:**
@@ -236,7 +242,7 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.latencyLabel`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:239`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:261`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:**
@@ -247,7 +253,7 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.barWidthPct`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:243`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:265`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:**
@@ -258,7 +264,7 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.spanJson`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:256`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:278`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:**
@@ -269,7 +275,7 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.toggleSpan`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:264`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:286`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:**
@@ -280,7 +286,7 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.copySpan`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:276`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:298`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:**
@@ -291,7 +297,7 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.copyJson`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:287`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:309`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
@@ -301,7 +307,7 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.downloadJson`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:300`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:322`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
@@ -311,7 +317,7 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.elapsedMs`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:316`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:338`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -323,7 +329,7 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.startTicker`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:327`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:349`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:** *(none)*
@@ -333,7 +339,7 @@ Generated API reference. Symbols: **15**.
 
 ### `TurnTracePanelComponent.stopTicker`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:337`
+- **File:** `frontend/src/app/features/chat/components/turn-trace-panel.ts:359`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:** *(none)*

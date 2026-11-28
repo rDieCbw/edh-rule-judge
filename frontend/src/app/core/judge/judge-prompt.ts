@@ -1,4 +1,9 @@
 import type { ToolDescriptor } from '../../shared';
+import type {
+  CoverageCause,
+  CoverageRegime,
+  InsufficientReason,
+} from '../rag/rules-auditor';
 import type { DetectedLanguage } from './language-detect';
 
 /** Source priority codes for the judge system prompt (highest first). */
@@ -14,7 +19,14 @@ export type JudgePromptInput = {
   tools: ToolDescriptor[];
   assumptions: string[];
   includeSpellbook: boolean;
-  regime?: 'local' | 'global';
+  /** Complexity scope (local finite vs global/undecidable). */
+  scope?: 'local' | 'global';
+  /** Catalog honesty — drives Confirmed vs Conditional vs Insufficient. */
+  coverageRegime?: CoverageRegime;
+  /** Why coverage is insufficient (pathology vs parse). */
+  insufficientReason?: InsufficientReason;
+  /** Soft cause when best_effort (catalog incompleteness). */
+  coverageCause?: CoverageCause;
   interpretationPlan?: InterpretationPlan;
 };
 
@@ -50,18 +62,45 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
     ? 'Commander Spellbook lists cataloged combos only — never treat it as Comprehensive Rules.'
     : 'Do not use Commander Spellbook for this turn.';
 
-  const regime = input.regime ?? 'local';
-  const regimeLines =
-    regime === 'global'
+  const scope = input.scope ?? 'local';
+  const scopeLines =
+    scope === 'global'
       ? [
-          'Regime: GLOBAL (closure budget exceeded or undecidable interaction).',
-          'You MUST include a Markdown section "## Limites da resposta" (or English "## Response limits") stating premises and why no guaranteed algorithmic decision exists.',
+          'Scope: GLOBAL (undecidable interaction / complexity class).',
+          'You MUST set limits explaining premises and why no guaranteed algorithmic decision exists.',
           'Prefer Verdict Conditional or Insufficient — never pretend absolute certainty.',
         ]
       : [
-          'Regime: LOCAL (finite rule closure under budget).',
+          'Scope: LOCAL (finite CR DAG closure for this question).',
           'Ground every material claim in a CR ruleRef from the provided passages/closure.',
         ];
+
+  const coverageRegime = input.coverageRegime ?? 'best_effort';
+  const reason = input.insufficientReason;
+  const insufficientReasonLine =
+    reason === 'pathological_state'
+      ? 'Insufficient reason: pathological_state — board configuration may be undecidable; say so in missingInfo/limits.'
+      : 'Insufficient reason: unspecified; list what could not be guaranteed in missingInfo.';
+  const bestEffortLine =
+    input.coverageCause === 'catalog_gap'
+      ? 'Coverage: BEST_EFFORT (catalog_gap — missing REQUIRES_CHECK / pin overflow). Explain the missing procedural edge in missingInfo.'
+      : 'Coverage: BEST_EFFORT (answerable; catalog may be incomplete for this path).';
+  const coverageLines =
+    coverageRegime === 'guaranteed'
+      ? [
+          'Coverage: GUARANTEED (finite CR closure; question class is decidable).',
+          'You MAY emit verdict Confirmed if there is no residual ambiguity.',
+        ]
+      : coverageRegime === 'insufficient'
+        ? [
+            'Coverage: INSUFFICIENT.',
+            insufficientReasonLine,
+            'You MUST emit verdict Insufficient.',
+          ]
+        : [
+            bestEffortLine,
+            'You MUST emit verdict Conditional.',
+          ];
 
   const planLines =
     input.interpretationPlan && input.interpretationPlan.steps.length > 0
@@ -84,18 +123,17 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
     'Differentiate Confirmed conclusions from Conditional ones.',
     'Cite official rule ids as CR {id} (example: CR 100.1a). Only cite ruleRefs present in the provided graph closure / passages.',
     'Identify missing information and ask clarifying questions when needed.',
-    ...regimeLines,
+    ...scopeLines,
+    ...coverageLines,
     ...planLines,
     assumptions,
-    'Answer format (Markdown; keep these English headings):',
-    '## Verdict',
-    'Confirmed | Conditional | Insufficient',
-    '## Assumptions',
-    '## Answer',
-    'In the Answer body, enumerate ordered steps. Use as many steps as the interaction requires — one claim per step.',
-    '## Citations',
-    '## Missing info',
-    regime === 'global' ? '## Limites da resposta' : '',
+    'Return ONLY one JSON object (no Markdown headings):',
+    '{"verdict":"Confirmed|Conditional|Insufficient","assumptions":[],"answer":"...","citations":["CR 100.1a"],"missingInfo":[],"limits":"..."}',
+    'verdict: exactly one of Confirmed, Conditional, Insufficient — obey Coverage lines above.',
+    'answer: ordered resolution steps (what happens when) in the user language; one claim per step; not "Apply {rule}" per ref.',
+    'citations: CR {id} strings only from the provided graph closure / passages.',
+    'missingInfo: mechanical slots still unknown, or coverage honesty notes when required.',
+    'limits: optional; include only for global/undecidable scope (Portuguese or user language).',
     'Available tools:',
     toolLines || '(none)',
   ]
@@ -112,9 +150,43 @@ export function buildInterpretationPlanPrompt(input: {
     'Produce an ordered interpretation plan for a Magic: The Gathering rules question.',
     'Return ONLY one JSON object: {"steps":[{"label":"...","ruleRefs":["100.1a"]}]}',
     'Each ruleRefs entry MUST be chosen from the allowedRuleRefs list — never invent ids.',
-    'Use as many short steps as needed (stack/complex interactions may need many). One claim per step. Labels in English.',
+    'Steps must follow resolution order (what happens when), NOT "Apply {ruleRef}" for every ref.',
+    'Example shape: declare attackers/blockers → first damage step → required checks → second damage step.',
+    'Use as many short steps as the interaction needs. One claim per step. Labels in English.',
     `languageCode: ${input.languageCode}`,
     `allowedRuleRefs: ${JSON.stringify(input.ruleRefs)}`,
+    '',
+    'User message:',
+    input.message,
+  ].join('\n');
+}
+
+/**
+ * Mechanical completeness vs the interpretation plan (user-driven, not domain tables).
+ */
+export function buildAmbiguityVsPlanPrompt(input: {
+  message: string;
+  planSteps: { label: string; ruleRefs: string[] }[];
+  entities: {
+    cardNames: string[];
+    keywordPhrases: string[];
+  };
+  languageCode: string;
+}): string {
+  return [
+    'Compare the user message to the interpretation plan for a Magic rules question.',
+    'Return ONLY JSON: {"needsClarify":boolean,"questions":string[],"assumptions":string[],"missingSlots":string[]}',
+    'needsClarify=true when the plan requires mechanical slots the message does not specify',
+    '(e.g. who is attacking/blocking, which object an effect applies to, ordered choices).',
+    'If planSteps reference a binary mechanical slot (attacking vs blocking, controller vs opponent, etc.)',
+    'and the user message uses a vague phrase that does not choose that slot, set needsClarify=true',
+    'and put BOTH alternatives in missingSlots. Do NOT invent assumptions that pick both sides',
+    '(e.g. never assume a creature is both attacking and blocking). Assumptions must not replace missingSlots.',
+    'questions and assumptions in English. missingSlots: short English slot names.',
+    'If the message is complete enough to apply the plan, needsClarify=false and questions=[].',
+    `languageCode: ${input.languageCode}`,
+    `entities: ${JSON.stringify(input.entities)}`,
+    `planSteps: ${JSON.stringify(input.planSteps)}`,
     '',
     'User message:',
     input.message,
@@ -135,6 +207,7 @@ export function buildClassifyPrompt(input: {
     'Return ONLY one JSON object matching the schema. No markdown fences.',
     'Detect the user message language (ISO 639-1). Use "und" if unknown.',
     'Pick domain: judge (default) | out_of_scope.',
+    'questionKind: rule_interpretation (how a rule/keyword works) | state_resolution (specific board state / what happens next).',
     'Use judge for any Magic rules, cards, board state, or combo question.',
     'Use out_of_scope only when the message is not about Magic: The Gathering.',
     'needsClarify=true only when board state or card identity is too vague to judge.',

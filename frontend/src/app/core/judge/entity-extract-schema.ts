@@ -1,4 +1,5 @@
 import { ClassifyParseError } from './classify-schema';
+import { normalizeLanguageCode } from './language-detect';
 
 export type ResearchToolCall = {
   name: string;
@@ -164,10 +165,11 @@ export function planResearchCalls(
 
   const glossaryCalls: ResearchToolCall[] = [];
   if (input.availableTools.has('lookup_glossary')) {
+    const lang = normalizeLanguageCode(input.languageCode);
     for (const term of candidateTerms) {
       const args: Record<string, unknown> = { term };
-      if (input.languageCode && input.languageCode !== 'und') {
-        args['language'] = input.languageCode;
+      if (lang && lang !== 'und') {
+        args['language'] = lang;
       }
       glossaryCalls.push({ name: 'lookup_glossary', args });
     }

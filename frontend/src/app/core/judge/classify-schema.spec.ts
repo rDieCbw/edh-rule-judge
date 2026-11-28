@@ -17,6 +17,7 @@ describe('classify-schema', () => {
       languageConfidence: 0.9,
       domain: 'judge',
       confidence: 0.8,
+      questionKind: 'rule_interpretation',
       needsClarify: false,
       questions: [],
       assumptions: ['Using current Oracle text.'],
@@ -26,10 +27,49 @@ describe('classify-schema', () => {
     const parsed = parseClassifyResult(raw, inventory);
     expect(parsed.domain).toBe('judge');
     expect(parsed.corpusId).toBe('comprehensive_rules');
+    expect(parsed.questionKind).toBe('rule_interpretation');
 
     const intent = toIntentResult(parsed);
     expect(intent.language.code).toBe('pt');
+    expect(intent.questionKind).toBe('rule_interpretation');
     expect(intent.language.displayName.toLowerCase()).toContain('portuguese');
+  });
+
+  it('defaults missing questionKind to rule_interpretation', () => {
+    const parsed = parseClassifyResult(
+      JSON.stringify({
+        languageCode: 'en',
+        languageConfidence: 1,
+        domain: 'judge',
+        confidence: 0.9,
+        needsClarify: false,
+        questions: [],
+        assumptions: [],
+        corpusId: 'comprehensive_rules',
+      }),
+      inventory,
+    );
+    expect(parsed.questionKind).toBe('rule_interpretation');
+  });
+
+  it('normalizes ISO 639-2 languageCode por to pt', () => {
+    const parsed = parseClassifyResult(
+      JSON.stringify({
+        languageCode: 'por',
+        languageConfidence: 0.95,
+        domain: 'judge',
+        confidence: 0.9,
+        questionKind: 'state_resolution',
+        needsClarify: false,
+        questions: [],
+        assumptions: [],
+        corpusId: 'comprehensive_rules',
+      }),
+      inventory,
+    );
+    expect(parsed.languageCode).toBe('pt');
+    expect(parsed.questionKind).toBe('state_resolution');
+    expect(toIntentResult(parsed).language.code).toBe('pt');
   });
 
   it('rejects invalid domain', () => {

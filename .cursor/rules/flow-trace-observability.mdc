@@ -35,17 +35,17 @@ Any edit that affects how a user message becomes the on-screen answer, including
 | `input` | User message + ids |
 | `intent` | Wraps LLM `classify()` — real latency (`detail.source: 'llm'`) |
 | `language` | Language annotation after classify (`detail.source: 'post_classify'`) |
-| `ambiguity` | Clarify / assumptions annotation (`detail.source: 'post_classify'`) |
+| `ambiguity` | Clarify vs interpretation plan (`detail.source: 'llm_vs_plan'`; classify fallback only on LLM failure) |
 | `entity_extract` | Cards / keywords / researchCalls planned for pre-RAG tools |
 | `mcp_sync` | Remote tool discovery (runs before classify; full inventory) |
 | `entity_resolution` | Descriptive vs card-name buckets for research |
 | `rag_status` | Local index readiness |
 | `rag_retrieve` | Passages + scores |
-| `graph_expand` | CR graph closure under budget (`budgetHit`, `crVersion`) |
-| `auditor` | Coverage complete/gaps/undecidable (`phase: reasoning`) |
+| `graph_expand` | Full CR closure under follow policy (`budgetHit` always false; no traversal caps); `crVersion` |
+| `auditor` | Semantic prune + REQUIRES_CHECK coverage (`phase: reasoning`); `detail.scope`; `detail.regime`; `detail.coverageCause`; `detail.insufficientReason`; complexity_class → `pathological_state`; may re-expand |
 | `system_prompt` | Prompt size / hash / preview / regime |
-| `llm_decision_reasoning` | Model decides if more tool data is needed (`stream: false`, `purpose: need_more_data`) |
-| `llm_generate_answer` | User-visible answer stream (`stream: true`, `purpose: answer`); citations enriched in `finish()` |
+| `llm_decision_reasoning` | Need-more-data only if auditor not `complete` (`stream: false`, capped tokens) |
+| `llm_generate_answer` | Structured JSON answer (`stream: false`, `purpose: answer`); `answerSource: structured_json` \| `markdown_fallback`; rendered Markdown; `detail.regime` (auditor-owned), `detail.coverageCause`, `detail.insufficientReason`, `detail.degraded` / `detail.degradedReason`, `detail.questionKind`, `detail.scope`, citations/verdict + `finish()` |
 | `tool_call` | Each tool execution (`detail.name` + ok in UI label) |
 | `error` | Failures |
 

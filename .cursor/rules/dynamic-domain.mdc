@@ -1,0 +1,30 @@
+---
+description: Domain and required CR coverage must be dynamic from user input and graph edges — never hardcoded domain→rules maps in FE policy.
+alwaysApply: true
+---
+
+# Dynamic domain (anti–domain-hardcode)
+
+## Hard rule
+
+Do **not** route or complete coverage with programmatic domain tables in frontend policy code.
+
+Forbidden in `frontend/src/**` (orchestrator, auditor, expand, prompts):
+
+- Maps like `domain → requiredRulePrefixes` / `if (isCombat) require 704.5`
+- Hardcoded domain keyword lists used to pick CR chapters
+- Handwritten per-domain `interpretationSteps` templates keyed by domain labels
+
+## Required instead
+
+- **User-driven:** intent / entity extract / interpretation plan from the turn message
+- **Graph-driven:** procedural deps as `REQUIRES_CHECK` (and similar) edges in `graph.json`
+- Auditor coverage = seeds + structural refs + `REQUIRES_CHECK` targets from the candidate closure — not a FE domain checklist
+
+## Allowed
+
+- Rule ids and procedural edges in the **graph builder** / graph artifact
+- Structural shapes (`^\d{3}$`), turn seeds, `englishCanonicals` from tools
+- Soft scoring using the **current turn** query text / hints (not a static domain enum)
+
+See also `docs/reference/flows/09-graph-auditor.md` anti-hardcode principle.

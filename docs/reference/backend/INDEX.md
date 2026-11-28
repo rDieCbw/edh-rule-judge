@@ -70,7 +70,7 @@ Production Python modules under `backend/app`. **93** files.
 | [backend/app/services/comprehensive_rules/__init__.py](./services/comprehensive_rules/__init__.py.md) | 0 |
 | [backend/app/services/comprehensive_rules/comprehensive_rules.py](./services/comprehensive_rules/comprehensive_rules.py.md) | 9 |
 | [backend/app/services/comprehensive_rules/parser.py](./services/comprehensive_rules/parser.py.md) | 9 |
-| [backend/app/services/comprehensive_rules/rules_graph.py](./services/comprehensive_rules/rules_graph.py.md) | 14 |
+| [backend/app/services/comprehensive_rules/rules_graph.py](./services/comprehensive_rules/rules_graph.py.md) | 17 |
 | [backend/app/services/glossary/__init__.py](./services/glossary/__init__.py.md) | 0 |
 | [backend/app/services/glossary/glossary.py](./services/glossary/glossary.py.md) | 25 |
 | [backend/app/services/health/__init__.py](./services/health/__init__.py.md) | 0 |

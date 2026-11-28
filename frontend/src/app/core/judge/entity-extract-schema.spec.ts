@@ -64,6 +64,24 @@ describe('entity-extract-schema', () => {
     );
   });
 
+  it('normalizes por to pt on glossary research args', () => {
+    const planned = planResearchCalls(
+      {
+        cardNames: [],
+        keywordPhrases: ['deathtouch'],
+        abilityPhrases: [],
+        needsClarify: false,
+        questions: [],
+        researchCalls: [],
+      },
+      {
+        languageCode: 'por',
+        availableTools: new Set(['lookup_glossary']),
+      },
+    );
+    expect(planned.researchCalls[0]?.args['language']).toBe('pt');
+  });
+
   it('returns empty payload helper', () => {
     expect(emptyEntityExtract().researchCalls).toEqual([]);
   });

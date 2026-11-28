@@ -66,6 +66,7 @@ describe('IntentRouterService', () => {
     expect(result.domain).toBe('judge');
     expect(result.language.code).toBe('pt');
     expect(result.corpusId).toBe('comprehensive_rules');
+    expect(result.questionKind).toBe('rule_interpretation');
     expect(result.usedFallback).toBeFalsy();
   });
 

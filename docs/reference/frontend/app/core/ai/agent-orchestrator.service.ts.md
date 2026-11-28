@@ -1,44 +1,48 @@
 # `frontend/src/app/core/ai/agent-orchestrator.service.ts`
 
-Generated API reference. Symbols: **16**.
+Generated API reference. Symbols: **19**.
 
 ## Reverse call index (same-file)
 
 - `add` ← `AgentOrchestratorService.cancelTurn`, `AgentOrchestratorService.submitTurn`, `pickGlossaryRuleId`
 - `ambiguityFromClassify` ← `AgentOrchestratorService.submitTurn`
+- `answerJsonSchema` ← `produceStructuredJudgeAnswer`
 - `auditRuleCoverage` ← `AgentOrchestratorService.submitTurn`
 - `begin` ← `AgentOrchestratorService.submitTurn`
 - `bind` ← `AgentOrchestratorService.submitTurn`
 - `Boolean` ← `AgentOrchestratorService.submitTurn`
-- `buildCitationsExtractPrompt` ← `extractCitationsViaLlm`
+- `buildAmbiguityVsPlanPrompt` ← `AgentOrchestratorService.submitTurn`
 - `buildClarifyLocalizePrompt` ← `AgentOrchestratorService.submitTurn`
 - `buildFallbackInterpretationPlan` ← `AgentOrchestratorService.submitTurn`
+- `buildHintTokenSet` ← `AgentOrchestratorService.submitTurn`
 - `buildInterpretationPlanPrompt` ← `AgentOrchestratorService.submitTurn`
 - `buildJudgeSystemPrompt` ← `AgentOrchestratorService.submitTurn`
 - `buildOutOfScopeLocalizePrompt` ← `AgentOrchestratorService.submitTurn`
-- `citationsJsonSchema` ← `extractCitationsViaLlm`
 - `clarifyFallbackMessage` ← `AgentOrchestratorService.submitTurn`
 - `classify` ← `AgentOrchestratorService.submitTurn`
-- `collectGenerate` ← `AgentOrchestratorService.submitTurn`, `extractCitationsViaLlm`, `localizeOrFallback`
+- `collectGenerate` ← `AgentOrchestratorService.submitTurn`, `localizeOrFallback`
 - `collectGlossaryGrounding` ← `AgentOrchestratorService.submitTurn`
 - `collectText` ← `AgentOrchestratorService.submitTurn`
+- `collectTextWithMeta` ← `generateOnce`, `produceStructuredJudgeAnswer`
+- `degradeAnswerForCitationWarning` ← `produceStructuredJudgeAnswer`
 - `delete` ← `AgentOrchestratorService.submitTurn`
 - `emit` ← `AgentOrchestratorService.submitTurn`, `begin`
 - `endSpan` ← `AgentOrchestratorService.submitTurn`
+- `enforceVerdictForCoverageRegime` ← `produceStructuredJudgeAnswer`
 - `ensureLoaded` ← `AgentOrchestratorService.submitTurn`
 - `ensureRemoteTools` ← `AgentOrchestratorService.submitTurn`
 - `execute` ← `AgentOrchestratorService.submitTurn`
 - `expandRulesClosure` ← `AgentOrchestratorService.submitTurn`
 - `extract` ← `AgentOrchestratorService.submitTurn`
 - `extractCitationsFromText` ← `AgentOrchestratorService.submitTurn`
-- `extractCitationsViaLlm` ← `AgentOrchestratorService.submitTurn`
-- `filter` ← `AgentOrchestratorService.submitTurn`, `extractCitationsViaLlm`, `localizeOrFallback`, `pickGlossaryRuleId`
-- `filterCitationsToAllowed` ← `AgentOrchestratorService.submitTurn`
+- `filter` ← `AgentOrchestratorService.submitTurn`, `localizeOrFallback`, `pickGlossaryRuleId`
+- `filterCitationsToAllowed` ← `AgentOrchestratorService.submitTurn`, `produceStructuredJudgeAnswer`, `runTier`
 - `find` ← `AgentOrchestratorService.submitTurn`
 - `finish` ← `AgentOrchestratorService.submitTurn`
 - `formatClosurePassagesWithRefs` ← `AgentOrchestratorService.submitTurn`
 - `formatResearchContext` ← `AgentOrchestratorService.submitTurn`
-- `generate` ← `AgentOrchestratorService.submitTurn`, `extractCitationsViaLlm`, `localizeOrFallback`
+- `generate` ← `AgentOrchestratorService.submitTurn`, `generateOnce`, `localizeOrFallback`, `produceStructuredJudgeAnswer`
+- `generateOnce` ← `produceStructuredJudgeAnswer`
 - `getLoadedModelId` ← `loadedModelId`
 - `glossaryLookupFound` ← `AgentOrchestratorService.submitTurn`
 - `has` ← `AgentOrchestratorService.isCancelled`, `AgentOrchestratorService.submitTurn`, `pickGlossaryRuleId`
@@ -48,49 +52,53 @@ Generated API reference. Symbols: **16**.
 - `isAllowedToolName` ← `AgentOrchestratorService.submitTurn`
 - `isArray` ← `parseArgsJson`
 - `isCancelled` ← `AgentOrchestratorService.submitTurn`
-- `isReady` ← `AgentOrchestratorService.submitTurn`, `extractCitationsViaLlm`
-- `join` ← `AgentOrchestratorService.submitTurn`, `collectText`, `extractCitationsViaLlm`, `formatResearchContext`, `localizeOrFallback`
+- `isReady` ← `AgentOrchestratorService.submitTurn`
+- `join` ← `AgentOrchestratorService.submitTurn`, `collectText`, `collectTextWithMeta`, `formatResearchContext`, `localizeOrFallback`, `produceStructuredJudgeAnswer`
 - `keys` ← `pickGlossaryRuleId`
 - `list` ← `AgentOrchestratorService.submitTurn`
 - `loadedModelId` ← `AgentOrchestratorService.submitTurn`
 - `localizeOrFallback` ← `AgentOrchestratorService.submitTurn`
-- `map` ← `AgentOrchestratorService.submitTurn`, `extractCitationsViaLlm`, `formatResearchContext`, `localizeOrFallback`, `pickGlossaryRuleId`
+- `map` ← `AgentOrchestratorService.submitTurn`, `formatResearchContext`, `localizeOrFallback`, `pickGlossaryRuleId`, `produceStructuredJudgeAnswer`
 - `mergeSystemWithPassages` ← `AgentOrchestratorService.submitTurn`
 - `min` ← `AgentOrchestratorService.submitTurn`
 - `outOfScopeFallbackMessage` ← `AgentOrchestratorService.submitTurn`
 - `parse` ← `parseArgsJson`
+- `parseAmbiguityVsPlanResult` ← `AgentOrchestratorService.submitTurn`
 - `parseAndValidateInterpretationPlan` ← `AgentOrchestratorService.submitTurn`
+- `parseAnswerResult` ← `produceStructuredJudgeAnswer`
 - `parseArgsJson` ← `AgentOrchestratorService.submitTurn`
-- `parseCitationsResult` ← `extractCitationsViaLlm`
 - `passagesToSystemMessage` ← `AgentOrchestratorService.submitTurn`
 - `pickGlossaryRuleId` ← `collectGlossaryGrounding`
 - `previewJson` ← `formatResearchContext`
-- `push` ← `AgentOrchestratorService.submitTurn`, `collectGenerate`, `collectGlossaryGrounding`, `collectText`
+- `produceStructuredJudgeAnswer` ← `AgentOrchestratorService.submitTurn`
+- `push` ← `AgentOrchestratorService.submitTurn`, `collectGenerate`, `collectGlossaryGrounding`, `collectText`, `collectTextWithMeta`
 - `putTurn` ← `AgentOrchestratorService.submitTurn`
 - `randomUUID` ← `AgentOrchestratorService.submitTurn`
+- `renderJudgeAnswerMarkdown` ← `produceStructuredJudgeAnswer`
 - `resolveEntityBuckets` ← `AgentOrchestratorService.submitTurn`
 - `retrieve` ← `AgentOrchestratorService.submitTurn`
 - `reverse` ← `AgentOrchestratorService.submitTurn`
 - `runningSpan` ← `AgentOrchestratorService.submitTurn`, `begin`
 - `runResearchCall` ← `AgentOrchestratorService.submitTurn`
-- `slice` ← `AgentOrchestratorService.submitTurn`
+- `runTier` ← `produceStructuredJudgeAnswer`
+- `slice` ← `AgentOrchestratorService.submitTurn`, `produceStructuredJudgeAnswer`
 - `some` ← `AgentOrchestratorService.submitTurn`, `collectGlossaryGrounding`
 - `startSpan` ← `AgentOrchestratorService.submitTurn`, `begin`
-- `stringify` ← `AgentOrchestratorService.submitTurn`
-- `stripThinkTags` ← `AgentOrchestratorService.submitTurn`
+- `stringify` ← `AgentOrchestratorService.submitTurn`, `produceStructuredJudgeAnswer`
+- `stripThinkTags` ← `AgentOrchestratorService.submitTurn`, `generateOnce`, `produceStructuredJudgeAnswer`
 - `toFixed` ← `AgentOrchestratorService.submitTurn`
 - `toISOString` ← `AgentOrchestratorService.submitTurn`
 - `toLowerCase` ← `AgentOrchestratorService.submitTurn`, `collectGlossaryGrounding`, `pickGlossaryRuleId`
-- `trim` ← `AgentOrchestratorService.submitTurn`, `collectGlossaryGrounding`, `collectText`, `extractCitationsViaLlm`, `localizeOrFallback`, `pickGlossaryRuleId`
+- `trim` ← `AgentOrchestratorService.submitTurn`, `collectGlossaryGrounding`, `collectText`, `collectTextWithMeta`, `localizeOrFallback`, `pickGlossaryRuleId`
 - `uniqueRefs` ← `AgentOrchestratorService.submitTurn`
 - `upsert` ← `AgentOrchestratorService.submitTurn`, `emit`
-- `validateCitationsByTier` ← `AgentOrchestratorService.submitTurn`
+- `validateCitationsByTier` ← `produceStructuredJudgeAnswer`, `runTier`
 
 ## Symbols
 
 ### `AgentOrchestratorService`
 - **Kind:** class
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:85`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:103`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `@Injectable()`
@@ -98,7 +106,7 @@ Generated API reference. Symbols: **16**.
 
 ### `AgentOrchestratorService.submitTurn`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:99`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:117`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -117,7 +125,10 @@ Generated API reference. Symbols: **16**.
           tools,
           assumptions: ambiguity.assumptions,
           includeSpellbook,
-          regime: turnRegime,
+          scope: turnScope,
+          coverageRegime: turnCoverageRegime,
+          insufficientReason: turnInsufficientReason,
+          coverageCause: turnCoverageCause,
           interpretationPlan,
         }),
         researchBlock,
@@ -128,7 +139,10 @@ Generated API reference. Symbols: **16**.
           tools,
           assumptions: ambiguity.assumptions,
           includeSpellbook,
-          regime: turnRegime,
+          scope: turnScope,
+          coverageRegime: turnCoverageRegime,
+          insufficientReason: turnInsufficientReason,
+          coverageCause: turnCoverageCause,
           interpretationPlan,
         }),
         researchBlock,
@@ -137,7 +151,7 @@ Generated API reference. Symbols: **16**.
         .join()`, `[...trace.spans]
           .reverse()`, `[...trace.spans]
           .reverse()
-          .find()`, `[req.message, ...englishCanonicals].join()`, `allowedTools.has()`, `ambiguityFromClassify()`, `answerBody.trim()`, `answerToolNames.add()`, `answerToolNames.has()`, `assistantMessage.trim()`, `async function* (
+          .find()`, `[req.message, ...englishCanonicals].join()`, `allowedTools.has()`, `ambiguityFromClassify()`, `answerToolNames.add()`, `answerToolNames.has()`, `assistantMessage.trim()`, `async function* (
         this: AgentOrchestratorService,
         call: { name: string; args: Record<string, unknown> },
         phase: 'glossary' | 'cards' | 'other',
@@ -269,62 +283,19 @@ Generated API reference. Symbols: **16**.
           }),
         );
       } else if (assistantMessage.trim()) {
-        // Cite from answer body only; keep raw message so UI/split can show Thinking.
-        const answerBody = stripThinkTags(assistantMessage);
+        const finalAnswerBody = stripThinkTags(assistantMessage);
         if (answerCitations.length === 0) {
-          answerCitations = extractCitationsFromText(answerBody);
-        }
-        if (answerCitations.length === 0 && answerBody.trim()) {
-          answerCitations = await extractCitationsViaLlm(
-            this.runtime,
-            answerBody,
-          );
+          answerCitations = extractCitationsFromText(finalAnswerBody);
         }
         answerCitations = filterCitationsToAllowed(
           answerCitations,
           allowedCitationRefs,
         );
-        let citationWarning: string | null =
-          answerCitations.length === 0 && turnRegime === 'local'
+        const citationWarning =
+          finishCitationWarning ??
+          (answerCitations.length === 0 && turnScope === 'local'
             ? 'no_citations_extracted'
-            : null;
-        if (turnRuleSetNodes.length > 0) {
-          const tiered = validateCitationsByTier({
-            citations: answerCitations,
-            seeds: turnSeeds,
-            ruleSet: turnRuleSetNodes,
-            reachByRef: turnReachByRef,
-            hints: {
-              queryText: req.message,
-              englishCanonicals: turnEnglishCanonicals,
-              preferredRuleRefs: turnSeeds,
-            },
-          });
-          answerCitations = tiered.citations;
-          if (tiered.citationWarning === 'no_core_citations' && answerBody.trim()) {
-            const retry = await extractCitationsViaLlm(
-              this.runtime,
-              `${answerBody}\n\nPrefer citing these core rule ids: ${tiered.coreRefs.join(', ')}`,
-            );
-            const retried = validateCitationsByTier({
-              citations: filterCitationsToAllowed(retry, allowedCitationRefs),
-              seeds: turnSeeds,
-              ruleSet: turnRuleSetNodes,
-              reachByRef: turnReachByRef,
-              hints: {
-                queryText: req.message,
-                englishCanonicals: turnEnglishCanonicals,
-                preferredRuleRefs: turnSeeds,
-              },
-            });
-            answerCitations = retried.citations;
-            citationWarning = retried.citationWarning;
-          } else if (tiered.citationWarning) {
-            citationWarning = tiered.citationWarning;
-          } else if (tiered.rejected.length > 0 && !citationWarning) {
-            citationWarning = null;
-          }
-        }
+            : null);
 
         const existingGen = [...trace.spans]
           .reverse()
@@ -332,20 +303,32 @@ Generated API reference. Symbols: **16**.
             (s) =>
               s.name === 'llm_generate_answer' && s.status === 'completed',
           );
+        const detailExtra = {
+          length: finalAnswerBody.length,
+          citations: answerCitations,
+          answer: finalAnswerBody || assistantMessage,
+          cancelled,
+          source: 'llm',
+          regime: turnCoverageRegime,
+          coverageRegime: turnCoverageRegime,
+          insufficientReason: turnInsufficientReason ?? null,
+          coverageCause: turnCoverageCause ?? null,
+          questionKind: turnQuestionKind,
+          scope: turnScope,
+          citationWarning,
+          purpose: 'answer',
+          verdict: structuredVerdict,
+          answerSource: answerSource ?? 'markdown_fallback',
+          degraded: answerDegraded,
+          degradedReason: answerDegradedReason,
+        };
         if (existingGen) {
           yield emit({
             ...existingGen,
-            summary: `Answer ${answerBody.length} chars, ${answerCitations.length} citations`,
+            summary: `Answer ${finalAnswerBody.length} chars, ${answerCitations.length} citations`,
             detail: {
               ...existingGen.detail,
-              length: answerBody.length,
-              citations: answerCitations,
-              answer: answerBody || assistantMessage,
-              cancelled,
-              source: 'llm',
-              regime: turnRegime,
-              citationWarning,
-              purpose: 'answer',
+              ...detailExtra,
               latencyMs: existingGen.latencyMs,
             },
           });
@@ -353,23 +336,14 @@ Generated API reference. Symbols: **16**.
           const open = yield* begin(
             'llm_generate_answer',
             'done',
-            `Answer ${answerBody.length} chars, ${answerCitations.length} citations`,
+            `Answer ${finalAnswerBody.length} chars, ${answerCitations.length} citations`,
             { purpose: 'answer' },
           );
           yield emit(
             endSpan(open, {
               ok: true,
-              summary: `Answer ${answerBody.length} chars, ${answerCitations.length} citations`,
-              detail: {
-                length: answerBody.length,
-                citations: answerCitations,
-                answer: answerBody || assistantMessage,
-                cancelled,
-                source: 'llm',
-                regime: turnRegime,
-                citationWarning,
-                purpose: 'answer',
-              },
+              summary: `Answer ${finalAnswerBody.length} chars, ${answerCitations.length} citations`,
+              detail: detailExtra,
             }),
           );
         }
@@ -387,6 +361,10 @@ Generated API reference. Symbols: **16**.
           toolTrace,
           passageIds,
           citations: answerCitations,
+          coverageRegime: turnCoverageRegime,
+          insufficientReason: turnInsufficientReason,
+          coverageCause: turnCoverageCause,
+          questionKind: turnQuestionKind,
           trace: finished,
         });
       } catch {
@@ -402,7 +380,7 @@ Generated API reference. Symbols: **16**.
         return;
       }
       yield { type: 'done', turnId, cancelled };
-    }.bind()`, `auditRuleCoverage()`, `begin()`, `buildClarifyLocalizePrompt()`, `buildFallbackInterpretationPlan()`, `buildInterpretationPlanPrompt()`, `buildJudgeSystemPrompt()`, `buildOutOfScopeLocalizePrompt()`, `calls.map()`, `cardCalls.map()`, `cardCalls.push()`, `cardName.trim()`, `cardName.trim().toLowerCase()`, `clarifyFallbackMessage()`, `closure.expansionTrail.slice()`, `closure.ruleSet.map()`, `collectGenerate()`, `collectGlossaryGrounding()`, `collectText()`, `crypto.randomUUID()`, `emit()`, `endSpan()`, `englishCanonicals.includes()`, `entities.researchCalls.map()`, `entities.researchCalls.some()`, `events
+    }.bind()`, `auditRuleCoverage()`, `begin()`, `buildAmbiguityVsPlanPrompt()`, `buildClarifyLocalizePrompt()`, `buildFallbackInterpretationPlan()`, `buildHintTokenSet()`, `buildInterpretationPlanPrompt()`, `buildJudgeSystemPrompt()`, `buildOutOfScopeLocalizePrompt()`, `calls.map()`, `cardCalls.map()`, `cardCalls.push()`, `cardName.trim()`, `cardName.trim().toLowerCase()`, `clarifyFallbackMessage()`, `closure.expansionTrail.slice()`, `closure.ruleSet.map()`, `closureRefKeys.has()`, `collectGenerate()`, `collectGlossaryGrounding()`, `collectText()`, `crypto.randomUUID()`, `emit()`, `endSpan()`, `englishCanonicals.includes()`, `entities.researchCalls.map()`, `entities.researchCalls.some()`, `events
           .filter(
             (e): e is Extract<GenerateEvent, { type: 'token' }> =>
               e.type === 'token',
@@ -414,7 +392,7 @@ Generated API reference. Symbols: **16**.
               e.type === 'token',
           )
           .map()`, `events
-          .filter()`, `events.filter()`, `events.find()`, `expandRulesClosure()`, `extractCitationsFromText()`, `extractCitationsViaLlm()`, `filterCitationsToAllowed()`, `finish()`, `formatClosurePassagesWithRefs()`, `formatResearchContext()`, `glossaryHits.add()`, `glossaryHits.has()`, `glossaryLookupFound()`, `glossaryRuleIds.slice()`, `hashText()`, `intent.confidence.toFixed()`, `inventoryDescriptors.filter()`, `inventoryDescriptors.map()`, `inventoryNames.filter()`, `inventoryNames.includes()`, `isAllowedToolName()`, `kw.trim()`, `kw.trim().toLowerCase()`, `loadedModelId()`, `localizeOrFallback()`, `mergeSystemWithPassages()`, `messages.push()`, `new Date().toISOString()`, `outOfScopeFallbackMessage()`, `parseAndValidateInterpretationPlan()`, `parseArgsJson()`, `passageIds.push()`, `passages
+          .filter()`, `events.filter()`, `events.find()`, `expandRulesClosure()`, `extractCitationsFromText()`, `filterCitationsToAllowed()`, `finish()`, `formatClosurePassagesWithRefs()`, `formatResearchContext()`, `glossaryHits.add()`, `glossaryHits.has()`, `glossaryLookupFound()`, `glossaryRuleIds.slice()`, `hashText()`, `intent.confidence.toFixed()`, `inventoryDescriptors.filter()`, `inventoryDescriptors.map()`, `inventoryNames.filter()`, `inventoryNames.includes()`, `isAllowedToolName()`, `kw.trim()`, `kw.trim().toLowerCase()`, `loadedModelId()`, `localizeOrFallback()`, `mergeSystemWithPassages()`, `messages.push()`, `n.ruleRef.toLowerCase()`, `new Date().toISOString()`, `omittedPinRefs.join()`, `outOfScopeFallbackMessage()`, `p.ruleRef.toLowerCase()`, `parseAmbiguityVsPlanResult()`, `parseAndValidateInterpretationPlan()`, `parseArgsJson()`, `pass.finalRuleSet.map()`, `passageIds.push()`, `passages
                       .map((p) => p.ruleRef)
                       .filter()`, `passages
                       .map((p) => p.ruleRef)
@@ -429,15 +407,15 @@ Generated API reference. Symbols: **16**.
                   .map()`, `passages
               .map((p) => p.ruleRef)
               .filter()`, `passages
-              .map()`, `passages.map()`, `passagesToSystemMessage()`, `researchResults.push()`, `resolution.keywordsToEnsure.filter()`, `resolveEntityBuckets()`, `ruleSetNodes.map()`, `runResearchCall()`, `runningSpan()`, `startSpan()`, `stripThinkTags()`, `term.trim()`, `term.trim().toLowerCase()`, `this.cancelled.delete()`, `this.db.putTurn()`, `this.discovery.ensureRemoteTools()`, `this.entityExtract.extract()`, `this.executor.execute()`, `this.intent.classify()`, `this.isCancelled()`, `this.rag.indexStatus()`, `this.rag.retrieve()`, `this.registry
+              .map()`, `passages.filter()`, `passages.map()`, `passagesToSystemMessage()`, `produceStructuredJudgeAnswer()`, `researchResults.push()`, `resolution.keywordsToEnsure.filter()`, `resolveEntityBuckets()`, `ruleSetNodes.map()`, `runResearchCall()`, `runningSpan()`, `startSpan()`, `stripThinkTags()`, `term.trim()`, `term.trim().toLowerCase()`, `this.cancelled.delete()`, `this.db.putTurn()`, `this.discovery.ensureRemoteTools()`, `this.entityExtract.extract()`, `this.executor.execute()`, `this.intent.classify()`, `this.isCancelled()`, `this.rag.indexStatus()`, `this.rag.retrieve()`, `this.registry
         .list()`, `this.registry
         .list()
-        .filter()`, `this.registry.list()`, `this.registry.list().map()`, `this.rulesGraph.ensureLoaded()`, `this.runtime.generate()`, `this.runtime.isReady()`, `tiered.coreRefs.join()`, `toolTrace.push()`, `tools.map()`, `tools.some()`, `toolsListed.map()`, `trace.finish()`, `trace.upsert()`, `uniqueRefs()`, `validateCitationsByTier()`
+        .filter()`, `this.registry.list()`, `this.registry.list().map()`, `this.rulesGraph.ensureLoaded()`, `this.runtime.generate()`, `this.runtime.isReady()`, `toolTrace.push()`, `tools.map()`, `tools.some()`, `toolsListed.map()`, `trace.finish()`, `trace.upsert()`, `uniqueRefs()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `AgentOrchestratorService.cancelTurn`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1624`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1857`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -448,7 +426,7 @@ Generated API reference. Symbols: **16**.
 
 ### `AgentOrchestratorService.isCancelled`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1628`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1861`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -459,7 +437,7 @@ Generated API reference. Symbols: **16**.
 
 ### `emit`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:104`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:122`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -470,7 +448,7 @@ Generated API reference. Symbols: **16**.
 
 ### `begin`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:110`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:128`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -484,7 +462,7 @@ Generated API reference. Symbols: **16**.
 
 ### `loadedModelId`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1633`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1866`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -495,7 +473,7 @@ Generated API reference. Symbols: **16**.
 
 ### `localizeOrFallback`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1642`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1875`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -525,40 +503,9 @@ Generated API reference. Symbols: **16**.
       .filter()`, `runtime.generate()`
 - **Called by:** `AgentOrchestratorService.submitTurn`
 
-### `extractCitationsViaLlm`
-- **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1668`
-- **Export:** no
-- **Visibility:** public
-- **Parameters:**
-  - `runtime`: `LocalAiRuntimePort`
-  - `answer`: `string`
-- **Returns:** `Promise<string[]>`
-- **Calls:** `answer.trim()`, `buildCitationsExtractPrompt()`, `citationsJsonSchema()`, `collectGenerate()`, `events
-      .filter(
-        (e): e is Extract<GenerateEvent, { type: 'token' }> =>
-          e.type === 'token',
-      )
-      .map((e) => e.text)
-      .join('')
-      .trim()`, `events
-      .filter(
-        (e): e is Extract<GenerateEvent, { type: 'token' }> =>
-          e.type === 'token',
-      )
-      .map((e) => e.text)
-      .join()`, `events
-      .filter(
-        (e): e is Extract<GenerateEvent, { type: 'token' }> =>
-          e.type === 'token',
-      )
-      .map()`, `events
-      .filter()`, `parseCitationsResult()`, `runtime.generate()`, `runtime.isReady()`
-- **Called by:** `AgentOrchestratorService.submitTurn`
-
 ### `parseArgsJson`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1710`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1901`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -569,7 +516,7 @@ Generated API reference. Symbols: **16**.
 
 ### `formatResearchContext`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1722`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1913`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -585,7 +532,7 @@ Generated API reference. Symbols: **16**.
 
 ### `collectGlossaryGrounding`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1744`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1935`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -602,7 +549,7 @@ Generated API reference. Symbols: **16**.
 
 ### `pickGlossaryRuleId`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1786`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1977`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -628,7 +575,7 @@ Generated API reference. Symbols: **16**.
 
 ### `glossaryLookupFound`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1821`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2012`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -639,18 +586,18 @@ Generated API reference. Symbols: **16**.
 
 ### `collectGenerate`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1828`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2019`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
   - `iterable`: `AsyncIterable<GenerateEvent>`
 - **Returns:** `Promise<GenerateEvent[]>`
 - **Calls:** `events.push()`
-- **Called by:** `AgentOrchestratorService.submitTurn`, `localizeOrFallback`, `extractCitationsViaLlm`
+- **Called by:** `AgentOrchestratorService.submitTurn`, `localizeOrFallback`
 
 ### `collectText`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1838`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2029`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -658,3 +605,85 @@ Generated API reference. Symbols: **16**.
 - **Returns:** `Promise<string>`
 - **Calls:** `parts.join('').trim()`, `parts.join()`, `parts.push()`
 - **Called by:** `AgentOrchestratorService.submitTurn`
+
+### `collectTextWithMeta`
+- **Kind:** function
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2041`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `iterable`: `AsyncIterable<GenerateEvent>`
+- **Returns:** `Promise<{ text: string; finishReason: string | null }>`
+- **Calls:** `parts.join('').trim()`, `parts.join()`, `parts.push()`
+- **Called by:** `produceStructuredJudgeAnswer`, `generateOnce`
+
+### `produceStructuredJudgeAnswer`
+- **Kind:** function
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2062`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `input`: `{
+  runtime: LocalAiRuntimePort;
+  messages: ChatMessage[];
+  queryText: string;
+  englishCanonicals: string[];
+  glossarySeeds: string[];
+  seeds: string[];
+  ruleSetNodes: RulesGraphNode[];
+  reachByRef: Record<string, RuleReachKind>;
+  requiredChecks: string[];
+  allowedCitationRefs: Set<string>;
+  scope: AuditorScope;
+  coverageRegime: CoverageRegime;
+  insufficientReason?: InsufficientReason;
+}`
+- **Returns:** `Promise<{
+  markdown: string;
+  payload: JudgeAnswerPayload;
+  citations: string[];
+  citationWarning: string | null;
+  /** Unchanged from auditor input — never rewritten for parse/cite failures. */
+  coverageRegime: CoverageRegime;
+  insufficientReason?: InsufficientReason;
+  degraded: boolean;
+  degradedReason: DegradedReason | null;
+  answerSource: 'structured_json' | 'markdown_fallback';
+  finishReason: string | null;
+}>`
+- **Calls:** `JSON.stringify()`, `[
+          'Revise the judge answer as JSON with the same schema.',
+          'You MUST explicitly apply and cite:',
+          mustCite.join(', '),
+          'State state-based actions between combat damage steps when those rules apply.',
+          'verdict must be Conditional if any required check cannot be grounded.',
+          '',
+          'Prior JSON:',
+          JSON.stringify(payload),
+        ].join()`, `[
+      ...input.requiredChecks.map((r) => `CR ${r}`),
+      ...tier.coreRefs.map((r) => `CR ${r}`),
+    ].slice()`, `answerJsonSchema()`, `collectTextWithMeta()`, `degradeAnswerForCitationWarning()`, `enforceVerdictForCoverageRegime()`, `filterCitationsToAllowed()`, `generateOnce()`, `input.requiredChecks.map()`, `input.runtime.generate()`, `mustCite.join()`, `parseAnswerResult()`, `renderJudgeAnswerMarkdown()`, `runTier()`, `stripThinkTags()`, `tier.coreRefs.map()`, `validateCitationsByTier()`
+- **Called by:** `AgentOrchestratorService.submitTurn`
+
+### `generateOnce`
+- **Kind:** const-fn
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2090`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `messages`: `ChatMessage[]`
+- **Returns:** `Promise<{ raw: string; finishReason: string | null }>`
+- **Calls:** `collectTextWithMeta()`, `input.runtime.generate()`, `stripThinkTags()`
+- **Called by:** `produceStructuredJudgeAnswer`
+
+### `runTier`
+- **Kind:** const-fn
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2153`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `citations`: `string[]`
+- **Returns:** `unknown`
+- **Calls:** `filterCitationsToAllowed()`, `validateCitationsByTier()`
+- **Called by:** `produceStructuredJudgeAnswer`

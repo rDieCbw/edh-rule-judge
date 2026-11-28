@@ -35,7 +35,15 @@ import {
           <span class="font-medium">
             Data flow · {{ t.spans.length }} span{{ t.spans.length === 1 ? '' : 's' }}
             @if (totalLabel(); as total) {
-              <span class="font-normal text-[var(--app-muted)]"> · {{ total }}</span>
+              <span
+                class="font-normal tabular-nums"
+                [class]="
+                  isLive()
+                    ? 'text-[var(--app-accent)]'
+                    : 'text-[var(--app-muted)]'
+                "
+                > · {{ total }}</span
+              >
             }
           </span>
           <span aria-hidden="true">{{ expanded() ? '▾' : '▸' }}</span>
@@ -164,6 +172,11 @@ export class TurnTracePanelComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly trace = input<TurnTrace | null>(null);
+  /**
+   * True while the assistant turn is still in progress (parent `streaming`).
+   * Keeps the wall-clock total and ticker alive between spans.
+   */
+  readonly live = input(false);
 
   /** Outer panel open by default; span JSON stays collapsed until opened. */
   protected readonly expanded = signal(true);
@@ -171,16 +184,14 @@ export class TurnTracePanelComponent {
   protected readonly copyStatus = signal<string | null>(null);
   protected readonly copyHintId = signal<string | null>(null);
   protected readonly copyHintMessage = signal<string | null>(null);
-  /** Ticks while any span is running so latency labels count up live. */
+  /** Ticks while the turn is live or any span is running so timers count up. */
   protected readonly nowMs = signal(Date.now());
 
   private tickTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
     effect(() => {
-      const t = this.trace();
-      const hasRunning = Boolean(t?.spans.some((s) => isSpanRunning(s)));
-      if (hasRunning) {
+      if (this.isLive()) {
         this.startTicker();
       } else {
         this.stopTicker();
@@ -191,12 +202,23 @@ export class TurnTracePanelComponent {
 
   protected readonly exportPayload = computed(() => this.trace());
 
+  /** Turn still in progress: parent streaming flag or a running span. */
+  protected readonly isLive = computed(() => {
+    if (this.live()) {
+      return true;
+    }
+    const t = this.trace();
+    return Boolean(t?.spans.some((s) => isSpanRunning(s)));
+  });
+
   protected readonly totalLabel = computed(() => {
     const t = this.trace();
     if (!t || t.spans.length === 0) {
       return null;
     }
-    return formatLatencyMs(turnWallClockMs(t, this.nowMs()));
+    return formatLatencyMs(
+      turnWallClockMs(t, this.nowMs(), { live: this.isLive() }),
+    );
   });
 
   protected readonly maxSpanMs = computed(() => {

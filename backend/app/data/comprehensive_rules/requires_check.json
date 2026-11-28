@@ -1,0 +1,69 @@
+{
+  "edges": [
+    {
+      "from": "510.4",
+      "to": "704.5",
+      "condition": "sba_after_damage_step"
+    },
+    {
+      "from": "510.4",
+      "to": "704.5f",
+      "condition": "lethal_damage"
+    },
+    {
+      "from": "510.4",
+      "to": "510.2",
+      "condition": "end_of_combat_damage_step"
+    },
+    {
+      "from": "702.4b",
+      "to": "704.5",
+      "condition": "sba_between_strike_steps"
+    },
+    {
+      "from": "702.4b",
+      "to": "704.5f",
+      "condition": "lethal_damage"
+    },
+    {
+      "from": "702.7b",
+      "to": "704.5",
+      "condition": "sba_between_strike_steps"
+    },
+    {
+      "from": "702.7b",
+      "to": "704.5f",
+      "condition": "lethal_damage"
+    },
+    {
+      "from": "509.1h",
+      "to": "704.5",
+      "condition": "sba_after_blockers"
+    },
+    {
+      "from": "613.1",
+      "to": "613.2",
+      "condition": "layer_order"
+    },
+    {
+      "from": "613.2",
+      "to": "613.3",
+      "condition": "layer_order"
+    },
+    {
+      "from": "614.1",
+      "to": "614.4",
+      "condition": "replacement_interaction"
+    },
+    {
+      "from": "903.1",
+      "to": "903.3",
+      "condition": "commander_identity"
+    },
+    {
+      "from": "903.3",
+      "to": "903.4",
+      "condition": "commander_color_identity"
+    }
+  ]
+}

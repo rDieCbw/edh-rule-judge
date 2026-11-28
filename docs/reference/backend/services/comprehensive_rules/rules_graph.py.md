@@ -1,51 +1,61 @@
 # `backend/app/services/comprehensive_rules/rules_graph.py`
 
-Generated API reference. Symbols: **14**.
+Generated API reference. Symbols: **17**.
 
 ## Reverse call index (same-file)
 
 - `HTTPException` ← `get_rules_graph`
 - `RulesGraphDocument` ← `build_rules_graph`
 - `RulesGraphNode` ← `build_rules_graph`
+- `_add_requires_check_edges` ← `build_rules_graph`
 - `_build_keyword_index` ← `build_rules_graph`
 - `_layer_for` ← `build_rules_graph`
 - `_load_graph` ← `get_rules_graph`
 - `_override_refs_same_sentence` ← `build_rules_graph`
+- `_section_refs_from_text` ← `build_rules_graph`
 - `add` ← `add_edge`, `build_rules_graph`
-- `add_edge` ← `build_rules_graph`
+- `add_edge` ← `_add_requires_check_edges`, `build_rules_graph`
 - `any` ← `_override_refs_same_sentence`
-- `append` ← `_build_keyword_index`, `_override_refs_same_sentence`, `add_edge`, `build_rules_graph`
+- `append` ← `_build_keyword_index`, `_override_refs_same_sentence`, `_section_refs_from_text`, `add_edge`, `build_rules_graph`
 - `build_rules_graph` ← `_load_graph`, `write_rules_graph`
 - `cache_clear` ← `reload_graph`
 - `classify_node_kind` ← `build_rules_graph`
 - `classify_rule_granularity` ← `add_edge`, `build_rules_graph`
 - `dumps` ← `write_rules_graph`
-- `finditer` ← `_override_refs_same_sentence`
+- `finditer` ← `_override_refs_same_sentence`, `_section_refs_from_text`
 - `fromkeys` ← `_build_keyword_index`
-- `fullmatch` ← `classify_node_kind`, `classify_rule_granularity`
-- `get` ← `_build_keyword_index`, `ensure_graph_matches_snapshot`
+- `fullmatch` ← `_layer_for`, `classify_node_kind`, `classify_rule_granularity`
+- `get` ← `_add_requires_check_edges`, `_build_keyword_index`, `ensure_graph_matches_snapshot`
 - `get_document` ← `build_rules_graph`, `ensure_graph_matches_snapshot`
 - `get_rules_graph` ← `ensure_graph_matches_snapshot`
 - `graph_path` ← `_load_graph`, `ensure_graph_matches_snapshot`
-- `group` ← `_override_refs_same_sentence`
-- `is_file` ← `_build_keyword_index`, `_load_graph`, `ensure_graph_matches_snapshot`
-- `isinstance` ← `_build_keyword_index`, `ensure_graph_matches_snapshot`
+- `group` ← `_layer_for`, `_override_refs_same_sentence`, `_section_refs_from_text`
+- `int` ← `map_major_section_to_root`
+- `is_file` ← `_add_requires_check_edges`, `_build_keyword_index`, `_load_graph`, `ensure_graph_matches_snapshot`
+- `isdigit` ← `map_major_section_to_root`
+- `isinstance` ← `_add_requires_check_edges`, `_build_keyword_index`, `ensure_graph_matches_snapshot`
 - `join` ← `_override_refs_same_sentence`
+- `keys` ← `build_rules_graph`
 - `len` ← `ensure_graph_matches_snapshot`
 - `list` ← `_build_keyword_index`, `build_rules_graph`
-- `loads` ← `_build_keyword_index`, `_load_graph`, `ensure_graph_matches_snapshot`
-- `lower` ← `_build_keyword_index`, `_override_refs_same_sentence`
+- `loads` ← `_add_requires_check_edges`, `_build_keyword_index`, `_load_graph`, `ensure_graph_matches_snapshot`
+- `lower` ← `_build_keyword_index`, `_layer_for`, `_override_refs_same_sentence`
 - `lru_cache` ← `_load_graph`
+- `map_major_section_to_root` ← `_section_refs_from_text`
 - `mkdir` ← `write_rules_graph`
 - `model_dump` ← `write_rules_graph`
 - `model_validate` ← `_load_graph`, `add_edge`, `build_rules_graph`, `ensure_graph_matches_snapshot`
-- `read_text` ← `_build_keyword_index`, `_load_graph`, `ensure_graph_matches_snapshot`
+- `next` ← `ensure_graph_matches_snapshot`
+- `ord` ← `_layer_for`
+- `read_text` ← `_add_requires_check_edges`, `_build_keyword_index`, `_load_graph`, `ensure_graph_matches_snapshot`
 - `reload_graph` ← `set_graph_path`, `write_rules_graph`
+- `search` ← `_layer_for`
 - `set` ← `build_rules_graph`
 - `setdefault` ← `_build_keyword_index`
 - `split` ← `_override_refs_same_sentence`
 - `startswith` ← `_layer_for`
-- `strip` ← `_build_keyword_index`, `classify_node_kind`, `classify_rule_granularity`
+- `str` ← `_layer_for`
+- `strip` ← `_add_requires_check_edges`, `_build_keyword_index`, `_layer_for`, `classify_node_kind`, `classify_rule_granularity`, `map_major_section_to_root`
 - `values` ← `_build_keyword_index`
 - `write_rules_graph` ← `ensure_graph_matches_snapshot`
 - `write_text` ← `write_rules_graph`
@@ -54,7 +64,7 @@ Generated API reference. Symbols: **14**.
 
 ### `graph_path`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:41`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:44`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -64,7 +74,7 @@ Generated API reference. Symbols: **14**.
 
 ### `set_graph_path`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:45`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:48`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -75,7 +85,7 @@ Generated API reference. Symbols: **14**.
 
 ### `classify_rule_granularity`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:51`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:54`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -86,7 +96,7 @@ Generated API reference. Symbols: **14**.
 
 ### `classify_node_kind`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:56`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:59`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -95,21 +105,33 @@ Generated API reference. Symbols: **14**.
 - **Calls:** `re.fullmatch()`, `rule_id.strip()`
 - **Called by:** `build_rules_graph`
 
+### `map_major_section_to_root`
+- **Kind:** function
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:74`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `section_num`: `str`
+  - `known_ids`: `set[str]`
+- **Returns:** `str | None`
+- **Calls:** `int()`, `raw.isdigit()`, `section_num.strip()`
+- **Called by:** `_section_refs_from_text`
+
 ### `build_rules_graph`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:68`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:90`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `document`: `ComprehensiveRulesDocument | None` — optional default=None
   - `glossary_path`: `Path | None` — optional default=None
 - **Returns:** `RulesGraphDocument`
-- **Calls:** `RulesGraphDocument()`, `RulesGraphEdge.model_validate()`, `RulesGraphNode()`, `_build_keyword_index()`, `_layer_for()`, `_override_refs_same_sentence()`, `add_edge()`, `classify_node_kind()`, `classify_rule_granularity()`, `edge_keys.add()`, `edges.append()`, `get_document()`, `list()`, `nodes.append()`, `set()`
+- **Calls:** `RulesGraphDocument()`, `RulesGraphEdge.model_validate()`, `RulesGraphNode()`, `_add_requires_check_edges()`, `_build_keyword_index()`, `_layer_for()`, `_override_refs_same_sentence()`, `_section_refs_from_text()`, `add_edge()`, `by_id.keys()`, `classify_node_kind()`, `classify_rule_granularity()`, `edge_keys.add()`, `edges.append()`, `get_document()`, `list()`, `nodes.append()`, `set()`
 - **Called by:** `_load_graph`, `write_rules_graph`
 
 ### `add_edge`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:79`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:101`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -120,11 +142,23 @@ Generated API reference. Symbols: **14**.
   - `granularity`: `EdgeGranularity | None` — optional default=None
 - **Returns:** `None`
 - **Calls:** `RulesGraphEdge.model_validate()`, `classify_rule_granularity()`, `edge_keys.add()`, `edges.append()`
+- **Called by:** `_add_requires_check_edges`, `build_rules_graph`
+
+### `_add_requires_check_edges`
+- **Kind:** function
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:191`
+- **Export:** no
+- **Visibility:** private
+- **Parameters:**
+  - `add_edge`: `object`
+  - `catalog_path`: `Path`
+- **Returns:** `None`
+- **Calls:** `add_edge()`, `catalog_path.is_file()`, `catalog_path.read_text()`, `from_ref.strip()`, `isinstance()`, `item.get()`, `json.loads()`, `payload.get()`, `to_ref.strip()`
 - **Called by:** `build_rules_graph`
 
 ### `write_rules_graph`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:155`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:222`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -136,7 +170,7 @@ Generated API reference. Symbols: **14**.
 
 ### `_load_graph`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:169`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:236`
 - **Export:** no
 - **Visibility:** private
 - **Decorators:** `lru_cache(maxsize=1)`
@@ -147,7 +181,7 @@ Generated API reference. Symbols: **14**.
 
 ### `get_rules_graph`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:177`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:244`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -157,7 +191,7 @@ Generated API reference. Symbols: **14**.
 
 ### `reload_graph`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:187`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:254`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -167,18 +201,31 @@ Generated API reference. Symbols: **14**.
 
 ### `_layer_for`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:191`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:258`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
   - `rule_id`: `str`
+  - `text`: `str` — optional default=''
 - **Returns:** `str | None`
-- **Calls:** `rule_id.startswith()`
+- **Calls:** `_LAYER_IN_TEXT_RE.search()`, `letter_match.group()`, `letter_match.group(1).lower()`, `ord()`, `re.fullmatch()`, `rid.startswith()`, `rule_id.strip()`, `str()`, `text_match.group()`
+- **Called by:** `build_rules_graph`
+
+### `_section_refs_from_text`
+- **Kind:** function
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:270`
+- **Export:** no
+- **Visibility:** private
+- **Parameters:**
+  - `text`: `str`
+  - `known_ids`: `set[str]`
+- **Returns:** `list[str]`
+- **Calls:** `_SECTION_REF_RE.finditer()`, `found.append()`, `map_major_section_to_root()`, `match.group()`
 - **Called by:** `build_rules_graph`
 
 ### `_override_refs_same_sentence`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:197`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:280`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -189,7 +236,7 @@ Generated API reference. Symbols: **14**.
 
 ### `_build_keyword_index`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:212`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:295`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -200,10 +247,10 @@ Generated API reference. Symbols: **14**.
 
 ### `ensure_graph_matches_snapshot`
 - **Kind:** function
-- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:260`
+- **File:** `backend/app/services/comprehensive_rules/rules_graph.py:343`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:** *(none)*
 - **Returns:** `RulesGraphDocument`
-- **Calls:** `RulesGraphDocument.model_validate()`, `get_document()`, `get_rules_graph()`, `graph_path()`, `isinstance()`, `json.loads()`, `len()`, `path.is_file()`, `path.read_text()`, `raw.get()`, `write_rules_graph()`
+- **Calls:** `RulesGraphDocument.model_validate()`, `get_document()`, `get_rules_graph()`, `graph_path()`, `isinstance()`, `json.loads()`, `len()`, `n.get()`, `next()`, `path.is_file()`, `path.read_text()`, `raw.get()`, `sample.get()`, `write_rules_graph()`
 - **Called by:** see module reverse index / flow diagrams

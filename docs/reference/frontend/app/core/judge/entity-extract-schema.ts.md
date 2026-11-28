@@ -16,6 +16,7 @@ Generated API reference. Symbols: **14**.
 - `isRecord` ← `parseEntityExtractResult`
 - `lastIndexOf` ← `extractJsonObject`
 - `map` ← `asStringArray`
+- `normalizeLanguageCode` ← `planResearchCalls`
 - `normalizeTerm` ← `planResearchCalls`, `uniqueTerms`
 - `parse` ← `parseEntityExtractResult`
 - `planResearchCalls` ← `ensureResearchCalls`
@@ -31,7 +32,7 @@ Generated API reference. Symbols: **14**.
 
 ### `ResearchToolCall`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:3`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:4`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -42,7 +43,7 @@ Generated API reference. Symbols: **14**.
 
 ### `EntityExtractPayload`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:8`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:9`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -57,7 +58,7 @@ Generated API reference. Symbols: **14**.
 
 ### `entityExtractJsonSchema`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:24`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:25`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -68,7 +69,7 @@ Generated API reference. Symbols: **14**.
 
 ### `parseEntityExtractResult`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:61`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:62`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -80,7 +81,7 @@ Generated API reference. Symbols: **14**.
 
 ### `emptyEntityExtract`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:104`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:105`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -90,7 +91,7 @@ Generated API reference. Symbols: **14**.
 
 ### `normalizeTerm`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:115`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:116`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -101,7 +102,7 @@ Generated API reference. Symbols: **14**.
 
 ### `uniqueTerms`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:119`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:120`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -112,7 +113,7 @@ Generated API reference. Symbols: **14**.
 
 ### `cardLookupTerm`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:137`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:138`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -123,19 +124,19 @@ Generated API reference. Symbols: **14**.
 
 ### `planResearchCalls`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:155`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:156`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `payload`: `EntityExtractPayload`
   - `input`: `{ languageCode: string; availableTools: ReadonlySet<string> }`
 - **Returns:** `EntityExtractPayload`
-- **Calls:** `CARD_LOOKUP_TOOLS.has()`, `glossaryCalls.push()`, `input.availableTools.has()`, `merged.push()`, `normalizeTerm()`, `payload.researchCalls.filter()`, `seenGlossary.add()`, `seenGlossary.has()`, `uniqueTerms()`
+- **Calls:** `CARD_LOOKUP_TOOLS.has()`, `glossaryCalls.push()`, `input.availableTools.has()`, `merged.push()`, `normalizeLanguageCode()`, `normalizeTerm()`, `payload.researchCalls.filter()`, `seenGlossary.add()`, `seenGlossary.has()`, `uniqueTerms()`
 - **Called by:** `ensureResearchCalls`
 
 ### `ensureResearchCalls`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:202`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:204`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -147,7 +148,7 @@ Generated API reference. Symbols: **14**.
 
 ### `isCardLookupTool`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:209`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:211`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -158,7 +159,7 @@ Generated API reference. Symbols: **14**.
 
 ### `extractJsonObject`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:215`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:217`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -169,7 +170,7 @@ Generated API reference. Symbols: **14**.
 
 ### `asStringArray`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:231`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:233`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -186,7 +187,7 @@ Generated API reference. Symbols: **14**.
 
 ### `isRecord`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:241`
+- **File:** `frontend/src/app/core/judge/entity-extract-schema.ts:243`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

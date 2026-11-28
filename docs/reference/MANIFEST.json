@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-27T23:35:34.343238+00:00",
+  "generatedAt": "2026-11-28T02:20:19.340656+00:00",
   "files": [
     {
       "path": "backend/app/main.py",
@@ -238,7 +238,7 @@
     },
     {
       "path": "backend/app/schemas/rules_graph.py",
-      "sha256": "d42c563060cb3d415b3e6a931e4d906518ebfa0d738bcb5f6470251e6c90c18d",
+      "sha256": "ebe56dd83d815807c93bd62b0dd6c87123aa8adf94f7a6d01d07b0aa7c6be0a4",
       "side": "backend"
     },
     {
@@ -333,7 +333,7 @@
     },
     {
       "path": "backend/app/services/comprehensive_rules/rules_graph.py",
-      "sha256": "8b2cda323e3e48f23fc3177f3878bf20f04d695ecc500b90f12c9efc3d528c95",
+      "sha256": "6e7eab939ec11de9d70a2513c3af51305a60b8db37b0a12848619fb2c545acc5",
       "side": "backend"
     },
     {
@@ -343,7 +343,7 @@
     },
     {
       "path": "backend/app/services/glossary/glossary.py",
-      "sha256": "d73b29e4133b71514043e9d10e9e3ac4fa4f6e6879c67c477b26847c16982a76",
+      "sha256": "f321dfd362f9f75066e8d7db7f7c515a25d33218e282c55f6dcf75c457ec5ec3",
       "side": "backend"
     },
     {
@@ -483,7 +483,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/agent-orchestrator.service.ts",
-      "sha256": "074b84f6bc24995569b057aa561c89a75429c78aa339c5836e6e49f098cf1f32",
+      "sha256": "19d9555e03d53496b6a1401e5f6a64c1f6f062f42251c324f0274ae5ef8c0841",
       "side": "frontend"
     },
     {
@@ -493,7 +493,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/answer-postprocess.ts",
-      "sha256": "7480d3600e22e495c11cc5a4a2d9000806c25e1b637bfa3923aa21e433afe696",
+      "sha256": "63bb4259dca42411576640aefe8ad73ec69418cdec622605e8a80d566de89bf9",
       "side": "frontend"
     },
     {
@@ -503,12 +503,12 @@
     },
     {
       "path": "frontend/src/app/core/ai/citation-validate.ts",
-      "sha256": "72cc5deb4a9a8004506f5a425a4809547021fb45042ecbb801d5bf7d228ef1ee",
+      "sha256": "140ec6684067ade03873363a819eb5180b332f4af3b4ff0c99f19e73fdd52dc3",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/ai/contracts.ts",
-      "sha256": "36e398956d5a9eec3e82044c19adf95ac2ef8539e140b5de180f6927b762cfbc",
+      "sha256": "52053ada743c025b9b1c08a23c8e903244680447ed3c628d645dde7c94b2d7ac",
       "side": "frontend"
     },
     {
@@ -553,7 +553,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/turn-trace.ts",
-      "sha256": "3c8f70ca393fe48d4f641b5ae24d491fcc520612e61c3ef33eeaa4d86c10564e",
+      "sha256": "544f23da8b2f1c4799b35be91b073c36dafcd55b0ced395696cb14ce950f5b1b",
       "side": "frontend"
     },
     {
@@ -613,17 +613,22 @@
     },
     {
       "path": "frontend/src/app/core/judge/ambiguity.ts",
-      "sha256": "558d218f97102d96899cf4593f14f0cd24e12661be2932b0be26b9eb660aba0d",
+      "sha256": "ceaf310e8df9761dc2ef57c6e09e3985e284d184b0d27d3858230408af41f3a9",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/judge/answer-schema.ts",
+      "sha256": "0c8417d48d412939d5cb9c58f59aa5d87574c5367c161ba013ea8102b2efe352",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/judge/classify-schema.ts",
-      "sha256": "da25830ae0d145cfe92ee8d3a9565fea7b16cbf3e2c3fc4e0d67b00282efcc22",
+      "sha256": "6f84efec7226b39fb0dc62224e60816751931361c0ff3eef25ac04538f8864de",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/judge/entity-extract-schema.ts",
-      "sha256": "eb5e65ba8705666285cbb7513643f074093d2873a99079f3328ed26a976e47ec",
+      "sha256": "cbb50213f432c7da09c02eeebdd71c16f9fe83bfb45f96954c22e2c0091b2139",
       "side": "frontend"
     },
     {
@@ -633,7 +638,7 @@
     },
     {
       "path": "frontend/src/app/core/judge/index.ts",
-      "sha256": "b276962489531366fde33a669b9d18ad1bd2a8c8ee41341ba904d6ade6855413",
+      "sha256": "bcfaa286d6422d685ae557da4f1b601ee546b3dcff6cadde885afbf2e78a190c",
       "side": "frontend"
     },
     {
@@ -643,12 +648,12 @@
     },
     {
       "path": "frontend/src/app/core/judge/judge-prompt.ts",
-      "sha256": "582f0ccb2906d4ae727593c5417baf66a3916f95564c9e561049dbac667db71e",
+      "sha256": "ec58228e1b2a8afca7de0ac6ff6eb3e6c367bec78a57772a88beec7043bf3e7d",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/judge/language-detect.ts",
-      "sha256": "506c7cac39374f949ed3789a916c7398a47c810c39a679684e61149cb78f2ed8",
+      "sha256": "a04159016756eab9a8caa5fdc54ee6cedae604d46db7b5e74bbe6b355a064389",
       "side": "frontend"
     },
     {
@@ -718,7 +723,7 @@
     },
     {
       "path": "frontend/src/app/core/rag/graph-expand.ts",
-      "sha256": "7d6231d31990485ec8d7caf904058f669a272c2e4a786e239967bce804d8b2c8",
+      "sha256": "53e3b2e5e5ddfbfc849fc3990939b0d4edd6a665da74b125163837f3f31f0f08",
       "side": "frontend"
     },
     {
@@ -728,7 +733,7 @@
     },
     {
       "path": "frontend/src/app/core/rag/index.ts",
-      "sha256": "0dc081e22c44f7f2cfc1c9093e151a75fae1653255843cef01e5f58a2d030e06",
+      "sha256": "b721a638caa56cb5979b14a29f3410bc02a291aefe48497241f1cb32856b1545",
       "side": "frontend"
     },
     {
@@ -748,7 +753,7 @@
     },
     {
       "path": "frontend/src/app/core/rag/rules-auditor.ts",
-      "sha256": "8fd792cd18da562a7a6b16757c6346e9f597a4d49b134e597a20f6954becd044",
+      "sha256": "66fb9ac446ca28b0cf2b5dc2f35b5ffbf1f5afede9395824cb7110d44f3a0209",
       "side": "frontend"
     },
     {
@@ -763,7 +768,7 @@
     },
     {
       "path": "frontend/src/app/core/rag/rules-graph.types.ts",
-      "sha256": "4bd798c59ed583ecaf88365a8eee5e9cb55c316aa54cc09da8118f0b607a58b5",
+      "sha256": "4e1e16ee3ed392d45be42c1227bc0443fedd6ba6f5575ade31f18610826ded11",
       "side": "frontend"
     },
     {
@@ -783,7 +788,7 @@
     },
     {
       "path": "frontend/src/app/core/storage/contracts.ts",
-      "sha256": "929216ebfbfaccab3be6a2d21427ff49f59309e6b4bfcc604618e3fc90098265",
+      "sha256": "3a8fee2737fc93cef395f9b64487ba65fbb818a45ea24cfe26d4658888961726",
       "side": "frontend"
     },
     {
@@ -828,7 +833,7 @@
     },
     {
       "path": "frontend/src/app/features/chat/components/assistant-message.ts",
-      "sha256": "c8996e8f708a69f9f146063129d47d58c896d6228e6a2716aa054f24babfb140",
+      "sha256": "f04fec44a6d596e7394153aa8713038f657c3f4f89cf89239dfaa2a088bef925",
       "side": "frontend"
     },
     {
@@ -863,7 +868,7 @@
     },
     {
       "path": "frontend/src/app/features/chat/components/turn-trace-panel.ts",
-      "sha256": "f16b367c483074a27df5a9848f1e9e2286e38893b9aea0dd79110ae522199a84",
+      "sha256": "a840ad206bfecdf411560cccae9b6191b259422111ff8a13c3a8071b48444a39",
       "side": "frontend"
     },
     {

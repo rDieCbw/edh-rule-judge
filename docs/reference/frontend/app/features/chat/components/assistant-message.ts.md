@@ -1,6 +1,6 @@
 # `frontend/src/app/features/chat/components/assistant-message.ts`
 
-Generated API reference. Symbols: **3**.
+Generated API reference. Symbols: **5**.
 
 ## Reverse call index (same-file)
 
@@ -14,7 +14,7 @@ Generated API reference. Symbols: **3**.
 
 ### `AssistantMessageComponent`
 - **Kind:** class
-- **File:** `frontend/src/app/features/chat/components/assistant-message.ts:18`
+- **File:** `frontend/src/app/features/chat/components/assistant-message.ts:23`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `@Component({
@@ -30,7 +30,7 @@ Generated API reference. Symbols: **3**.
       <div
         class="max-w-[min(100%,42rem)] rounded-2xl rounded-bl-md border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3 text-sm leading-relaxed text-[var(--app-fg)] shadow-sm"
       >
-        <app-turn-trace-panel [trace]="trace() ?? null" />
+        <app-turn-trace-panel [trace]="trace() ?? null" [live]="streaming()" />
 
         @if (parts().thinking; as thinking) {
           <div
@@ -64,6 +64,20 @@ Generated API reference. Symbols: **3**.
               ></div>
             }
           </div>
+        }
+
+        @if (coverageBadge(); as badge) {
+          <p
+            class="mb-2 mt-0 text-xs"
+            [class.text-[var(--app-muted)]]="badge.tone === 'muted'"
+            [class.text-amber-700]="badge.tone === 'warn'"
+            [class.text-red-700]="badge.tone === 'danger'"
+          >
+            {{ badge.label }}
+            @if (badge.sublabel) {
+              <span class="opacity-80"> — {{ badge.sublabel }}</span>
+            }
+          </p>
         }
 
         @if (parts().answer) {
@@ -136,7 +150,7 @@ Generated API reference. Symbols: **3**.
 
 ### `AssistantMessageComponent.constructor`
 - **Kind:** constructor
-- **File:** `frontend/src/app/features/chat/components/assistant-message.ts:161`
+- **File:** `frontend/src/app/features/chat/components/assistant-message.ts:207`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -146,10 +160,36 @@ Generated API reference. Symbols: **3**.
 
 ### `AssistantMessageComponent.toggleThinking`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/components/assistant-message.ts:169`
+- **File:** `frontend/src/app/features/chat/components/assistant-message.ts:215`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
 - **Returns:** `void`
 - **Calls:** `this.thinkingOpen()`, `this.thinkingOpen.set()`, `this.thinkingUserCollapsed.set()`
+- **Called by:** see module reverse index / flow diagrams
+
+### `coverageFromTrace`
+- **Kind:** function
+- **File:** `frontend/src/app/features/chat/components/assistant-message.ts:222`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `trace`: `TurnTrace | null | undefined`
+- **Returns:** `{
+  regime: CoverageRegime | null;
+  reason: InsufficientReason | null;
+  cause: CoverageCause | null;
+}`
+- **Calls:** *(none in body)*
+- **Called by:** see module reverse index / flow diagrams
+
+### `insufficientReasonLabel`
+- **Kind:** function
+- **File:** `frontend/src/app/features/chat/components/assistant-message.ts:254`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `reason`: `InsufficientReason | null`
+- **Returns:** `string | null`
+- **Calls:** *(none in body)*
 - **Called by:** see module reverse index / flow diagrams

@@ -60,4 +60,52 @@ describe('validateCitationsByTier', () => {
     expect(result.citations).toEqual([]);
     expect(result.citationWarning).toBe('no_core_citations');
   });
+
+  it('warns when REQUIRES_CHECK refs are not cited (8acf45d1)', () => {
+    const result = validateCitationsByTier({
+      citations: ['CR 702.4'],
+      seeds: ['702.4'],
+      ruleSet: nodes(['702.4', '704.5', '704.5f', '510.2']),
+      reachByRef: {
+        '702.4': 'seed',
+        '704.5': 'requires_check',
+        '704.5f': 'requires_check',
+        '510.2': 'requires_check',
+      },
+      hints: { queryText: 'double strike damage', preferredRuleRefs: ['702.4'] },
+    });
+    expect(result.citationWarning).toBe('missing_requires_check_citations');
+  });
+
+  it('clears warning when core and REQUIRES_CHECK are cited', () => {
+    const result = validateCitationsByTier({
+      citations: ['CR 702.4', 'CR 704.5', 'CR 704.5f', 'CR 510.2'],
+      seeds: ['702.4'],
+      ruleSet: nodes(['702.4', '704.5', '704.5f', '510.2']),
+      reachByRef: {
+        '702.4': 'seed',
+        '704.5': 'requires_check',
+        '704.5f': 'requires_check',
+        '510.2': 'requires_check',
+      },
+      hints: { queryText: 'double strike damage', preferredRuleRefs: ['702.4'] },
+    });
+    expect(result.citationWarning).toBeNull();
+  });
+
+  it('accepts child citation as covering header REQUIRES_CHECK', () => {
+    const result = validateCitationsByTier({
+      citations: ['CR 702.4', 'CR 704.5f', 'CR 510.2'],
+      seeds: ['702.4'],
+      ruleSet: nodes(['702.4', '704.5', '704.5f', '510.2']),
+      reachByRef: {
+        '702.4': 'seed',
+        '704.5': 'requires_check',
+        '704.5f': 'requires_check',
+        '510.2': 'requires_check',
+      },
+      hints: { queryText: 'double strike damage', preferredRuleRefs: ['702.4'] },
+    });
+    expect(result.citationWarning).toBeNull();
+  });
 });

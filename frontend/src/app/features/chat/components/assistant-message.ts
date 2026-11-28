@@ -7,6 +7,11 @@ import {
 } from '@angular/core';
 
 import type { TurnTrace } from '../../../core/ai';
+import type {
+  CoverageCause,
+  CoverageRegime,
+  InsufficientReason,
+} from '../../../core/rag';
 import type { CardPreviewData } from '../models/chat-ui.models';
 import { MarkdownPipe } from '../pipes/markdown.pipe';
 import { assistantWaitLabel } from '../utils/assistant-wait-label';
@@ -28,7 +33,7 @@ import { TurnTracePanelComponent } from './turn-trace-panel';
       <div
         class="max-w-[min(100%,42rem)] rounded-2xl rounded-bl-md border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3 text-sm leading-relaxed text-[var(--app-fg)] shadow-sm"
       >
-        <app-turn-trace-panel [trace]="trace() ?? null" />
+        <app-turn-trace-panel [trace]="trace() ?? null" [live]="streaming()" />
 
         @if (parts().thinking; as thinking) {
           <div
@@ -62,6 +67,20 @@ import { TurnTracePanelComponent } from './turn-trace-panel';
               ></div>
             }
           </div>
+        }
+
+        @if (coverageBadge(); as badge) {
+          <p
+            class="mb-2 mt-0 text-xs"
+            [class.text-[var(--app-muted)]]="badge.tone === 'muted'"
+            [class.text-amber-700]="badge.tone === 'warn'"
+            [class.text-red-700]="badge.tone === 'danger'"
+          >
+            {{ badge.label }}
+            @if (badge.sublabel) {
+              <span class="opacity-80"> — {{ badge.sublabel }}</span>
+            }
+          </p>
         }
 
         @if (parts().answer) {
@@ -158,6 +177,33 @@ export class AssistantMessageComponent {
   /** Stage-aware copy while waiting for Thinking/Answer tokens. */
   readonly waitLabel = computed(() => assistantWaitLabel(this.trace()));
 
+  /** Catalog honesty badge derived from answer/auditor trace detail.regime. */
+  readonly coverageBadge = computed(() => {
+    const { regime, reason, cause } = coverageFromTrace(this.trace());
+    if (!regime) {
+      return null;
+    }
+    if (regime === 'guaranteed') {
+      return {
+        label: 'Catalog-guaranteed',
+        sublabel: null as string | null,
+        tone: 'muted' as const,
+      };
+    }
+    if (regime === 'best_effort') {
+      return {
+        label: 'Dynamic path',
+        sublabel: cause === 'catalog_gap' ? 'Catalog gap' : null,
+        tone: 'warn' as const,
+      };
+    }
+    return {
+      label: 'Insufficient coverage',
+      sublabel: insufficientReasonLabel(reason),
+      tone: 'danger' as const,
+    };
+  });
+
   constructor() {
     effect(() => {
       if (this.thinkingStreaming() && !this.thinkingUserCollapsed()) {
@@ -171,4 +217,45 @@ export class AssistantMessageComponent {
     this.thinkingOpen.set(next);
     this.thinkingUserCollapsed.set(!next);
   }
+}
+
+function coverageFromTrace(trace: TurnTrace | null | undefined): {
+  regime: CoverageRegime | null;
+  reason: InsufficientReason | null;
+  cause: CoverageCause | null;
+} {
+  if (!trace?.spans?.length) {
+    return { regime: null, reason: null, cause: null };
+  }
+  for (let i = trace.spans.length - 1; i >= 0; i -= 1) {
+    const span = trace.spans[i]!;
+    if (
+      (span.name === 'llm_generate_answer' || span.name === 'auditor') &&
+      span.status === 'completed'
+    ) {
+      const raw = span.detail?.['regime'] ?? span.detail?.['coverageRegime'];
+      if (
+        raw === 'guaranteed' ||
+        raw === 'best_effort' ||
+        raw === 'insufficient'
+      ) {
+        const reasonRaw = span.detail?.['insufficientReason'];
+        const reason =
+          reasonRaw === 'pathological_state' ? reasonRaw : null;
+        const causeRaw = span.detail?.['coverageCause'];
+        const cause = causeRaw === 'catalog_gap' ? causeRaw : null;
+        return { regime: raw, reason, cause };
+      }
+    }
+  }
+  return { regime: null, reason: null, cause: null };
+}
+
+function insufficientReasonLabel(
+  reason: InsufficientReason | null,
+): string | null {
+  if (reason === 'pathological_state') {
+    return 'Pathological state';
+  }
+  return null;
 }

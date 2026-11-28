@@ -17,21 +17,21 @@ Generated API reference. Symbols: **4**.
 
 ### `RulesGraphNode`
 - **Kind:** class
-- **File:** `backend/app/schemas/rules_graph.py:22`
+- **File:** `backend/app/schemas/rules_graph.py:23`
 - **Export:** yes
 - **Visibility:** public
 - **Called by:** see module reverse index / flow diagrams
 
 ### `RulesGraphEdge`
 - **Kind:** class
-- **File:** `backend/app/schemas/rules_graph.py:34`
+- **File:** `backend/app/schemas/rules_graph.py:38`
 - **Export:** yes
 - **Visibility:** public
 - **Called by:** see module reverse index / flow diagrams
 
 ### `RulesGraphDocument`
 - **Kind:** class
-- **File:** `backend/app/schemas/rules_graph.py:44`
+- **File:** `backend/app/schemas/rules_graph.py:48`
 - **Export:** yes
 - **Visibility:** public
 - **Called by:** see module reverse index / flow diagrams

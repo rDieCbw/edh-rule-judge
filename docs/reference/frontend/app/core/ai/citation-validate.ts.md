@@ -1,6 +1,6 @@
 # `frontend/src/app/core/ai/citation-validate.ts`
 
-Generated API reference. Symbols: **4**.
+Generated API reference. Symbols: **5**.
 
 ## Reverse call index (same-file)
 
@@ -8,24 +8,31 @@ Generated API reference. Symbols: **4**.
 - `buildHintTokenSet` ← `validateCitationsByTier`
 - `citationToRuleId` ← `dedupeCites`, `validateCitationsByTier`
 - `dedupeCites` ← `validateCitationsByTier`
+- `entries` ← `validateCitationsByTier`
+- `every` ← `validateCitationsByTier`
+- `filter` ← `isHeaderOnlyRule`, `validateCitationsByTier`
 - `find` ← `validateCitationsByTier`
 - `get` ← `validateCitationsByTier`
 - `has` ← `dedupeCites`
+- `isHeaderOnlyRule` ← `validateCitationsByTier`
 - `map` ← `validateCitationsByTier`
 - `partitionRuleTiers` ← `validateCitationsByTier`
 - `push` ← `dedupeCites`, `validateCitationsByTier`
+- `refCoveredInSet` ← `validateCitationsByTier`
 - `replace` ← `citationToRuleId`
 - `some` ← `validateCitationsByTier`
+- `split` ← `isHeaderOnlyRule`
 - `startsWith` ← `validateCitationsByTier`
+- `test` ← `isHeaderOnlyRule`
 - `tokenOverlap` ← `validateCitationsByTier`
 - `toLowerCase` ← `dedupeCites`, `validateCitationsByTier`
-- `trim` ← `citationToRuleId`
+- `trim` ← `citationToRuleId`, `isHeaderOnlyRule`
 
 ## Symbols
 
 ### `CitationTierResult`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/ai/citation-validate.ts:10`
+- **File:** `frontend/src/app/core/ai/citation-validate.ts:11`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -39,7 +46,7 @@ Generated API reference. Symbols: **4**.
 
 ### `citationToRuleId`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/citation-validate.ts:18`
+- **File:** `frontend/src/app/core/ai/citation-validate.ts:19`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -50,7 +57,7 @@ Generated API reference. Symbols: **4**.
 
 ### `validateCitationsByTier`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/citation-validate.ts:27`
+- **File:** `frontend/src/app/core/ai/citation-validate.ts:28`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -62,12 +69,26 @@ Generated API reference. Symbols: **4**.
   hints?: GraphExpandHints;
 }`
 - **Returns:** `CitationTierResult`
-- **Calls:** `(input.hints?.preferredRuleRefs ?? []).some()`, `[...core, ...peripheral].find()`, `[...core].some()`, `[...peripheral].some()`, `buildHintTokenSet()`, `byRef.get()`, `citationToRuleId()`, `citationToRuleId(c).toLowerCase()`, `cite.startsWith()`, `dedupeCites()`, `id.toLowerCase()`, `input.ruleSet.map()`, `kept.push()`, `n.ruleRef.toLowerCase()`, `p.toLowerCase()`, `partitionRuleTiers()`, `r.toLowerCase()`, `rejected.push()`, `tokenOverlap()`, `uniqueKept.some()`
+- **Calls:** `(input.hints?.preferredRuleRefs ?? []).some()`, `Object.entries()`, `Object.entries(input.reachByRef ?? {})
+    .filter(([, kind]) => kind === 'requires_check')
+    .map()`, `Object.entries(input.reachByRef ?? {})
+    .filter()`, `[...core, ...peripheral].find()`, `[...core].some()`, `[...peripheral].some()`, `buildHintTokenSet()`, `byRef.get()`, `citationToRuleId()`, `citationToRuleId(c).toLowerCase()`, `cite.startsWith()`, `citedIds.map()`, `dedupeCites()`, `id.toLowerCase()`, `input.ruleSet.map()`, `isHeaderOnlyRule()`, `kept.push()`, `n.ruleRef.toLowerCase()`, `p.toLowerCase()`, `partitionRuleTiers()`, `r.toLowerCase()`, `refCoveredInSet()`, `rejected.push()`, `requiredCheckRefs.every()`, `ruleRef.toLowerCase()`, `tokenOverlap()`, `uniqueKept.map()`, `uniqueKept.some()`
 - **Called by:** see module reverse index / flow diagrams
+
+### `isHeaderOnlyRule`
+- **Kind:** function
+- **File:** `frontend/src/app/core/ai/citation-validate.ts:135`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `text`: `string`
+- **Returns:** `boolean`
+- **Calls:** `/[.?!]/.test()`, `text.trim()`, `trimmed.split()`, `trimmed.split(/\s+/).filter()`
+- **Called by:** `validateCitationsByTier`
 
 ### `dedupeCites`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/citation-validate.ts:102`
+- **File:** `frontend/src/app/core/ai/citation-validate.ts:145`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

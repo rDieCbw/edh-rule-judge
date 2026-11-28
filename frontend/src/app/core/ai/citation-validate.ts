@@ -1,6 +1,7 @@
 import {
   buildHintTokenSet,
   partitionRuleTiers,
+  refCoveredInSet,
   tokenOverlap,
   type GraphExpandHints,
   type RuleReachKind,
@@ -52,6 +53,12 @@ export function validateCitationsByTier(input: {
     const key = id.toLowerCase();
     const canon =
       [...core, ...peripheral].find((r) => r.toLowerCase() === key) ?? id;
+    const node = byRef.get(key);
+    // Reject bare headers / empty bodies (not useful as citations).
+    if (node && isHeaderOnlyRule(node.text)) {
+      rejected.push(cite.startsWith('CR') ? cite : `CR ${canon}`);
+      continue;
+    }
 
     if ([...core].some((r) => r.toLowerCase() === key)) {
       kept.push(cite.startsWith('CR') ? cite : `CR ${canon}`);
@@ -83,11 +90,37 @@ export function validateCitationsByTier(input: {
     [...core].some((r) => r.toLowerCase() === citationToRuleId(c).toLowerCase()),
   );
 
+  const requiredCheckRefs = Object.entries(input.reachByRef ?? {})
+    .filter(([, kind]) => kind === 'requires_check')
+    .map(([ref]) => ref);
+  // Cited ids — a lettered child covers a header parent (e.g. 704.5f → 704.5).
+  const citedIds = uniqueKept.map((c) => citationToRuleId(c));
+  const citedSet = new Set(citedIds.map((id) => id.toLowerCase()));
+  const citedAsNodes: RulesGraphNode[] = citedIds.map((ruleRef) => {
+    const existing = byRef.get(ruleRef.toLowerCase());
+    return (
+      existing ?? {
+        ruleRef,
+        text: '',
+        parentRef: null,
+        subrules: [],
+        references: [],
+        overrides: [],
+        layer: null,
+      }
+    );
+  });
+  const requiredCited = requiredCheckRefs.every((ref) =>
+    refCoveredInSet(ref, citedSet, citedAsNodes),
+  );
+
   let citationWarning: string | null = null;
   if (input.seeds.length > 0 && core.size > 0 && !coreHit) {
     citationWarning = 'no_core_citations';
   } else if (rejected.length > 0 && uniqueKept.length === 0) {
     citationWarning = 'peripheral_citations_rejected';
+  } else if (requiredCheckRefs.length > 0 && !requiredCited) {
+    citationWarning = 'missing_requires_check_citations';
   }
 
   return {
@@ -97,6 +130,16 @@ export function validateCitationsByTier(input: {
     peripheralRefs: [...peripheral],
     citationWarning,
   };
+}
+
+function isHeaderOnlyRule(text: string): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length < 8) {
+    return true;
+  }
+  // Bare ability/title lines (e.g. "Double Strike") — few words, no sentence end.
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  return !/[.?!]/.test(trimmed) && words.length <= 3;
 }
 
 function dedupeCites(cites: string[]): string[] {

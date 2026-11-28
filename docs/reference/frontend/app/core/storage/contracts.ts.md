@@ -10,7 +10,7 @@ Generated API reference. Symbols: **26**.
 
 ### `StoredConversation`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/storage/contracts.ts:5`
+- **File:** `frontend/src/app/core/storage/contracts.ts:10`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -23,7 +23,7 @@ Generated API reference. Symbols: **26**.
 
 ### `StoredTurn`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/storage/contracts.ts:12`
+- **File:** `frontend/src/app/core/storage/contracts.ts:17`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -42,6 +42,14 @@ Generated API reference. Symbols: **26**.
   passageIds: string[];
   /** Structured citations from LLM extraction (no regex). */
   citations?: string[];
+  /** Catalog honesty for the turn (guaranteed | best_effort | insufficient). */
+  coverageRegime?: CoverageRegime;
+  /** Why coverage is insufficient, when applicable. */
+  insufficientReason?: InsufficientReason;
+  /** Soft catalog honesty cause when best_effort. */
+  coverageCause?: CoverageCause;
+  /** Classify question class for the turn. */
+  questionKind?: QuestionKind;
   /** Optional Flow Trace for UI inspection / export. */
   trace?: TurnTrace;
 }`
@@ -49,7 +57,7 @@ Generated API reference. Symbols: **26**.
 
 ### `StoredCorpusMeta`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/storage/contracts.ts:32`
+- **File:** `frontend/src/app/core/storage/contracts.ts:45`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -63,7 +71,7 @@ Generated API reference. Symbols: **26**.
 
 ### `StoredRagChunk`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/storage/contracts.ts:40`
+- **File:** `frontend/src/app/core/storage/contracts.ts:53`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -81,7 +89,7 @@ Generated API reference. Symbols: **26**.
 
 ### `StoredRagVector`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/storage/contracts.ts:52`
+- **File:** `frontend/src/app/core/storage/contracts.ts:65`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -93,7 +101,7 @@ Generated API reference. Symbols: **26**.
 
 ### `StoredModelMeta`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/storage/contracts.ts:58`
+- **File:** `frontend/src/app/core/storage/contracts.ts:71`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -108,14 +116,14 @@ Generated API reference. Symbols: **26**.
 
 ### `IndexedDbPort`
 - **Kind:** interface
-- **File:** `frontend/src/app/core/storage/contracts.ts:67`
+- **File:** `frontend/src/app/core/storage/contracts.ts:80`
 - **Export:** yes
 - **Visibility:** public
 - **Called by:** see module reverse index / flow diagrams
 
 ### `IndexedDbPort.listConversations`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:68`
+- **File:** `frontend/src/app/core/storage/contracts.ts:81`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -124,7 +132,7 @@ Generated API reference. Symbols: **26**.
 
 ### `IndexedDbPort.putConversation`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:69`
+- **File:** `frontend/src/app/core/storage/contracts.ts:82`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -134,7 +142,7 @@ Generated API reference. Symbols: **26**.
 
 ### `IndexedDbPort.deleteConversation`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:70`
+- **File:** `frontend/src/app/core/storage/contracts.ts:83`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -144,7 +152,7 @@ Generated API reference. Symbols: **26**.
 
 ### `IndexedDbPort.getTurn`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:71`
+- **File:** `frontend/src/app/core/storage/contracts.ts:84`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -155,7 +163,7 @@ Generated API reference. Symbols: **26**.
 
 ### `IndexedDbPort.putTurn`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:72`
+- **File:** `frontend/src/app/core/storage/contracts.ts:85`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -165,7 +173,7 @@ Generated API reference. Symbols: **26**.
 
 ### `IndexedDbPort.listTurns`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:73`
+- **File:** `frontend/src/app/core/storage/contracts.ts:86`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -175,7 +183,7 @@ Generated API reference. Symbols: **26**.
 
 ### `IndexedDbPort.getCorpusMeta`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:74`
+- **File:** `frontend/src/app/core/storage/contracts.ts:87`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -185,7 +193,7 @@ Generated API reference. Symbols: **26**.
 
 ### `IndexedDbPort.putCorpusMeta`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:75`
+- **File:** `frontend/src/app/core/storage/contracts.ts:88`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -195,7 +203,7 @@ Generated API reference. Symbols: **26**.
 
 ### `IndexedDbPort.getModelMeta`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:76`
+- **File:** `frontend/src/app/core/storage/contracts.ts:89`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -205,7 +213,7 @@ Generated API reference. Symbols: **26**.
 
 ### `IndexedDbPort.putModelMeta`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:77`
+- **File:** `frontend/src/app/core/storage/contracts.ts:90`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -215,7 +223,7 @@ Generated API reference. Symbols: **26**.
 
 ### `IndexedDbPort.clearAll`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:78`
+- **File:** `frontend/src/app/core/storage/contracts.ts:91`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -224,14 +232,14 @@ Generated API reference. Symbols: **26**.
 
 ### `RagStorePort`
 - **Kind:** interface
-- **File:** `frontend/src/app/core/storage/contracts.ts:82`
+- **File:** `frontend/src/app/core/storage/contracts.ts:95`
 - **Export:** yes
 - **Visibility:** public
 - **Called by:** see module reverse index / flow diagrams
 
 ### `RagStorePort.getCorpusMeta`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:83`
+- **File:** `frontend/src/app/core/storage/contracts.ts:96`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -241,7 +249,7 @@ Generated API reference. Symbols: **26**.
 
 ### `RagStorePort.putCorpusMeta`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:84`
+- **File:** `frontend/src/app/core/storage/contracts.ts:97`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -251,7 +259,7 @@ Generated API reference. Symbols: **26**.
 
 ### `RagStorePort.putChunks`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:85`
+- **File:** `frontend/src/app/core/storage/contracts.ts:98`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -261,7 +269,7 @@ Generated API reference. Symbols: **26**.
 
 ### `RagStorePort.listChunks`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:86`
+- **File:** `frontend/src/app/core/storage/contracts.ts:99`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -271,7 +279,7 @@ Generated API reference. Symbols: **26**.
 
 ### `RagStorePort.putVectors`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:87`
+- **File:** `frontend/src/app/core/storage/contracts.ts:100`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -281,7 +289,7 @@ Generated API reference. Symbols: **26**.
 
 ### `RagStorePort.listVectors`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:88`
+- **File:** `frontend/src/app/core/storage/contracts.ts:101`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -291,7 +299,7 @@ Generated API reference. Symbols: **26**.
 
 ### `RagStorePort.clearCorpus`
 - **Kind:** method-signature
-- **File:** `frontend/src/app/core/storage/contracts.ts:89`
+- **File:** `frontend/src/app/core/storage/contracts.ts:102`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

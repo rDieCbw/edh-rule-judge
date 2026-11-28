@@ -1,26 +1,66 @@
 # `frontend/src/app/core/ai/answer-postprocess.ts`
 
-Generated API reference. Symbols: **3**.
+Generated API reference. Symbols: **6**.
 
 ## Reverse call index (same-file)
 
 - `add` ← `extractCitationsFromText`
 - `exec` ← `extractCitationsFromText`
-- `filter` ← `filterCitationsToAllowed`
+- `filter` ← `filterCitationsToAllowed`, `normalizeVerdictSection`
+- `find` ← `normalizeVerdictSection`
 - `has` ← `extractCitationsFromText`, `filterCitationsToAllowed`
 - `map` ← `filterCitationsToAllowed`
+- `match` ← `forceVerdictConditional`, `normalizeVerdictSection`
 - `push` ← `extractCitationsFromText`
-- `replace` ← `filterCitationsToAllowed`, `stripThinkTags`
+- `replace` ← `filterCitationsToAllowed`, `forceVerdictConditional`, `normalizeVerdictSection`, `stripThinkTags`
 - `search` ← `stripThinkTags`
 - `slice` ← `stripThinkTags`
-- `toLowerCase` ← `extractCitationsFromText`, `filterCitationsToAllowed`
-- `trim` ← `extractCitationsFromText`, `filterCitationsToAllowed`, `stripThinkTags`
+- `test` ← `forceVerdictConditional`, `normalizeVerdictSection`
+- `toLowerCase` ← `extractCitationsFromText`, `filterCitationsToAllowed`, `normalizeVerdictSection`
+- `trim` ← `extractCitationsFromText`, `filterCitationsToAllowed`, `normalizeVerdictSection`, `stripThinkTags`
+- `trimEnd` ← `forceVerdictConditional`
+- `warn` ← `forceVerdictConditional`
 
 ## Symbols
 
+### `VerdictValue`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:2`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `(typeof VERDICT_VALUES)[number]`
+- **Called by:** see module reverse index / flow diagrams
+
+### `forceVerdictConditional`
+- **Kind:** function
+- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:8`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `text`: `string`
+  - `missingNote`: `string`
+- **Returns:** `string`
+- **Calls:** `/^##\s*Missing info\b/im.test()`, `console.warn()`, `out.match()`, `out.replace()`, `out.trimEnd()`
+- **Called by:** see module reverse index / flow diagrams
+
+### `normalizeVerdictSection`
+- **Kind:** function
+- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:33`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `text`: `string`
+- **Returns:** `{
+  text: string;
+  corrected: boolean;
+  verdict: VerdictValue | null;
+}`
+- **Calls:** `VERDICT_VALUES.filter()`, `VERDICT_VALUES.find()`, `match[1]!.trim()`, `new RegExp(`\\b${v}\\b`, 'i').test()`, `raw.toLowerCase()`, `text.match()`, `text.replace()`, `v.toLowerCase()`
+- **Called by:** see module reverse index / flow diagrams
+
 ### `stripThinkTags`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:2`
+- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:59`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -31,7 +71,7 @@ Generated API reference. Symbols: **3**.
 
 ### `extractCitationsFromText`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:18`
+- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:75`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -42,7 +82,7 @@ Generated API reference. Symbols: **3**.
 
 ### `filterCitationsToAllowed`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:40`
+- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:97`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

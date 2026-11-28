@@ -13,20 +13,26 @@ import { DEFAULT_GRAPH_EXPAND_BUDGET } from './rules-graph.types';
 
 const EDGE_ORDER: RulesGraphEdgeType[] = [
   'PART_OF',
+  'REQUIRES_CHECK',
   'REFERENCES',
   'OVERRIDES',
   'APPLIES_IN_LAYER',
 ];
 
 /**
- * Expand a CR reference closure from seed rule ids under budget + relevance tiers.
+ * Expand a CR reference closure from seed rule ids with **full traversal**
+ * under edge-follow policy (no maxRules / maxDepth / maxTokens caps).
+ * Semantic prune belongs to the auditor; prompt token budget is separate.
  * Section PART_OF / section REFERENCES are not auto-expanded.
  * Deep REFERENCES→REFERENCES require query hint overlap.
+ * REQUIRES_CHECK edges are always followed from nodes in the closure.
+ *
+ * @param _budget Ignored (deprecated). Kept for call-site compatibility.
  */
 export function expandRulesClosure(
   graph: RulesGraphDocument,
   seeds: string[],
-  budget: GraphExpandBudget = DEFAULT_GRAPH_EXPAND_BUDGET,
+  _budget: GraphExpandBudget = DEFAULT_GRAPH_EXPAND_BUDGET,
   hints: GraphExpandHints = {},
 ): GraphExpandResult {
   const byRef = new Map(graph.nodes.map((n) => [n.ruleRef, n]));
@@ -46,23 +52,18 @@ export function expandRulesClosure(
   const preferred = new Set(
     (hints.preferredRuleRefs ?? []).map((r) => r.trim().toLowerCase()),
   );
-  const seedSet = new Set(
-    uniqueRefs(seeds).map((s) => s.toLowerCase()),
-  );
 
   const expandedFrom = uniqueRefs(seeds).filter((id) => byRef.has(id));
   const visited = new Set<string>();
   const reachByRef = new Map<string, RuleReachKind>();
   const trail: ExpansionTrailEntry[] = [];
   let depthReached = 0;
-  let budgetHit = false;
-  let tokenEstimate = 0;
 
   type QueueItem = { ref: string; depth: number; reach: RuleReachKind };
   const queue: QueueItem[] = expandedFrom.map((ref) => ({
     ref,
     depth: 0,
-    reach: 'seed',
+    reach: 'seed' as RuleReachKind,
   }));
 
   while (queue.length > 0) {
@@ -78,38 +79,9 @@ export function expandRulesClosure(
       continue;
     }
 
-    const nextTokens = tokenEstimate + estimateTokens(node.text);
-    if (visited.size >= budget.maxRules || nextTokens > budget.maxTokens) {
-      budgetHit = true;
-      break;
-    }
-    if (item.depth > budget.maxDepth) {
-      budgetHit = true;
-      continue;
-    }
-
     visited.add(item.ref);
     reachByRef.set(item.ref, item.reach);
-    tokenEstimate = nextTokens;
     depthReached = Math.max(depthReached, item.depth);
-
-    if (item.depth >= budget.maxDepth) {
-      const pending = (outEdges.get(item.ref) ?? []).some((edge) =>
-        shouldFollowEdge(
-          edge,
-          node,
-          byRef,
-          visited,
-          item.reach,
-          hintTokens,
-          preferred,
-        ),
-      );
-      if (pending) {
-        budgetHit = true;
-      }
-      continue;
-    }
 
     for (const edge of outEdges.get(item.ref) ?? []) {
       if (visited.has(edge.to) || !byRef.has(edge.to)) {
@@ -148,14 +120,6 @@ export function expandRulesClosure(
             if (visited.has(childRef)) {
               continue;
             }
-            if (
-              visited.size +
-                queue.filter((q) => !visited.has(q.ref)).length >=
-              budget.maxRules
-            ) {
-              budgetHit = true;
-              break;
-            }
             trail.push({
               from: edge.from,
               to: childRef,
@@ -173,13 +137,6 @@ export function expandRulesClosure(
         continue;
       }
 
-      if (
-        visited.size + queue.filter((q) => !visited.has(q.ref)).length >=
-        budget.maxRules
-      ) {
-        budgetHit = true;
-        break;
-      }
       trail.push({
         from: edge.from,
         to: edge.to,
@@ -194,64 +151,11 @@ export function expandRulesClosure(
     }
   }
 
-  if (queue.some((q) => !visited.has(q.ref))) {
-    budgetHit = true;
-  }
-
-  let ruleSet = [...visited]
+  const ruleSet = [...visited]
     .map((id) => byRef.get(id))
     .filter((n): n is RulesGraphNode => Boolean(n));
 
-  let pruned = false;
-  let relevancePruned = false;
-  let droppedRefs: string[] = [];
-
-  if (budgetHit) {
-    const before = new Set(ruleSet.map((n) => n.ruleRef));
-    ruleSet = pruneRuleSet(
-      ruleSet,
-      expandedFrom,
-      hintTokens,
-      preferred,
-      reachByRef,
-      budget,
-    );
-    pruned = true;
-    droppedRefs = [...before].filter(
-      (r) => !ruleSet.some((n) => n.ruleRef === r),
-    );
-  }
-
-  const maxRelevant =
-    budget.maxRelevantRules ?? DEFAULT_GRAPH_EXPAND_BUDGET.maxRelevantRules!;
-  if (ruleSet.length > maxRelevant) {
-    const before = ruleSet.map((n) => n.ruleRef);
-    ruleSet = pruneRuleSet(
-      ruleSet,
-      expandedFrom,
-      hintTokens,
-      preferred,
-      reachByRef,
-      { ...budget, maxRules: maxRelevant },
-    );
-    relevancePruned = true;
-    pruned = true;
-    const kept = new Set(ruleSet.map((n) => n.ruleRef));
-    droppedRefs = uniqueRefs([
-      ...droppedRefs,
-      ...before.filter((r) => !kept.has(r)),
-    ]);
-  }
-
-  // Drop reach entries for pruned nodes.
-  const keptKeys = new Set(ruleSet.map((n) => n.ruleRef));
-  for (const key of [...reachByRef.keys()]) {
-    if (!keptKeys.has(key)) {
-      reachByRef.delete(key);
-    }
-  }
-
-  tokenEstimate = ruleSet.reduce(
+  const tokenEstimate = ruleSet.reduce(
     (sum, n) => sum + estimateTokens(n.text),
     0,
   );
@@ -265,13 +169,12 @@ export function expandRulesClosure(
     ruleSet,
     expandedFrom,
     depthReached,
-    budgetHit,
-    pruned,
-    relevancePruned,
-    droppedRefs: droppedRefs.slice(0, 40),
+    budgetHit: false,
+    pruned: false,
+    droppedRefs: [],
     reachByRef: reachRecord,
     crVersion: graph.crVersion,
-    expansionTrail: trail,
+    expansionTrail: trail.slice(0, 200),
     tokenEstimate,
   };
 }
@@ -279,6 +182,37 @@ export function expandRulesClosure(
 type FollowResult =
   | { ok: true; nextReach: RuleReachKind }
   | { ok: false; reason: string };
+
+/**
+ * Whether expand would follow this edge (shared with auditor gap policy).
+ * Does not treat visited targets as followable for gap purposes when `ignoreVisited`.
+ */
+export function wouldFollowEdge(
+  edge: RulesGraphEdge,
+  fromNode: RulesGraphNode,
+  byRef: Map<string, RulesGraphNode>,
+  fromReach: RuleReachKind,
+  hintTokens: Set<string>,
+  preferred: Set<string>,
+  opts: { visited?: Set<string>; ignoreVisited?: boolean } = {},
+): FollowResult {
+  const visited = opts.visited ?? new Set<string>();
+  if (!opts.ignoreVisited && visited.has(edge.to)) {
+    return { ok: false, reason: 'missing_or_visited' };
+  }
+  if (!byRef.has(edge.to)) {
+    return { ok: false, reason: 'missing_or_visited' };
+  }
+  return shouldFollowEdge(
+    edge,
+    fromNode,
+    byRef,
+    opts.ignoreVisited ? new Set() : visited,
+    fromReach,
+    hintTokens,
+    preferred,
+  );
+}
 
 function shouldFollowEdge(
   edge: RulesGraphEdge,
@@ -300,10 +234,18 @@ function shouldFollowEdge(
     if (fromKind === 'section') {
       return { ok: false, reason: 'section_part_of_blocked' };
     }
-    // Stay in seed lineage when walking PART_OF from seed/part_of.
-    const next: RuleReachKind =
-      fromReach === 'seed' || fromReach === 'part_of' ? 'part_of' : fromReach;
-    return { ok: true, nextReach: next };
+    // Catalog REQUIRES_CHECK targets (e.g. 704.5) must not fan out every
+    // lettered sibling — those inherit pin budget and crowd out real checks.
+    if (fromReach === 'requires_check') {
+      return { ok: false, reason: 'requires_check_part_of_blocked' };
+    }
+    // PART_OF always continues as part_of (never inherit requires_check).
+    return { ok: true, nextReach: 'part_of' };
+  }
+
+  if (edge.type === 'REQUIRES_CHECK') {
+    // Procedural deps always follow (core); never blocked as section refs.
+    return { ok: true, nextReach: 'requires_check' };
   }
 
   if (edge.type === 'REFERENCES' || edge.type === 'OVERRIDES') {
@@ -355,21 +297,33 @@ function pickSectionChildren(
   return scored.slice(0, limit).map((s) => s.ref);
 }
 
-function pruneRuleSet(
+/**
+ * Semantic relevance scoring for the auditor (not used by mechanical expand).
+ */
+export function scoreNodesForAuditorPrune(
   nodes: RulesGraphNode[],
   seeds: string[],
   hintTokens: Set<string>,
   preferred: Set<string>,
-  reachByRef: Map<string, RuleReachKind>,
-  budget: GraphExpandBudget,
-): RulesGraphNode[] {
+  reachByRef: Map<string, RuleReachKind> | Record<string, RuleReachKind>,
+  requiredCheckKeys: Set<string>,
+): { node: RulesGraphNode; score: number }[] {
   const seedSet = new Set(seeds.map((s) => s.toLowerCase()));
+  const reachOf = (ref: string): RuleReachKind => {
+    if (reachByRef instanceof Map) {
+      return reachByRef.get(ref) ?? 'ref_peripheral';
+    }
+    return reachByRef[ref] ?? 'ref_peripheral';
+  };
   const scored = nodes.map((node) => {
     const key = node.ruleRef.toLowerCase();
-    const reach = reachByRef.get(node.ruleRef) ?? 'ref_peripheral';
+    const reach = reachOf(node.ruleRef);
     let score = 0;
     if (seedSet.has(key) || reach === 'seed') {
       score += 1000;
+    }
+    if (requiredCheckKeys.has(key) || reach === 'requires_check') {
+      score += 900;
     }
     if (reach === 'part_of') {
       score += 800;
@@ -395,21 +349,32 @@ function pruneRuleSet(
     return { node, score };
   });
   scored.sort((a, b) => b.score - a.score);
+  return scored;
+}
 
-  const kept: RulesGraphNode[] = [];
-  let tokens = 0;
-  for (const item of scored) {
-    if (kept.length >= budget.maxRules) {
-      break;
-    }
-    const cost = estimateTokens(item.node.text);
-    if (tokens + cost > budget.maxTokens) {
+/** Targets of REQUIRES_CHECK edges whose `from` is in the candidate set. */
+export function collectRequiresCheckTargets(
+  graph: RulesGraphDocument,
+  candidateRefs: readonly string[],
+): string[] {
+  const present = new Set(candidateRefs.map((r) => r.toLowerCase()));
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const edge of graph.edges) {
+    if (edge.type !== 'REQUIRES_CHECK') {
       continue;
     }
-    kept.push(item.node);
-    tokens += cost;
+    if (!present.has(edge.from.toLowerCase())) {
+      continue;
+    }
+    const key = edge.to.toLowerCase();
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    out.push(edge.to);
   }
-  return kept;
+  return out;
 }
 
 /**
@@ -431,7 +396,8 @@ export function partitionRuleTiers(
       if (
         kind === 'seed' ||
         kind === 'part_of' ||
-        kind === 'ref_from_seed'
+        kind === 'ref_from_seed' ||
+        kind === 'requires_check'
       ) {
         const canon = present.get(ref.toLowerCase()) ?? ref;
         if (present.has(ref.toLowerCase())) {
@@ -497,29 +463,53 @@ export function partitionRuleTiers(
   return { core, peripheral };
 }
 
-/** Sort nodes seeds → part_of → ref_from_seed → peripheral for prompt injection. */
+/**
+ * Sort for prompt injection by graph role:
+ * pins/REQUIRES_CHECK → seeds → PART_OF → REFERENCES (ref_from_seed) → peripheral.
+ */
 export function sortNodesByRelevance(
   nodes: RulesGraphNode[],
   seeds: string[],
   reachByRef?: Record<string, RuleReachKind>,
+  options: {
+    hintTokens?: Set<string>;
+    pinRefs?: string[];
+  } = {},
 ): RulesGraphNode[] {
   const seedSet = new Set(seeds.map((s) => s.toLowerCase()));
+  const pinSet = new Set(
+    (options.pinRefs ?? []).map((s) => s.trim().toLowerCase()),
+  );
+  const hintTokens = options.hintTokens ?? new Set<string>();
   const rank = (n: RulesGraphNode): number => {
+    const key = n.ruleRef.toLowerCase();
     const reach = reachByRef?.[n.ruleRef];
-    if (seedSet.has(n.ruleRef.toLowerCase()) || reach === 'seed') {
+    if (pinSet.has(key) || reach === 'requires_check') {
       return 0;
     }
-    if (reach === 'part_of') {
+    if (seedSet.has(key) || reach === 'seed') {
       return 1;
     }
-    if (reach === 'ref_from_seed') {
+    if (reach === 'part_of') {
       return 2;
     }
-    return 3;
+    if (reach === 'ref_from_seed') {
+      return 3;
+    }
+    return 4;
   };
-  return [...nodes].sort(
-    (a, b) => rank(a) - rank(b) || a.ruleRef.localeCompare(b.ruleRef),
-  );
+  return [...nodes].sort((a, b) => {
+    const dr = rank(a) - rank(b);
+    if (dr !== 0) {
+      return dr;
+    }
+    const ha = tokenOverlap(a.text, hintTokens);
+    const hb = tokenOverlap(b.text, hintTokens);
+    if (ha !== hb) {
+      return hb - ha;
+    }
+    return a.ruleRef.localeCompare(b.ruleRef);
+  });
 }
 
 function buildHintTokens(hints: GraphExpandHints): Set<string> {
@@ -558,13 +548,20 @@ export function classifyGranularity(ruleId: string): 'rule' | 'section' {
 
 export function inferNodeKind(
   ruleId: string,
-): 'section' | 'keyword' | 'rule' {
+): 'section' | 'keyword' | 'rule' | 'subrule' {
   const rid = ruleId.trim();
   if (/^\d{3}$/.test(rid)) {
     return 'section';
   }
-  if (/^\d{3}\.\d+[a-z]?$/i.test(rid)) {
+  // Keyword ability family only (CR 702.x).
+  if (/^702\.\d+[a-z]?$/i.test(rid)) {
     return 'keyword';
+  }
+  if (/^\d{3}\.\d+[a-z]$/i.test(rid)) {
+    return 'subrule';
+  }
+  if (/^\d{3}\.\d+$/i.test(rid)) {
+    return 'rule';
   }
   return 'rule';
 }
@@ -598,67 +595,104 @@ export function formatClosurePassages(
   options: {
     seeds?: string[];
     reachByRef?: Record<string, RuleReachKind>;
+    pinRefs?: string[];
+    hintTokens?: Set<string>;
   } = {},
 ): string {
-  const ordered = sortNodesByRelevance(
-    nodes,
-    options.seeds ?? [],
-    options.reachByRef,
-  );
-  const lines: string[] = [
-    'Graph closure (CR excerpts — trust these rule ids):',
-  ];
-  let tokens = estimateTokens(lines[0] ?? '');
-  const injected: string[] = [];
-  for (const node of ordered) {
-    const block = `- CR ${node.ruleRef}: ${node.text}`;
-    const cost = estimateTokens(block);
-    if (tokens + cost > maxTokens) {
-      lines.push('- … (truncated by maxTokens)');
-      break;
-    }
-    lines.push(block);
-    injected.push(node.ruleRef);
-    tokens += cost;
-  }
-  return lines.join('\n');
+  return formatClosurePassagesWithRefs(nodes, maxTokens, options).text;
 }
 
-/** Same as formatClosurePassages but also returns which refs were injected. */
+/**
+ * Inject closure into the prompt. Pinned refs (REQUIRES_CHECK) are never truncated.
+ * Peripheral is truncated from the end when over maxTokens.
+ * If forced pins exceed maxTokens → pinOverflow (caller must mark coverage insufficient).
+ */
 export function formatClosurePassagesWithRefs(
   nodes: RulesGraphNode[],
   maxTokens: number,
   options: {
     seeds?: string[];
     reachByRef?: Record<string, RuleReachKind>;
+    pinRefs?: string[];
+    hintTokens?: Set<string>;
   } = {},
-): { text: string; injectedRuleRefs: string[] } {
+): {
+  text: string;
+  injectedRuleRefs: string[];
+  pinOverflow: boolean;
+  omittedPinRefs: string[];
+} {
+  const pinRefs = options.pinRefs ?? [];
+  const pinKeys = new Set(pinRefs.map((r) => r.toLowerCase()));
   const ordered = sortNodesByRelevance(
     nodes,
     options.seeds ?? [],
     options.reachByRef,
+    { hintTokens: options.hintTokens, pinRefs },
   );
-  const lines: string[] = [
-    'Graph closure (CR excerpts — trust these rule ids):',
-  ];
-  let tokens = estimateTokens(lines[0] ?? '');
+
+  const header = 'Graph closure (CR excerpts — trust these rule ids):';
+  let tokens = estimateTokens(header);
+  const lines: string[] = [header];
   const injectedRuleRefs: string[] = [];
-  for (const node of ordered) {
+  const deferredPeripheral: RulesGraphNode[] = [];
+  let pinOverflow = false;
+  const omittedPinRefs: string[] = [];
+
+  const append = (node: RulesGraphNode, force: boolean): boolean => {
     const block = `- CR ${node.ruleRef}: ${node.text}`;
     const cost = estimateTokens(block);
-    if (tokens + cost > maxTokens) {
-      lines.push('- … (truncated by maxTokens)');
-      break;
+    if (!force && tokens + cost > maxTokens) {
+      return false;
+    }
+    if (force && tokens + cost > maxTokens) {
+      pinOverflow = true;
     }
     lines.push(block);
     injectedRuleRefs.push(node.ruleRef);
     tokens += cost;
+    return true;
+  };
+
+  for (const node of ordered) {
+    const key = node.ruleRef.toLowerCase();
+    const reach = options.reachByRef?.[node.ruleRef];
+    const pinned = pinKeys.has(key) || reach === 'requires_check';
+    if (pinned) {
+      append(node, true);
+      continue;
+    }
+    if (!append(node, false)) {
+      deferredPeripheral.push(node);
+    }
   }
-  return { text: lines.join('\n'), injectedRuleRefs };
+
+  // Pins listed but absent from the node set also count as overflow/failure.
+  const injectedKeys = new Set(injectedRuleRefs.map((r) => r.toLowerCase()));
+  for (const pin of pinRefs) {
+    if (!injectedKeys.has(pin.toLowerCase())) {
+      omittedPinRefs.push(pin);
+      pinOverflow = true;
+    }
+  }
+
+  if (deferredPeripheral.length > 0) {
+    lines.push('- … (truncated by maxTokens)');
+  }
+
+  return { text: lines.join('\n'), injectedRuleRefs, pinOverflow, omittedPinRefs };
 }
 
-/** Deterministic interpretation steps from seeds + PART_OF children in the set. */
-export function buildFallbackInterpretationPlan(
+/** Soft cap so plans stay usable for small on-device models. */
+export const MAX_INTERPRETATION_STEPS = 10;
+
+/**
+ * Interpretation steps from expansion trail + edge types (not a ruleRefs dump).
+ * REQUIRES_CHECK steps are emitted immediately after their `from` node
+ * (seed or PART_OF target), not batched at the end.
+ */
+export function buildInterpretationPlanFromTrail(
+  trail: readonly ExpansionTrailEntry[],
   seeds: string[],
   ruleSet: RulesGraphNode[],
 ): { steps: { label: string; ruleRefs: string[] }[] } {
@@ -666,31 +700,105 @@ export function buildFallbackInterpretationPlan(
     ruleSet.map((n) => [n.ruleRef.toLowerCase(), n.ruleRef]),
   );
   const steps: { label: string; ruleRefs: string[] }[] = [];
-  for (const seed of uniqueRefs(seeds)) {
-    const refs: string[] = [];
-    const seedKey = seed.toLowerCase();
-    if (present.has(seedKey)) {
-      refs.push(present.get(seedKey)!);
+  /** Dedup by ruleRef — first (most dependency-relevant) occurrence wins. */
+  const seenRefs = new Set<string>();
+  const emittedChecks = new Set<string>();
+
+  const push = (label: string, ref: string): boolean => {
+    if (steps.length >= MAX_INTERPRETATION_STEPS) {
+      return false;
     }
-    for (const node of ruleSet) {
-      const key = node.ruleRef.toLowerCase();
-      if (key === seedKey) {
+    const key = ref.toLowerCase();
+    if (!present.has(key) || seenRefs.has(key)) {
+      return false;
+    }
+    seenRefs.add(key);
+    steps.push({ label, ruleRefs: [present.get(key)!] });
+    return true;
+  };
+
+  const checksFrom = (fromRef: string): ExpansionTrailEntry[] =>
+    trail.filter(
+      (t) =>
+        !t.skipped &&
+        t.type === 'REQUIRES_CHECK' &&
+        t.from.toLowerCase() === fromRef.toLowerCase(),
+    );
+
+  const emitChecksAfter = (fromRef: string): void => {
+    for (const t of checksFrom(fromRef)) {
+      const checkKey = `${t.from.toLowerCase()}→${t.to.toLowerCase()}`;
+      if (emittedChecks.has(checkKey)) {
         continue;
       }
-      if (
-        key.startsWith(`${seedKey}.`) ||
-        (key.startsWith(seedKey) && /[a-z]$/i.test(key))
-      ) {
-        refs.push(node.ruleRef);
-      }
+      emittedChecks.add(checkKey);
+      push(`After ${t.from}, check ${t.to}`, t.to);
     }
-    if (refs.length === 0) {
+  };
+
+  for (const seed of uniqueRefs(seeds)) {
+    if (!present.has(seed.toLowerCase())) {
       continue;
     }
-    steps.push({
-      label: `Apply ${seed}`,
-      ruleRefs: uniqueRefs(refs),
-    });
+    push(`Apply ${seed}`, seed);
+    emitChecksAfter(seed);
   }
+
+  const followed = trail
+    .filter((t) => !t.skipped && t.type !== 'REQUIRES_CHECK')
+    .slice()
+    .sort((a, b) => a.depth - b.depth);
+
+  for (const t of followed) {
+    if (steps.length >= MAX_INTERPRETATION_STEPS) {
+      break;
+    }
+    if (t.type === 'PART_OF') {
+      push(`Apply ${t.to} in context of ${t.from}`, t.to);
+      emitChecksAfter(t.to);
+    } else if (t.type === 'REFERENCES' || t.type === 'OVERRIDES') {
+      push(`Consult ${t.to}`, t.to);
+      emitChecksAfter(t.to);
+    }
+  }
+
+  // Any REQUIRES_CHECK whose `from` never appeared as seed/PART_OF/ref target.
+  for (const t of trail) {
+    if (steps.length >= MAX_INTERPRETATION_STEPS) {
+      break;
+    }
+    if (t.skipped || t.type !== 'REQUIRES_CHECK') {
+      continue;
+    }
+    const checkKey = `${t.from.toLowerCase()}→${t.to.toLowerCase()}`;
+    if (emittedChecks.has(checkKey)) {
+      continue;
+    }
+    emittedChecks.add(checkKey);
+    push(`After ${t.from}, check ${t.to}`, t.to);
+  }
+
   return { steps };
+}
+
+/** @deprecated Prefer buildInterpretationPlanFromTrail */
+export function buildFallbackInterpretationPlan(
+  seeds: string[],
+  ruleSet: RulesGraphNode[],
+  edges: readonly RulesGraphEdge[] = [],
+  trail: readonly ExpansionTrailEntry[] = [],
+): { steps: { label: string; ruleRefs: string[] }[] } {
+  if (trail.length > 0) {
+    return buildInterpretationPlanFromTrail(trail, seeds, ruleSet);
+  }
+  // Minimal seed + REQUIRES_CHECK from edges when no trail.
+  const synthetic: ExpansionTrailEntry[] = edges
+    .filter((e) => e.type === 'REQUIRES_CHECK')
+    .map((e) => ({
+      from: e.from,
+      to: e.to,
+      type: e.type,
+      depth: 1,
+    }));
+  return buildInterpretationPlanFromTrail(synthetic, seeds, ruleSet);
 }

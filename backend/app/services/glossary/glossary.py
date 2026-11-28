@@ -103,23 +103,33 @@ def find_in_document(
     return None
 
 
+# ISO 639-2 → 639-1 aliases models sometimes emit instead of BCP-47 primary tags.
+_ISO639_2_TO_1 = {
+    "por": "pt",
+    "eng": "en",
+    "spa": "es",
+    "fra": "fr",
+    "fre": "fr",
+    "deu": "de",
+    "ger": "de",
+    "ita": "it",
+}
+
+
 def _locale_from_hint(language_hint: str | None) -> str:
     if not language_hint:
         return "en"
     code = language_hint.strip().lower().replace("_", "-")
-    if code.startswith("pt"):
+    primary = code.split("-", 1)[0]
+    primary = _ISO639_2_TO_1.get(primary, primary)
+    if primary in {"pt", "en", "es", "fr", "de", "it"}:
+        return primary
+    # Legacy region tags like ptbr without hyphen.
+    if primary.startswith("pt"):
         return "pt"
-    if code.startswith("en"):
+    if primary.startswith("en"):
         return "en"
-    if code.startswith("es"):
-        return "es"
-    if code.startswith("fr"):
-        return "fr"
-    if code.startswith("de"):
-        return "de"
-    if code.startswith("it"):
-        return "it"
-    return code.split("-")[0]
+    return primary
 
 
 def _wizards_locale_path(locale: str) -> str:

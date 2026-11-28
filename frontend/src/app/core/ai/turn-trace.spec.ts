@@ -129,6 +129,23 @@ describe('turn-trace helpers', () => {
     expect(turnWallClockMs(builder.finish())).toBe(1200);
   });
 
+  it('turnWallClockMs with live extends to now between completed spans', () => {
+    const builder = new TurnTraceBuilder('t1', 'c1');
+    const a = endSpan(startSpan('input', 'classifying'), {
+      ok: true,
+      summary: 'a',
+    });
+    builder.add({
+      ...a,
+      startedAt: '2020-01-01T00:00:00.000Z',
+      endedAt: '2020-01-01T00:00:00.100Z',
+    });
+    const finished = builder.finish();
+    expect(turnWallClockMs(finished)).toBe(100);
+    const now = Date.parse('2020-01-01T00:00:02.000Z');
+    expect(turnWallClockMs(finished, now, { live: true })).toBe(2000);
+  });
+
   it('TurnTraceBuilder upsert replaces by id', () => {
     const builder = new TurnTraceBuilder('t1', 'c1');
     const open = startSpan('llm_generate_answer', 'generating');

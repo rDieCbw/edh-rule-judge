@@ -1,29 +1,41 @@
 # `frontend/src/app/core/rag/rules-auditor.ts`
 
-Generated API reference. Symbols: **6**.
+Generated API reference. Symbols: **18**.
 
 ## Reverse call index (same-file)
 
-- `charAt` ← `seedCovered`
-- `filter` ← `auditRuleCoverage`, `isComplexityClass`
-- `has` ← `auditRuleCoverage`, `seedCovered`
+- `add` ← `auditRuleCoverage`
+- `buildCatalogCoverage` ← `auditRuleCoverage`
+- `buildHintTokenSet` ← `auditRuleCoverage`
+- `charAt` ← `refCoveredInSet`
+- `classifyGranularity` ← `auditRuleCoverage`
+- `collectRequiresCheckTargets` ← `auditRuleCoverage`
+- `derive` ← `auditRuleCoverage`
+- `deriveCoverageRegime` ← `auditRuleCoverage`, `derive`
+- `filter` ← `auditRuleCoverage`, `buildCatalogCoverage`, `isComplexityClass`
+- `get` ← `auditRuleCoverage`
+- `has` ← `auditRuleCoverage`, `refCoveredInSet`
 - `isComplexityClass` ← `auditRuleCoverage`
 - `join` ← `auditRuleCoverage`
-- `map` ← `auditRuleCoverage`, `isComplexityClass`
-- `push` ← `auditRuleCoverage`
-- `seedCovered` ← `auditRuleCoverage`
+- `map` ← `auditRuleCoverage`, `buildCatalogCoverage`, `isComplexityClass`
+- `push` ← `auditRuleCoverage`, `buildCatalogCoverage`
+- `refCoveredInSet` ← `auditRuleCoverage`, `buildCatalogCoverage`
+- `scoreNodesForAuditorPrune` ← `auditRuleCoverage`
+- `set` ← `auditRuleCoverage`
 - `slice` ← `auditRuleCoverage`, `isComplexityClass`
-- `some` ← `isComplexityClass`, `seedCovered`
-- `startsWith` ← `isComplexityClass`, `seedCovered`
-- `test` ← `auditRuleCoverage`, `seedCovered`
-- `toLowerCase` ← `auditRuleCoverage`, `isComplexityClass`, `seedCovered`
-- `trim` ← `auditRuleCoverage`, `seedCovered`
+- `some` ← `auditRuleCoverage`, `isComplexityClass`, `refCoveredInSet`
+- `startsWith` ← `isComplexityClass`, `refCoveredInSet`
+- `test` ← `refCoveredInSet`
+- `toLowerCase` ← `auditRuleCoverage`, `buildCatalogCoverage`, `isComplexityClass`, `refCoveredInSet`
+- `trim` ← `auditRuleCoverage`, `buildCatalogCoverage`, `refCoveredInSet`
+- `wouldFollowEdge` ← `auditRuleCoverage`
+- `wrap` ← `auditRuleCoverage`
 
 ## Symbols
 
 ### `AuditorCoverage`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:3`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:20`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `'complete' | 'gaps' | 'undecidable'`
@@ -31,18 +43,81 @@ Generated API reference. Symbols: **6**.
 
 ### `AuditorReason`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:5`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:22`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `| 'complete'
   | 'genuine_gap'
-  | 'budget_pruned'
   | 'complexity_class'`
+- **Called by:** see module reverse index / flow diagrams
+
+### `AuditorScope`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:28`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `'local' | 'global'`
+- **Called by:** see module reverse index / flow diagrams
+
+### `CoverageRegime`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:34`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `'guaranteed' | 'best_effort' | 'insufficient'`
+- **Called by:** see module reverse index / flow diagrams
+
+### `InsufficientReason`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:37`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `'pathological_state'`
+- **Called by:** see module reverse index / flow diagrams
+
+### `DegradedReason`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:43`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `'parse_failure' | 'citation_warning'`
+- **Called by:** see module reverse index / flow diagrams
+
+### `CoverageCause`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:46`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `'catalog_gap'`
+- **Called by:** see module reverse index / flow diagrams
+
+### `CatalogCoverage`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:48`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `{
+  applicableRequiresChecks: string[];
+  present: string[];
+  missing: string[];
+}`
+- **Called by:** see module reverse index / flow diagrams
+
+### `CoverageDerivation`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:54`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `{
+  coverageRegime: CoverageRegime;
+  insufficientReason?: InsufficientReason;
+  coverageCause?: CoverageCause;
+}`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `AuditorResult`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:11`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:60`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -51,31 +126,111 @@ Generated API reference. Symbols: **6**.
   round: number;
   decision: string;
   reason: AuditorReason;
-  regime: 'local' | 'global';
+  /** Complexity scope (local finite vs global/undecidable). */
+  scope: AuditorScope;
+  /** Catalog honesty for the turn. */
+  coverageRegime: CoverageRegime;
+  catalogCoverage: CatalogCoverage;
+  /** Present when coverageRegime === insufficient. */
+  insufficientReason?: InsufficientReason;
+  /** Present when coverageRegime === best_effort due to catalog incompleteness. */
+  coverageCause?: CoverageCause;
+}`
+- **Called by:** see module reverse index / flow diagrams
+
+### `AuditorPassResult`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:77`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `{
+  audit: AuditorResult;
+  finalRuleSet: RulesGraphNode[];
+  auditorDroppedRefs: DroppedRef[];
+  resurrectedRefs: string[];
+  requiredChecks: string[];
 }`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `auditRuleCoverage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:27`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:93`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `input`: `{
   ruleSet: RulesGraphNode[];
   glossaryRuleIds: string[];
-  budgetHit: boolean;
-  pruned?: boolean;
+  /** @deprecated Ignored — expand no longer truncates. */
+  budgetHit?: boolean;
+  droppedRefs?: DroppedRef[];
   round: number;
   unmappedKeywords?: string[];
+  graph?: RulesGraphDocument;
+  hints?: GraphExpandHints;
+  reachByRef?: Record<string, RuleReachKind>;
+  maxRelevantRules?: number;
 }`
-- **Returns:** `AuditorResult`
-- **Calls:** `/^\d{3}$/.test()`, `g.trim()`, `gaps.map((g) => g.trim()).filter()`, `gaps.map()`, `gaps.push()`, `input.ruleSet.map()`, `input.unmappedKeywords?.join()`, `isComplexityClass()`, `n.ruleRef.toLowerCase()`, `present.has()`, `ref.toLowerCase()`, `ref.trim()`, `seedCovered()`, `uniqueGaps.slice()`, `uniqueGaps.slice(0, 12).join()`
+- **Returns:** `AuditorPassResult`
+- **Calls:** `(input.hints?.preferredRuleRefs ?? []).map()`, `auditorDroppedRefs.push()`, `buildCatalogCoverage()`, `buildHintTokenSet()`, `byRef.get()`, `byRef.set()`, `candidateKeys.has()`, `candidateKeysForSources.has()`, `candidates.map()`, `check.toLowerCase()`, `checkSourceKeys.add()`, `checkSourceKeys.has()`, `classifyGranularity()`, `collectRequiresCheckTargets()`, `derive()`, `deriveCoverageRegime()`, `drop.ref.toLowerCase()`, `edge.from.toLowerCase()`, `edge.to.toLowerCase()`, `g.trim()`, `gaps.map((g) => g.trim()).filter()`, `gaps.map()`, `gaps.push()`, `graphByRef.has()`, `graphByRef.set()`, `input.glossaryRuleIds.some()`, `input.unmappedKeywords?.join()`, `isComplexityClass()`, `item.node.ruleRef.toLowerCase()`, `kept.push()`, `keptKeys.add()`, `keptKeys.has()`, `n.ruleRef.toLowerCase()`, `r.toLowerCase()`, `r.trim()`, `r.trim().toLowerCase()`, `refCoveredInSet()`, `requiredChecks.map()`, `requiredKeys.has()`, `resurrectedRefs.push()`, `resurrectedRefs.some()`, `s.toLowerCase()`, `scoreNodesForAuditorPrune()`, `uniqueGaps.slice()`, `uniqueGaps.slice(0, 12).join()`, `working.map()`, `working.push()`, `workingKeys.add()`, `workingKeys.has()`, `wouldFollowEdge()`, `wrap()`
 - **Called by:** see module reverse index / flow diagrams
+
+### `derive`
+- **Kind:** const-fn
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:295`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `gapsList`: `string[]`
+- **Returns:** `unknown`
+- **Calls:** `deriveCoverageRegime()`
+- **Called by:** `auditRuleCoverage`
+
+### `buildCatalogCoverage`
+- **Kind:** function
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:391`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `requiredChecks`: `string[]`
+  - `finalRuleSet`: `RulesGraphNode[]`
+- **Returns:** `CatalogCoverage`
+- **Calls:** `finalRuleSet.map()`, `missing.push()`, `n.ruleRef.toLowerCase()`, `present.push()`, `r.trim()`, `refCoveredInSet()`, `requiredChecks.map((r) => r.trim()).filter()`, `requiredChecks.map()`
+- **Called by:** `auditRuleCoverage`
+
+### `deriveCoverageRegime`
+- **Kind:** function
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:420`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `input`: `{
+  gaps: string[];
+  catalog: CatalogCoverage;
+  pathological?: boolean;
+}`
+- **Returns:** `CoverageDerivation`
+- **Calls:** *(none in body)*
+- **Called by:** `auditRuleCoverage`, `derive`
+
+### `wrap`
+- **Kind:** function
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:440`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `audit`: `AuditorResult`
+  - `finalRuleSet`: `RulesGraphNode[]`
+  - `auditorDroppedRefs`: `DroppedRef[]`
+  - `resurrectedRefs`: `string[]`
+  - `requiredChecks`: `string[]`
+- **Returns:** `AuditorPassResult`
+- **Calls:** *(none in body)*
+- **Called by:** `auditRuleCoverage`
 
 ### `isComplexityClass`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:116`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:456`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -88,10 +243,10 @@ Generated API reference. Symbols: **6**.
   ].map()`, `prefix.slice()`, `r.startsWith()`, `r.toLowerCase()`, `refs.some()`, `ruleSet.map()`
 - **Called by:** `auditRuleCoverage`
 
-### `seedCovered`
+### `refCoveredInSet`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:131`
-- **Export:** no
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:471`
+- **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `seed`: `string`
@@ -99,4 +254,4 @@ Generated API reference. Symbols: **6**.
   - `ruleSet`: `RulesGraphNode[]`
 - **Returns:** `boolean`
 - **Calls:** `/[a-z]/i.test()`, `n.ruleRef.toLowerCase()`, `present.has()`, `ref.charAt()`, `ref.startsWith()`, `ruleSet.some()`, `seed.trim()`, `seed.trim().toLowerCase()`
-- **Called by:** `auditRuleCoverage`
+- **Called by:** `auditRuleCoverage`, `buildCatalogCoverage`

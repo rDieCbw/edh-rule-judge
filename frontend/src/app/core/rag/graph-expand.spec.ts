@@ -1,5 +1,6 @@
 import {
   buildFallbackInterpretationPlan,
+  buildInterpretationPlanFromTrail,
   expandRulesClosure,
   formatClosurePassagesWithRefs,
   partitionRuleTiers,
@@ -139,16 +140,71 @@ describe('expandRulesClosure relevance tiers', () => {
     expect(result.ruleSet.map((n) => n.ruleRef)).toEqual(['SEC']);
   });
 
-  it('relevance-prunes when over maxRelevantRules', () => {
+  it('does not relevance-prune or set budgetHit on full traversal', () => {
     const result = expandRulesClosure(
       fixtureGraph(),
       ['S'],
-      { maxRules: 40, maxDepth: 3, maxTokens: 8000, maxRelevantRules: 2 },
+      undefined,
       { queryText: 'alpha', englishCanonicals: ['alpha'] },
     );
-    expect(result.ruleSet.length).toBeLessThanOrEqual(2);
-    expect(result.relevancePruned).toBe(true);
     expect(result.ruleSet.map((n) => n.ruleRef)).toContain('S');
+    expect(result.budgetHit).toBe(false);
+    expect(result.pruned).toBe(false);
+    expect(result.droppedRefs).toEqual([]);
+  });
+
+  it('returns full reachable REFERENCES fan-out without truncation', () => {
+    const many = Array.from({ length: 50 }, (_, i) => `9.${i}`);
+    const graph = fixtureGraph();
+    graph.nodes.push(
+      ...many.map((ruleRef) => ({
+        ruleRef,
+        text: `Child ${ruleRef} body with enough text.`,
+        parentRef: null as string | null,
+        subrules: [] as string[],
+        references: [] as string[],
+        overrides: [] as string[],
+        layer: null as string | null,
+        nodeKind: 'rule' as const,
+      })),
+    );
+    graph.edges.push(
+      ...many.map((to) => ({
+        from: 'S',
+        to,
+        type: 'REFERENCES' as const,
+        granularity: 'rule' as const,
+      })),
+    );
+    const result = expandRulesClosure(graph, ['S']);
+    expect(result.budgetHit).toBe(false);
+    expect(result.ruleSet.length).toBeGreaterThanOrEqual(many.length);
+    for (const ref of many) {
+      expect(result.ruleSet.map((n) => n.ruleRef)).toContain(ref);
+    }
+  });
+
+  it('always follows REQUIRES_CHECK edges', () => {
+    const graph = fixtureGraph();
+    graph.nodes.push({
+      ruleRef: '704.5f',
+      text: 'Creature with lethal damage is destroyed.',
+      parentRef: '704.5',
+      subrules: [],
+      references: [],
+      overrides: [],
+      layer: null,
+      nodeKind: 'rule',
+    });
+    graph.edges.push({
+      from: 'S.b',
+      to: '704.5f',
+      type: 'REQUIRES_CHECK',
+      granularity: 'rule',
+    });
+    const result = expandRulesClosure(graph, ['S']);
+    expect(result.ruleSet.map((n) => n.ruleRef)).toContain('704.5f');
+    expect(result.reachByRef['704.5f']).toBe('requires_check');
   });
 
   it('formats closure with seeds first', () => {
@@ -164,13 +220,150 @@ describe('expandRulesClosure relevance tiers', () => {
     expect(text).toContain('CR S:');
   });
 
-  it('builds fallback interpretation steps from seeds', () => {
+  it('builds interpretation steps from expansion trail', () => {
     const closure = expandRulesClosure(fixtureGraph(), ['S']);
-    const plan = buildFallbackInterpretationPlan(['S'], closure.ruleSet);
-    expect(plan.steps.length).toBeGreaterThanOrEqual(1);
-    expect(plan.steps[0]?.ruleRefs).toEqual(
-      expect.arrayContaining(['S', 'S.b']),
+    const plan = buildFallbackInterpretationPlan(
+      ['S'],
+      closure.ruleSet,
+      [],
+      closure.expansionTrail,
     );
+    expect(plan.steps.length).toBeGreaterThanOrEqual(1);
+    expect(plan.steps[0]?.label).toMatch(/^Apply /);
+    expect(plan.steps.some((s) => s.ruleRefs.includes('S'))).toBe(true);
+  });
+
+  it('orders REQUIRES_CHECK steps immediately after the from-rule', () => {
+    const graph = fixtureGraph();
+    graph.nodes.push({
+      ruleRef: '704.5f',
+      text: 'Creature with lethal damage is destroyed.',
+      parentRef: '704.5',
+      subrules: [],
+      references: [],
+      overrides: [],
+      layer: null,
+      nodeKind: 'rule',
+    });
+    graph.edges.push({
+      from: 'S.b',
+      to: '704.5f',
+      type: 'REQUIRES_CHECK',
+      granularity: 'rule',
+    });
+    const closure = expandRulesClosure(graph, ['S']);
+    const plan = buildInterpretationPlanFromTrail(
+      closure.expansionTrail,
+      ['S'],
+      closure.ruleSet,
+    );
+    const partIdx = plan.steps.findIndex((s) =>
+      s.label.includes('Apply S.b in context of'),
+    );
+    const checkIdx = plan.steps.findIndex((s) =>
+      s.label.startsWith('After S.b, check'),
+    );
+    expect(partIdx).toBeGreaterThanOrEqual(0);
+    expect(checkIdx).toBe(partIdx + 1);
+  });
+
+  it('does not PART_OF-fan-out children of a REQUIRES_CHECK target', () => {
+    const graph = fixtureGraph();
+    graph.nodes.push(
+      {
+        ruleRef: '704.5',
+        text: 'State-based actions.',
+        parentRef: null,
+        subrules: ['704.5f', '704.5u'],
+        references: [],
+        overrides: [],
+        layer: null,
+        nodeKind: 'rule',
+      },
+      {
+        ruleRef: '704.5f',
+        text: 'Lethal damage.',
+        parentRef: '704.5',
+        subrules: [],
+        references: [],
+        overrides: [],
+        layer: null,
+        nodeKind: 'subrule',
+      },
+      {
+        ruleRef: '704.5u',
+        text: 'Unrelated SBA.',
+        parentRef: '704.5',
+        subrules: [],
+        references: [],
+        overrides: [],
+        layer: null,
+        nodeKind: 'subrule',
+      },
+    );
+    graph.edges.push(
+      {
+        from: 'S.b',
+        to: '704.5',
+        type: 'REQUIRES_CHECK',
+        granularity: 'rule',
+      },
+      {
+        from: 'S.b',
+        to: '704.5f',
+        type: 'REQUIRES_CHECK',
+        granularity: 'rule',
+      },
+      { from: '704.5', to: '704.5f', type: 'PART_OF', granularity: 'rule' },
+      { from: '704.5', to: '704.5u', type: 'PART_OF', granularity: 'rule' },
+    );
+    const result = expandRulesClosure(graph, ['S']);
+    const refs = result.ruleSet.map((n) => n.ruleRef);
+    expect(refs).toContain('704.5');
+    expect(refs).toContain('704.5f');
+    expect(refs).not.toContain('704.5u');
+    expect(
+      result.expansionTrail.some(
+        (t) => t.skipped && t.reason === 'requires_check_part_of_blocked',
+      ),
+    ).toBe(true);
+  });
+
+  it('never truncates pinned REQUIRES_CHECK refs from inject', () => {
+    const nodes = [
+      {
+        ruleRef: '702.158',
+        text: 'A'.repeat(400),
+        parentRef: null,
+        subrules: [],
+        references: [],
+        overrides: [],
+        layer: null,
+      },
+      {
+        ruleRef: '704.5f',
+        text: 'Lethal damage destroys the creature. ' + 'B'.repeat(800),
+        parentRef: null,
+        subrules: [],
+        references: [],
+        overrides: [],
+        layer: null,
+      },
+    ];
+    const { injectedRuleRefs, pinOverflow } = formatClosurePassagesWithRefs(
+      nodes,
+      40,
+      {
+        seeds: ['702.158'],
+        reachByRef: {
+          '702.158': 'seed',
+          '704.5f': 'requires_check',
+        },
+        pinRefs: ['704.5f'],
+      },
+    );
+    expect(injectedRuleRefs).toContain('704.5f');
+    expect(pinOverflow).toBe(true);
   });
 
   it('partitions core vs peripheral from reach map', () => {

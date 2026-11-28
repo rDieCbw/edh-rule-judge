@@ -1,6 +1,7 @@
 export * from './contracts';
 export * from './tokens';
 export * from './rules-graph.types';
+// ExpansionTrailEntry, DroppedRef, etc. via rules-graph.types
 export { chunkComprehensiveRules, formatRuleEmbedText } from './rules-chunker';
 export { hybridRetrieve, reciprocalRankFusion } from './hybrid-retrieve';
 export {
@@ -18,19 +19,38 @@ export { RulesGraphService } from './rules-graph.service';
 export {
   buildFallbackInterpretationPlan,
   buildHintTokenSet,
+  buildInterpretationPlanFromTrail,
+  collectRequiresCheckTargets,
   expandRulesClosure,
   formatClosurePassages,
   formatClosurePassagesWithRefs,
+  MAX_INTERPRETATION_STEPS,
   partitionRuleTiers,
+  scoreNodesForAuditorPrune,
   sortNodesByRelevance,
   tokenOverlap,
   uniqueRefs,
+  wouldFollowEdge,
 } from './graph-expand';
 export { resolveEntityBuckets } from './entity-resolution';
-export { auditRuleCoverage } from './rules-auditor';
+export {
+  auditRuleCoverage,
+  buildCatalogCoverage,
+  deriveCoverageRegime,
+  refCoveredInSet,
+} from './rules-auditor';
 export type {
   AuditorCoverage,
+  AuditorPassResult,
   AuditorReason,
   AuditorResult,
+  AuditorScope,
+  CatalogCoverage,
+  CoverageCause,
+  CoverageDerivation,
+  CoverageRegime,
+  DegradedReason,
+  InsufficientReason,
+  QuestionKind,
 } from './rules-auditor';
 export type { EntityDecomposition } from './entity-resolution';

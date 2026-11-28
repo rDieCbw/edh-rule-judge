@@ -20,19 +20,22 @@ from app.services.comprehensive_rules.comprehensive_rules import (
 
 _DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "comprehensive_rules"
 DEFAULT_GRAPH_PATH = _DATA_DIR / "graph.json"
+REQUIRES_CHECK_PATH = _DATA_DIR / "requires_check.json"
 GLOSSARY_PATH = (
     Path(__file__).resolve().parents[2] / "data" / "glossary" / "keywords.json"
 )
 
+# Strict precedence cues only — "except as specified in" is REFERENCES, not OVERRIDES.
 _OVERRIDE_CUES = (
     "instead of",
-    "except as",
     "notwithstanding",
     "this rule takes precedence",
     "takes precedence over",
 )
 
 _RULE_ID_IN_TEXT = re.compile(r"\b(\d{3}(?:\.\d+[a-z]*)?)\b", re.IGNORECASE)
+_SECTION_REF_RE = re.compile(r"\bsee section\s+(\d+)\b", re.IGNORECASE)
+_LAYER_IN_TEXT_RE = re.compile(r"\blayer\s+([1-7])\b", re.IGNORECASE)
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
 
 _graph_override: Path | None = None
@@ -54,15 +57,34 @@ def classify_rule_granularity(rule_id: str) -> EdgeGranularity:
 
 
 def classify_node_kind(rule_id: str) -> str:
+    """Structural kind: section root, 702 keyword ability, lettered subrule, or rule."""
     rid = rule_id.strip()
     if re.fullmatch(r"\d{3}", rid):
         return "section"
-    # Keyword ability family members: 702.x / 702.xletter
+    # Keyword ability family only (CR 702.x).
     if re.fullmatch(r"702\.\d+[a-z]?", rid, flags=re.IGNORECASE):
         return "keyword"
-    if re.fullmatch(r"\d{3}\.\d+[a-z]?", rid, flags=re.IGNORECASE):
-        return "keyword"
+    if re.fullmatch(r"\d{3}\.\d+[a-z]", rid, flags=re.IGNORECASE):
+        return "subrule"
+    if re.fullmatch(r"\d{3}\.\d+", rid, flags=re.IGNORECASE):
+        return "rule"
     return "rule"
+
+
+def map_major_section_to_root(section_num: str, known_ids: set[str]) -> str | None:
+    """Map 'See section N' → three-digit root (N → N00) when that node exists."""
+    raw = section_num.strip()
+    if not raw.isdigit():
+        return None
+    n = int(raw)
+    if n < 1 or n > 9:
+        return None
+    candidate = f"{n}00"
+    if candidate in known_ids:
+        return candidate
+    if raw in known_ids:
+        return raw
+    return candidate
 
 
 def build_rules_graph(
@@ -107,10 +129,13 @@ def build_rules_graph(
             )
         )
 
+    known_ids = set(by_id.keys())
+
     for rule in doc.rules:
-        layer = _layer_for(rule.rule_id)
+        layer = _layer_for(rule.rule_id, rule.text)
         override_refs = _override_refs_same_sentence(rule)
         overrides = [ref for ref in override_refs if ref in by_id and ref != rule.rule_id]
+        section_refs = _section_refs_from_text(rule.text, known_ids)
 
         nodes.append(
             RulesGraphNode(
@@ -120,6 +145,7 @@ def build_rules_graph(
                 subrules=list(rule.children_ids),
                 references=list(rule.cross_references),
                 overrides=overrides,
+                sectionReferences=section_refs,
                 layer=layer,
                 nodeKind=classify_node_kind(rule.rule_id),  # type: ignore[arg-type]
             )
@@ -130,6 +156,14 @@ def build_rules_graph(
 
         for ref in rule.cross_references:
             add_edge(rule.rule_id, ref, "REFERENCES")
+
+        for ref in section_refs:
+            add_edge(
+                rule.rule_id,
+                ref,
+                "REFERENCES",
+                granularity="section",
+            )
 
         for ref in overrides:
             add_edge(rule.rule_id, ref, "OVERRIDES")
@@ -143,6 +177,8 @@ def build_rules_graph(
                 granularity="section",
             )
 
+    _add_requires_check_edges(add_edge, REQUIRES_CHECK_PATH)
+
     by_keyword = _build_keyword_index(glossary_path or GLOSSARY_PATH)
     return RulesGraphDocument(
         crVersion=doc.metadata.version,
@@ -150,6 +186,37 @@ def build_rules_graph(
         edges=edges,
         byKeyword=by_keyword,
     )
+
+
+def _add_requires_check_edges(
+    add_edge: object,
+    catalog_path: Path,
+) -> None:
+    """Load procedural REQUIRES_CHECK edges from the versioned catalog."""
+    if not catalog_path.is_file():
+        return
+    try:
+        payload = json.loads(catalog_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return
+    edges = payload.get("edges") if isinstance(payload, dict) else None
+    if not isinstance(edges, list):
+        return
+    for item in edges:
+        if not isinstance(item, dict):
+            continue
+        from_ref = item.get("from")
+        to_ref = item.get("to")
+        if not isinstance(from_ref, str) or not isinstance(to_ref, str):
+            continue
+        condition = item.get("condition")
+        add_edge(  # type: ignore[operator]
+            from_ref.strip(),
+            to_ref.strip(),
+            "REQUIRES_CHECK",
+            condition=condition if isinstance(condition, str) else None,
+            granularity="rule",
+        )
 
 
 def write_rules_graph(
@@ -188,10 +255,26 @@ def reload_graph() -> None:
     _load_graph.cache_clear()
 
 
-def _layer_for(rule_id: str) -> str | None:
-    if rule_id == "613" or rule_id.startswith("613."):
-        return "613"
+def _layer_for(rule_id: str, text: str = "") -> str | None:
+    """Return continuous-effect layer \"1\"..\"7\" when known; else None."""
+    rid = rule_id.strip()
+    letter_match = re.fullmatch(r"613\.1([a-g])", rid, flags=re.IGNORECASE)
+    if letter_match:
+        return str(ord(letter_match.group(1).lower()) - ord("a") + 1)
+    text_match = _LAYER_IN_TEXT_RE.search(text or "")
+    if text_match and (rid == "613" or rid.startswith("613.")):
+        return text_match.group(1)
     return None
+
+
+def _section_refs_from_text(text: str, known_ids: set[str]) -> list[str]:
+    """Extract 'See section N' → mapped three-digit roots present in the graph."""
+    found: list[str] = []
+    for match in _SECTION_REF_RE.finditer(text or ""):
+        mapped = map_major_section_to_root(match.group(1), known_ids)
+        if mapped and mapped not in found:
+            found.append(mapped)
+    return found
 
 
 def _override_refs_same_sentence(rule: RuleEntry) -> list[str]:
@@ -258,7 +341,7 @@ def _build_keyword_index(glossary_path: Path) -> dict[str, list[str]]:
 
 
 def ensure_graph_matches_snapshot() -> RulesGraphDocument:
-    """Rebuild graph.json when CR version drifts or schema lacks granularity."""
+    """Rebuild graph.json when CR version or node schema drifts."""
     doc = get_document()
     path = graph_path()
     if path.is_file():
@@ -266,13 +349,34 @@ def ensure_graph_matches_snapshot() -> RulesGraphDocument:
             raw = json.loads(path.read_text(encoding="utf-8"))
             current = RulesGraphDocument.model_validate(raw)
             edges = raw.get("edges") if isinstance(raw, dict) else None
+            nodes = raw.get("nodes") if isinstance(raw, dict) else None
             has_granularity = (
                 isinstance(edges, list)
                 and len(edges) > 0
                 and isinstance(edges[0], dict)
                 and "granularity" in edges[0]
             )
-            if current.crVersion == doc.metadata.version and has_granularity:
+            has_section_refs_field = (
+                isinstance(nodes, list)
+                and len(nodes) > 0
+                and isinstance(nodes[0], dict)
+                and "sectionReferences" in nodes[0]
+            )
+            sample = next(
+                (
+                    n
+                    for n in (nodes or [])
+                    if isinstance(n, dict) and n.get("ruleRef") == "100.1a"
+                ),
+                None,
+            )
+            kind_ok = isinstance(sample, dict) and sample.get("nodeKind") == "subrule"
+            if (
+                current.crVersion == doc.metadata.version
+                and has_granularity
+                and has_section_refs_field
+                and kind_ok
+            ):
                 return current
         except Exception:
             pass

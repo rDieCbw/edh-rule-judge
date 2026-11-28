@@ -14,6 +14,7 @@ EdgeType = Literal[
     "REFERENCES",
     "OVERRIDES",
     "APPLIES_IN_LAYER",
+    "REQUIRES_CHECK",
 ]
 
 EdgeGranularity = Literal["rule", "section"]
@@ -26,9 +27,12 @@ class RulesGraphNode(RulesGraphModel):
     subrules: list[str] = Field(default_factory=list)
     references: list[str] = Field(default_factory=list)
     overrides: list[str] = Field(default_factory=list)
+    # Major-section refs from "See section N" (mapped to three-digit roots when possible).
+    sectionReferences: list[str] = Field(default_factory=list)
+    # Continuous-effect layer "1".."7" when known; never the chapter id "613".
     layer: str | None = None
-    # Structural kind: chapter/section root vs numbered/lettered rule.
-    nodeKind: Literal["section", "keyword", "rule"] = "rule"
+    # section | keyword (702.x abilities) | rule | subrule (lettered).
+    nodeKind: Literal["section", "keyword", "rule", "subrule"] = "rule"
 
 
 class RulesGraphEdge(RulesGraphModel):
