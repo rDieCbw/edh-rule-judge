@@ -4,9 +4,10 @@
  */
 import { auditRuleCoverage } from './rules-auditor';
 import {
-  buildInterpretationPlanFromTrail,
+  buildPhasedInterpretationPlanFromTrail,
   expandRulesClosure,
   formatClosurePassagesWithRefs,
+  suggestsRepeatedApplication,
 } from './graph-expand';
 import type { RulesGraphDocument, RulesGraphNode } from './rules-graph.types';
 
@@ -178,27 +179,50 @@ describe('regression 8acf45d1 combat SBA closure', () => {
     }
   });
 
-  it('interleaves REQUIRES_CHECK after double-strike seed in interpretation plan', () => {
+  it('builds phased plan: apply+consult → checks → re-apply remaining → checks', () => {
+    expect(
+      suggestsRepeatedApplication(
+        'Double strike deals combat damage twice. See rule 510.4.',
+      ),
+    ).toBe(true);
+
     const graph = combatGraph();
     const closure = expandRulesClosure(graph, ['702.4', '702.4b', '510.4']);
-    const plan = buildInterpretationPlanFromTrail(
+    const plan = buildPhasedInterpretationPlanFromTrail(
       closure.expansionTrail,
       ['702.4', '702.4b', '510.4'],
       closure.ruleSet,
     );
-    const labels = plan.steps.map((s) => s.label);
-    const applyBb = labels.findIndex((l) => l === 'Apply 702.4b');
-    const checkF = labels.findIndex((l) =>
-      l.includes('After 702.4b, check 704.5f'),
-    );
+
+    expect(plan.phases.length).toBeGreaterThanOrEqual(3);
+    const flat = plan.steps.map((s) => s.label).join(' | ');
+
+    // 510.4 consulted in apply phase before PART_OF junk / late dump.
+    const consult510 = plan.steps.findIndex((s) => s.label === 'Consult 510.4');
+    const applyBb = plan.steps.findIndex((s) => s.label === 'Apply 702.4b');
     expect(applyBb).toBeGreaterThanOrEqual(0);
-    expect(checkF).toBeGreaterThan(applyBb);
-    // Check must not sit after a long PART_OF dump — within early steps.
-    expect(checkF).toBeLessThan(8);
-    expect(plan.steps.length).toBeLessThanOrEqual(10);
-    // Dedup: 702.4b appears once.
-    expect(plan.steps.filter((s) => s.ruleRefs.includes('702.4b')).length).toBe(
-      1,
+    expect(consult510).toBeGreaterThan(applyBb);
+
+    const checkLabels = plan.steps.filter((s) =>
+      s.label.includes('After 702.4b, check 704.5f'),
     );
+    // Checkpoint repeated for multi-application seed.
+    expect(checkLabels.length).toBeGreaterThanOrEqual(2);
+    expect(flat).toMatch(/remaining only/i);
+
+    const phaseLabels = plan.phases.map((p) => p.label);
+    expect(
+      phaseLabels.some((l) => l.includes('Required checks after 702.4b')),
+    ).toBe(true);
+    expect(
+      phaseLabels.some((l) => l.includes('Re-apply 702.4b')),
+    ).toBe(true);
+
+    // PART_OF peripherals must not push 510.4 after the first checkpoint.
+    const firstCheck = plan.steps.findIndex((s) =>
+      s.label.startsWith('After 702.4b, check'),
+    );
+    expect(consult510).toBeLessThan(firstCheck);
+    expect(plan.steps.length).toBeLessThanOrEqual(10);
   });
 });

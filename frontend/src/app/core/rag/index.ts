@@ -20,6 +20,7 @@ export {
   buildFallbackInterpretationPlan,
   buildHintTokenSet,
   buildInterpretationPlanFromTrail,
+  buildPhasedInterpretationPlanFromTrail,
   collectRequiresCheckTargets,
   expandRulesClosure,
   formatClosurePassages,
@@ -28,9 +29,15 @@ export {
   partitionRuleTiers,
   scoreNodesForAuditorPrune,
   sortNodesByRelevance,
+  suggestsRepeatedApplication,
   tokenOverlap,
   uniqueRefs,
   wouldFollowEdge,
+} from './graph-expand';
+export type {
+  PhasedInterpretationPlan,
+  PhasedPlanPhase,
+  PhasedPlanStep,
 } from './graph-expand';
 export { resolveEntityBuckets } from './entity-resolution';
 export {

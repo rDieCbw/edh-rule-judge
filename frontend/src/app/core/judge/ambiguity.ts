@@ -44,12 +44,13 @@ export function parseAmbiguityVsPlanResult(raw: string): AmbiguityAnalysis {
       ? parsed.missingSlots.filter((s): s is string => typeof s === 'string')
       : [];
     const flagged = Boolean(parsed.needsClarify);
-    return {
+    const base: AmbiguityAnalysis = {
       needsClarify: flagged && (questions.length > 0 || missingSlots.length > 0),
       questions,
       assumptions,
       missingSlots,
     };
+    return rejectImpossibleCombatRoleAssumptions(base);
   } catch {
     return {
       needsClarify: false,
@@ -58,4 +59,70 @@ export function parseAmbiguityVsPlanResult(raw: string): AmbiguityAnalysis {
       missingSlots: [],
     };
   }
+}
+
+/**
+ * Deterministic guard: assumptions must not claim a creature is both
+ * attacking and blocking/defending. Forces clarify slots instead.
+ */
+export function rejectImpossibleCombatRoleAssumptions(
+  analysis: AmbiguityAnalysis,
+): AmbiguityAnalysis {
+  const impossible = analysis.assumptions.some((a) =>
+    isImpossibleAttackBlockAssumption(a),
+  );
+  if (!impossible) {
+    return analysis;
+  }
+  const missingSlots = uniqueSlots([
+    ...(analysis.missingSlots ?? []),
+    'attacker_identity',
+    'blocker_identity',
+  ]);
+  const questions = [...analysis.questions];
+  if (questions.length === 0) {
+    questions.push(
+      'Which creature is attacking, and which is blocking?',
+    );
+  }
+  const assumptions = analysis.assumptions.filter(
+    (a) => !isImpossibleAttackBlockAssumption(a),
+  );
+  return {
+    needsClarify: true,
+    questions,
+    assumptions,
+    missingSlots,
+  };
+}
+
+function isImpossibleAttackBlockAssumption(text: string): boolean {
+  const t = text.toLowerCase();
+  const attack = /\battack(?:ing|ers?)?\b/.test(t);
+  const block =
+    /\bblock(?:ing|ers?)?\b/.test(t) || /\bdefend(?:ing|ers?)?\b/.test(t);
+  if (!(attack && block)) {
+    return false;
+  }
+  // "both attacking and defending/blocking" (or reverse) for the same parties.
+  return (
+    /\bboth\b/.test(t) ||
+    (/\band\b/.test(t) &&
+      /\b(are|is|being)\b/.test(t) &&
+      !/\bvs\b|\bversus\b|\bagainst\b/.test(t))
+  );
+}
+
+function uniqueSlots(slots: string[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const s of slots) {
+    const key = s.trim().toLowerCase();
+    if (!key || seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    out.push(s.trim());
+  }
+  return out;
 }

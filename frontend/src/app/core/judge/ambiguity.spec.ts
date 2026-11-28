@@ -1,4 +1,8 @@
-import { ambiguityFromClassify, parseAmbiguityVsPlanResult } from './ambiguity';
+import {
+  ambiguityFromClassify,
+  parseAmbiguityVsPlanResult,
+  rejectImpossibleCombatRoleAssumptions,
+} from './ambiguity';
 
 describe('ambiguityFromClassify', () => {
   it('copies structured classify fields without lexical heuristics', () => {
@@ -40,5 +44,39 @@ describe('parseAmbiguityVsPlanResult', () => {
     );
     expect(withSlot.needsClarify).toBe(true);
     expect(withSlot.missingSlots).toEqual(['blocker_controller']);
+  });
+
+  it('rejects impossible both-attacking-and-defending assumptions', () => {
+    const parsed = parseAmbiguityVsPlanResult(
+      JSON.stringify({
+        needsClarify: false,
+        questions: [],
+        missingSlots: [],
+        assumptions: [
+          'The two creatures are both attacking and defending.',
+        ],
+      }),
+    );
+    expect(parsed.needsClarify).toBe(true);
+    expect(parsed.missingSlots).toEqual(
+      expect.arrayContaining(['attacker_identity', 'blocker_identity']),
+    );
+    expect(parsed.assumptions).toEqual([]);
+  });
+});
+
+describe('rejectImpossibleCombatRoleAssumptions', () => {
+  it('is idempotent when already clarified', () => {
+    const once = rejectImpossibleCombatRoleAssumptions({
+      needsClarify: false,
+      questions: [],
+      assumptions: ['Both creatures are attacking and blocking.'],
+      missingSlots: [],
+    });
+    const twice = rejectImpossibleCombatRoleAssumptions(once);
+    expect(twice.needsClarify).toBe(true);
+    expect(twice.missingSlots).toEqual(
+      expect.arrayContaining(['attacker_identity', 'blocker_identity']),
+    );
   });
 });

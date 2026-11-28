@@ -35,7 +35,18 @@ export type InterpretationPlanStep = {
   ruleRefs: string[];
 };
 
+/** Temporal phase derived from graph trail (apply → check → re-apply). */
+export type InterpretationPlanPhase = {
+  id: string;
+  label: string;
+  steps: InterpretationPlanStep[];
+  /** Temporal constraint for the LLM (English). */
+  note?: string;
+};
+
 export type InterpretationPlan = {
+  phases: InterpretationPlanPhase[];
+  /** Flattened steps for ambiguity / trace counts. */
   steps: InterpretationPlanStep[];
 };
 
@@ -102,16 +113,34 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
             'You MUST emit verdict Conditional.',
           ];
 
-  const planLines =
-    input.interpretationPlan && input.interpretationPlan.steps.length > 0
-      ? [
-          'Ordered interpretation steps (cite these ruleRefs; do not invent others):',
-          ...input.interpretationPlan.steps.map((step, index) => {
-            const refs = step.ruleRefs.map((r) => `CR ${r}`).join(', ');
-            return `${index + 1}. ${step.label}${refs ? ` [${refs}]` : ''}`;
-          }),
-        ]
-      : [];
+  const plan = input.interpretationPlan;
+  const planLines: string[] = [];
+  if (plan && plan.phases.length > 0) {
+    planLines.push(
+      'Phased interpretation plan (follow phase order; cite these ruleRefs; do not invent others):',
+      'Checkpoints run BETWEEN applications of the same rule. After a checkpoint, objects removed do not participate in later phases.',
+    );
+    for (const phase of plan.phases) {
+      planLines.push(`Phase ${phase.id} — ${phase.label}:`);
+      if (phase.note) {
+        planLines.push(`  Note: ${phase.note}`);
+      }
+      phase.steps.forEach((step, index) => {
+        const refs = step.ruleRefs.map((r) => `CR ${r}`).join(', ');
+        planLines.push(
+          `  ${index + 1}. ${step.label}${refs ? ` [${refs}]` : ''}`,
+        );
+      });
+    }
+  } else if (plan && plan.steps.length > 0) {
+    planLines.push(
+      'Ordered interpretation steps (cite these ruleRefs; do not invent others):',
+      ...plan.steps.map((step, index) => {
+        const refs = step.ruleRefs.map((r) => `CR ${r}`).join(', ');
+        return `${index + 1}. ${step.label}${refs ? ` [${refs}]` : ''}`;
+      }),
+    );
+  }
 
   return [
     'You are a Magic: The Gathering rules judge running fully in the browser.',
@@ -130,7 +159,7 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
     'Return ONLY one JSON object (no Markdown headings):',
     '{"verdict":"Confirmed|Conditional|Insufficient","assumptions":[],"answer":"...","citations":["CR 100.1a"],"missingInfo":[],"limits":"..."}',
     'verdict: exactly one of Confirmed, Conditional, Insufficient — obey Coverage lines above.',
-    'answer: ordered resolution steps (what happens when) in the user language; one claim per step; not "Apply {rule}" per ref.',
+    'answer: ordered resolution steps (what happens when) in the user language; one claim per step; follow plan phases; not "Apply {rule}" per ref.',
     'citations: CR {id} strings only from the provided graph closure / passages.',
     'missingInfo: mechanical slots still unknown, or coverage honesty notes when required.',
     'limits: optional; include only for global/undecidable scope (Portuguese or user language).',

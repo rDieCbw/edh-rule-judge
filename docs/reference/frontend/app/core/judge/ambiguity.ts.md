@@ -1,17 +1,26 @@
 # `frontend/src/app/core/judge/ambiguity.ts`
 
-Generated API reference. Symbols: **3**.
+Generated API reference. Symbols: **6**.
 
 ## Reverse call index (same-file)
 
+- `add` ← `uniqueSlots`
 - `Boolean` ← `parseAmbiguityVsPlanResult`
-- `filter` ← `parseAmbiguityVsPlanResult`
+- `filter` ← `parseAmbiguityVsPlanResult`, `rejectImpossibleCombatRoleAssumptions`
+- `has` ← `uniqueSlots`
 - `indexOf` ← `parseAmbiguityVsPlanResult`
 - `isArray` ← `parseAmbiguityVsPlanResult`
+- `isImpossibleAttackBlockAssumption` ← `rejectImpossibleCombatRoleAssumptions`
 - `lastIndexOf` ← `parseAmbiguityVsPlanResult`
 - `parse` ← `parseAmbiguityVsPlanResult`
+- `push` ← `rejectImpossibleCombatRoleAssumptions`, `uniqueSlots`
+- `rejectImpossibleCombatRoleAssumptions` ← `parseAmbiguityVsPlanResult`
 - `slice` ← `parseAmbiguityVsPlanResult`
-- `trim` ← `parseAmbiguityVsPlanResult`
+- `some` ← `rejectImpossibleCombatRoleAssumptions`
+- `test` ← `isImpossibleAttackBlockAssumption`
+- `toLowerCase` ← `isImpossibleAttackBlockAssumption`, `uniqueSlots`
+- `trim` ← `parseAmbiguityVsPlanResult`, `uniqueSlots`
+- `uniqueSlots` ← `rejectImpossibleCombatRoleAssumptions`
 
 ## Symbols
 
@@ -53,5 +62,38 @@ Generated API reference. Symbols: **3**.
 - **Parameters:**
   - `raw`: `string`
 - **Returns:** `AmbiguityAnalysis`
-- **Calls:** `Array.isArray()`, `Boolean()`, `JSON.parse()`, `parsed.assumptions.filter()`, `parsed.missingSlots.filter()`, `parsed.questions.filter()`, `raw.trim()`, `trimmed.indexOf()`, `trimmed.lastIndexOf()`, `trimmed.slice()`
+- **Calls:** `Array.isArray()`, `Boolean()`, `JSON.parse()`, `parsed.assumptions.filter()`, `parsed.missingSlots.filter()`, `parsed.questions.filter()`, `raw.trim()`, `rejectImpossibleCombatRoleAssumptions()`, `trimmed.indexOf()`, `trimmed.lastIndexOf()`, `trimmed.slice()`
 - **Called by:** see module reverse index / flow diagrams
+
+### `rejectImpossibleCombatRoleAssumptions`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/ambiguity.ts:68`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `analysis`: `AmbiguityAnalysis`
+- **Returns:** `AmbiguityAnalysis`
+- **Calls:** `analysis.assumptions.filter()`, `analysis.assumptions.some()`, `isImpossibleAttackBlockAssumption()`, `questions.push()`, `uniqueSlots()`
+- **Called by:** `parseAmbiguityVsPlanResult`
+
+### `isImpossibleAttackBlockAssumption`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/ambiguity.ts:99`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `text`: `string`
+- **Returns:** `boolean`
+- **Calls:** `/\b(are|is|being)\b/.test()`, `/\band\b/.test()`, `/\battack(?:ing|ers?)?\b/.test()`, `/\bblock(?:ing|ers?)?\b/.test()`, `/\bboth\b/.test()`, `/\bdefend(?:ing|ers?)?\b/.test()`, `/\bvs\b|\bversus\b|\bagainst\b/.test()`, `text.toLowerCase()`
+- **Called by:** `rejectImpossibleCombatRoleAssumptions`
+
+### `uniqueSlots`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/ambiguity.ts:116`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `slots`: `string[]`
+- **Returns:** `string[]`
+- **Calls:** `out.push()`, `s.trim()`, `s.trim().toLowerCase()`, `seen.add()`, `seen.has()`
+- **Called by:** `rejectImpossibleCombatRoleAssumptions`

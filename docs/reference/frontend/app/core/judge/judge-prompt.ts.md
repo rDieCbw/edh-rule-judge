@@ -1,12 +1,14 @@
 # `frontend/src/app/core/judge/judge-prompt.ts`
 
-Generated API reference. Symbols: **13**.
+Generated API reference. Symbols: **14**.
 
 ## Reverse call index (same-file)
 
 - `filter` ← `buildJudgeSystemPrompt`
+- `forEach` ← `buildJudgeSystemPrompt`
 - `join` ← `buildAmbiguityVsPlanPrompt`, `buildCitationsExtractPrompt`, `buildClarifyLocalizePrompt`, `buildClassifyPrompt`, `buildEntityExtractPrompt`, `buildInterpretationPlanPrompt`, `buildJudgeSystemPrompt`, `buildOutOfScopeLocalizePrompt`, `clarifyFallbackMessage`
 - `map` ← `buildClarifyLocalizePrompt`, `buildJudgeSystemPrompt`, `clarifyFallbackMessage`
+- `push` ← `buildJudgeSystemPrompt`
 - `stringify` ← `buildAmbiguityVsPlanPrompt`, `buildClassifyPrompt`, `buildEntityExtractPrompt`, `buildInterpretationPlanPrompt`
 
 ## Symbols
@@ -44,19 +46,35 @@ Generated API reference. Symbols: **13**.
 }`
 - **Called by:** see module reverse index / flow diagrams
 
-### `InterpretationPlan`
+### `InterpretationPlanPhase`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:38`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:39`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
+  id: string;
+  label: string;
+  steps: InterpretationPlanStep[];
+  /** Temporal constraint for the LLM (English). */
+  note?: string;
+}`
+- **Called by:** see module reverse index / flow diagrams
+
+### `InterpretationPlan`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:47`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `{
+  phases: InterpretationPlanPhase[];
+  /** Flattened steps for ambiguity / trace counts. */
   steps: InterpretationPlanStep[];
 }`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `buildJudgeSystemPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:46`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:57`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -79,7 +97,7 @@ Generated API reference. Symbols: **13**.
     'Return ONLY one JSON object (no Markdown headings):',
     '{"verdict":"Confirmed|Conditional|Insufficient","assumptions":[],"answer":"...","citations":["CR 100.1a"],"missingInfo":[],"limits":"..."}',
     'verdict: exactly one of Confirmed, Conditional, Insufficient — obey Coverage lines above.',
-    'answer: ordered resolution steps (what happens when) in the user language; one claim per step; not "Apply {rule}" per ref.',
+    'answer: ordered resolution steps (what happens when) in the user language; one claim per step; follow plan phases; not "Apply {rule}" per ref.',
     'citations: CR {id} strings only from the provided graph closure / passages.',
     'missingInfo: mechanical slots still unknown, or coverage honesty notes when required.',
     'limits: optional; include only for global/undecidable scope (Portuguese or user language).',
@@ -103,7 +121,7 @@ Generated API reference. Symbols: **13**.
     'Return ONLY one JSON object (no Markdown headings):',
     '{"verdict":"Confirmed|Conditional|Insufficient","assumptions":[],"answer":"...","citations":["CR 100.1a"],"missingInfo":[],"limits":"..."}',
     'verdict: exactly one of Confirmed, Conditional, Insufficient — obey Coverage lines above.',
-    'answer: ordered resolution steps (what happens when) in the user language; one claim per step; not "Apply {rule}" per ref.',
+    'answer: ordered resolution steps (what happens when) in the user language; one claim per step; follow plan phases; not "Apply {rule}" per ref.',
     'citations: CR {id} strings only from the provided graph closure / passages.',
     'missingInfo: mechanical slots still unknown, or coverage honesty notes when required.',
     'limits: optional; include only for global/undecidable scope (Portuguese or user language).',
@@ -111,15 +129,15 @@ Generated API reference. Symbols: **13**.
     toolLines || '(none)',
   ]
     .filter(Boolean)
-    .join()`, `input.assumptions.map((a) => `- ${a}`).join()`, `input.assumptions.map()`, `input.interpretationPlan.steps.map()`, `input.tools
+    .join()`, `input.assumptions.map((a) => `- ${a}`).join()`, `input.assumptions.map()`, `input.tools
     .map((t) => `- ${t.name}: ${t.description}`)
     .join()`, `input.tools
-    .map()`, `step.ruleRefs.map((r) => `CR ${r}`).join()`, `step.ruleRefs.map()`
+    .map()`, `phase.steps.forEach()`, `plan.steps.map()`, `planLines.push()`, `step.ruleRefs.map((r) => `CR ${r}`).join()`, `step.ruleRefs.map()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `buildInterpretationPlanPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:144`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:173`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -146,7 +164,7 @@ Generated API reference. Symbols: **13**.
 
 ### `buildAmbiguityVsPlanPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:167`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:196`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -182,7 +200,7 @@ Generated API reference. Symbols: **13**.
 
 ### `buildClassifyPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:196`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:225`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -220,7 +238,7 @@ Generated API reference. Symbols: **13**.
 
 ### `buildEntityExtractPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:227`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:256`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -256,7 +274,7 @@ Generated API reference. Symbols: **13**.
 
 ### `buildCitationsExtractPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:256`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:285`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -274,7 +292,7 @@ Generated API reference. Symbols: **13**.
 
 ### `buildClarifyLocalizePrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:268`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:297`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -292,7 +310,7 @@ Generated API reference. Symbols: **13**.
 
 ### `buildOutOfScopeLocalizePrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:287`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:316`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -306,7 +324,7 @@ Generated API reference. Symbols: **13**.
 
 ### `clarifyFallbackMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:300`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:329`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -318,7 +336,7 @@ Generated API reference. Symbols: **13**.
 
 ### `outOfScopeFallbackMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:311`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:340`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

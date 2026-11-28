@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T02:20:19.340656+00:00",
+  "generatedAt": "2026-11-28T02:34:59.277106+00:00",
   "files": [
     {
       "path": "backend/app/main.py",
@@ -483,7 +483,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/agent-orchestrator.service.ts",
-      "sha256": "19d9555e03d53496b6a1401e5f6a64c1f6f062f42251c324f0274ae5ef8c0841",
+      "sha256": "6994baf640d87c7932f972ee713baeead2d134fac457e6d44d0304da7d8145e1",
       "side": "frontend"
     },
     {
@@ -613,7 +613,7 @@
     },
     {
       "path": "frontend/src/app/core/judge/ambiguity.ts",
-      "sha256": "ceaf310e8df9761dc2ef57c6e09e3985e284d184b0d27d3858230408af41f3a9",
+      "sha256": "ef5d35fbac64c9a08c37b44fcec4795cebe54cb2be2220699783407b94242dd5",
       "side": "frontend"
     },
     {
@@ -638,17 +638,17 @@
     },
     {
       "path": "frontend/src/app/core/judge/index.ts",
-      "sha256": "bcfaa286d6422d685ae557da4f1b601ee546b3dcff6cadde885afbf2e78a190c",
+      "sha256": "026f1885c89f53a996b1d7d1968daa8150cd5e65e736524f6081ce9144ed7ee6",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/judge/interpretation-plan.ts",
-      "sha256": "f6586e3ba132c53856e940ab19317cfba51592af187a9de512580ca1df747313",
+      "sha256": "5f83d317349d2816748292902ce442eced854caaa2ed540cab4cb3213b3b3e8b",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/judge/judge-prompt.ts",
-      "sha256": "ec58228e1b2a8afca7de0ac6ff6eb3e6c367bec78a57772a88beec7043bf3e7d",
+      "sha256": "48befa819e60565766a356add705ec81b2b35e994b17db361e04c83cb5cf4d25",
       "side": "frontend"
     },
     {
@@ -723,7 +723,7 @@
     },
     {
       "path": "frontend/src/app/core/rag/graph-expand.ts",
-      "sha256": "53e3b2e5e5ddfbfc849fc3990939b0d4edd6a665da74b125163837f3f31f0f08",
+      "sha256": "1fb65f6eb5a8a539d34300d33339856b297088ea836c1520005d95ce9b5c970a",
       "side": "frontend"
     },
     {
@@ -733,7 +733,7 @@
     },
     {
       "path": "frontend/src/app/core/rag/index.ts",
-      "sha256": "b721a638caa56cb5979b14a29f3410bc02a291aefe48497241f1cb32856b1545",
+      "sha256": "49a79e69451704fcd4d76067167ab391b46f9e7182bc8fe93a4bc7cac4610a45",
       "side": "frontend"
     },
     {

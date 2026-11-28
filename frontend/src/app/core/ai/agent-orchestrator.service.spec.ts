@@ -293,18 +293,7 @@ describe('AgentOrchestratorService (judge)', () => {
   });
 
   it('runs glossary first and skips card lookup when glossary hits misrouted cardName', async () => {
-    generatePlans.push(async function* () {
-      yield {
-        type: 'token',
-        text: JSON.stringify({
-          steps: [
-            { label: 'Check first strike', ruleRefs: ['702.7b'] },
-            { label: 'Apply deathtouch', ruleRefs: ['702.2'] },
-          ],
-        }),
-      };
-      yield { type: 'done' };
-    });
+    // Graph-derived interpretation plan — no LLM plan generate.
     generatePlans.push(async function* () {
       yield {
         type: 'token',
@@ -533,13 +522,6 @@ describe('AgentOrchestratorService (judge)', () => {
     generatePlans.push(async function* () {
       yield {
         type: 'token',
-        text: JSON.stringify({ steps: [] }),
-      };
-      yield { type: 'done' };
-    });
-    generatePlans.push(async function* () {
-      yield {
-        type: 'token',
         text: JSON.stringify({
           needsClarify: false,
           questions: [],
@@ -659,10 +641,6 @@ describe('AgentOrchestratorService (judge)', () => {
       return [{ id: '801.0', ruleRef: '801.0', text: 'seed', score: 1 }];
     };
 
-    generatePlans.push(async function* () {
-      yield { type: 'token', text: JSON.stringify({ steps: [] }) };
-      yield { type: 'done' };
-    });
     generatePlans.push(async function* () {
       yield {
         type: 'token',
@@ -805,10 +783,6 @@ describe('AgentOrchestratorService (judge)', () => {
       ];
     };
 
-    generatePlans.push(async function* () {
-      yield { type: 'token', text: JSON.stringify({ steps: [] }) };
-      yield { type: 'done' };
-    });
     generatePlans.push(async function* () {
       yield {
         type: 'token',

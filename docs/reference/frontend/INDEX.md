@@ -33,14 +33,14 @@ Production TypeScript modules under `frontend/src` (specs excluded). **95** file
 | [frontend/src/app/core/bootstrap/index.ts](./app/core/bootstrap/index.ts.md) | 0 |
 | [frontend/src/app/core/chat/conversation.service.ts](./app/core/chat/conversation.service.ts.md) | 10 |
 | [frontend/src/app/core/chat/index.ts](./app/core/chat/index.ts.md) | 0 |
-| [frontend/src/app/core/judge/ambiguity.ts](./app/core/judge/ambiguity.ts.md) | 3 |
+| [frontend/src/app/core/judge/ambiguity.ts](./app/core/judge/ambiguity.ts.md) | 6 |
 | [frontend/src/app/core/judge/answer-schema.ts](./app/core/judge/answer-schema.ts.md) | 11 |
 | [frontend/src/app/core/judge/classify-schema.ts](./app/core/judge/classify-schema.ts.md) | 14 |
 | [frontend/src/app/core/judge/entity-extract-schema.ts](./app/core/judge/entity-extract-schema.ts.md) | 14 |
 | [frontend/src/app/core/judge/fixtures/sample-questions.ts](./app/core/judge/fixtures/sample-questions.ts.md) | 0 |
 | [frontend/src/app/core/judge/index.ts](./app/core/judge/index.ts.md) | 0 |
-| [frontend/src/app/core/judge/interpretation-plan.ts](./app/core/judge/interpretation-plan.ts.md) | 1 |
-| [frontend/src/app/core/judge/judge-prompt.ts](./app/core/judge/judge-prompt.ts.md) | 13 |
+| [frontend/src/app/core/judge/interpretation-plan.ts](./app/core/judge/interpretation-plan.ts.md) | 3 |
+| [frontend/src/app/core/judge/judge-prompt.ts](./app/core/judge/judge-prompt.ts.md) | 14 |
 | [frontend/src/app/core/judge/language-detect.ts](./app/core/judge/language-detect.ts.md) | 3 |
 | [frontend/src/app/core/mcp/allowed-tools.ts](./app/core/mcp/allowed-tools.ts.md) | 3 |
 | [frontend/src/app/core/mcp/contracts.ts](./app/core/mcp/contracts.ts.md) | 12 |
@@ -55,7 +55,7 @@ Production TypeScript modules under `frontend/src` (specs excluded). **95** file
 | [frontend/src/app/core/providers.ts](./app/core/providers.ts.md) | 0 |
 | [frontend/src/app/core/rag/contracts.ts](./app/core/rag/contracts.ts.md) | 11 |
 | [frontend/src/app/core/rag/entity-resolution.ts](./app/core/rag/entity-resolution.ts.md) | 3 |
-| [frontend/src/app/core/rag/graph-expand.ts](./app/core/rag/graph-expand.ts.md) | 27 |
+| [frontend/src/app/core/rag/graph-expand.ts](./app/core/rag/graph-expand.ts.md) | 35 |
 | [frontend/src/app/core/rag/hybrid-retrieve.ts](./app/core/rag/hybrid-retrieve.ts.md) | 3 |
 | [frontend/src/app/core/rag/index.ts](./app/core/rag/index.ts.md) | 0 |
 | [frontend/src/app/core/rag/lexical-search.ts](./app/core/rag/lexical-search.ts.md) | 6 |

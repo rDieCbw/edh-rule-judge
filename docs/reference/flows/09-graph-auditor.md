@@ -66,12 +66,12 @@ Procedural deps (combat → SBAs, layers `613`, replacement `614`, Commander `90
 - Closure bodies capped (`PROMPT_CLOSURE_MAX_TOKENS=600`), ordered by **role**: pins/`REQUIRES_CHECK` → seeds → `PART_OF` → `REFERENCES` (`ref_from_seed`) → peripheral.
 - **Contract:** every `requiredCheck` in the final set is **pinned** (`pinRefs`) and enters the prompt **before** any truncation; if `maxTokens` overflows, cut peripheral from the end only. Only true check targets are pinned — not PART_OF siblings of a check header.
 - `system_prompt.detail.injectedRuleRefs` = effective closure injected
-- Interpretation plan: from `expansionTrail` with **checks interleaved after their `from`** (seed/PART_OF), dedup by `ruleRef`, soft cap `MAX_INTERPRETATION_STEPS=10` (Apply / in context / Consult / After X check Y); LLM JSON optional when 4B fails; refs ⊆ final auditor set
+- Interpretation plan (**graph SoT**, not LLM flat dump): `buildPhasedInterpretationPlanFromTrail` builds **phases** from trail anchors (`REQUIRES_CHECK` owners): apply + `Consult` REFERENCES → checkpoint → optional **re-apply (remaining)** when seed/anchor node text suggests repeated application (`twice` / `two … steps` / `remaining`) → checkpoint again. PART_OF only fills leftover budget. Soft cap `MAX_INTERPRETATION_STEPS=10`. Shape: `{ phases[{ id, label, steps, note? }], steps }` (flat steps for ambiguity/trace). Refs ⊆ final auditor set.
 - Auditor `mustKeep` includes glossary seeds, required check **targets**, and **sources** of applicable `REQUIRES_CHECK` edges (e.g. keep `510.4`)
 
 ## Ambiguity vs plan
 
-After interpretation plan: LLM JSON `{ missingSlots, questions, assumptions, needsClarify }` comparing the user message to plan steps / edges. Span `ambiguity` uses `source: 'llm_vs_plan'` (not classify pass-through). `ambiguityFromClassify` only if that LLM fails. Entity-extract `needsClarify` still short-circuits before research. Vague phrasing that does not choose a binary mechanical slot referenced by the plan → `needsClarify=true` + both alternatives in `missingSlots` (assumptions must not invent both sides).
+After interpretation plan: LLM JSON `{ missingSlots, questions, assumptions, needsClarify }` comparing the user message to plan steps / edges. Span `ambiguity` uses `source: 'llm_vs_plan'` (not classify pass-through). `ambiguityFromClassify` only if that LLM fails. Entity-extract `needsClarify` still short-circuits before research. Vague phrasing that does not choose a binary mechanical slot referenced by the plan → `needsClarify=true` + both alternatives in `missingSlots`. Deterministic post-filter rejects assumptions that claim attacking **and** blocking/defending for the same parties (`rejectImpossibleCombatRoleAssumptions`).
 
 ## Graph artifact fidelity
 
@@ -122,7 +122,7 @@ Curation ceiling for `REQUIRES_CHECK` edges is finite (~45–70). Confirmed only
 
 Answer is **JSON** `{ verdict, assumptions, answer, citations, missingInfo, limits? }` then `renderJudgeAnswerMarkdown`.
 
-`validateCitationsByTier` on the structured `citations` field. A lettered **child citation covers a header** required check (e.g. `CR 704.5f` satisfies `704.5`). On `missing_requires_check_citations` or `no_core_citations`: **one** JSON retry; warning persists → `degraded` + `degradedReason=citation_warning` (regime unchanged). Then `enforceVerdictForCoverageRegime`: Confirmed only if `guaranteed`; `best_effort` → Conditional; `insufficient` → Insufficient. Trace: `answerSource` is `structured_json` only when JSON parsed; otherwise `markdown_fallback`; plus `degraded`, `degradedReason`, `regime`, `coverageCause`, `insufficientReason`, `questionKind`, `scope`.
+`validateCitationsByTier` on the structured `citations` field. A lettered **child citation covers a header** required check (e.g. `CR 704.5f` satisfies `704.5`). On `missing_requires_check_citations` or `no_core_citations`: **one** JSON retry; warning persists → `degraded` + `degradedReason=citation_warning` (regime unchanged). Then `enforceVerdictForCoverageRegime`: Confirmed only if `guaranteed`; `best_effort` → Conditional; `insufficient` → Insufficient. Trace: `answerSource` is `structured_json` only when JSON parsed; otherwise `markdown_fallback`; `detail.answer` is the JSON `answer` field (not `## Verdict` Markdown); `detail.renderedMarkdown` is the UI body; plus `degraded`, `degradedReason`, `regime`, `coverageCause`, `insufficientReason`, `questionKind`, `scope`.
 
 Pin overflow: forced REQUIRES_CHECK pins exceed **prompt** budget → `pinOverflow` → `best_effort` + `catalog_gap` (never silent truncate of checks without honesty).
 

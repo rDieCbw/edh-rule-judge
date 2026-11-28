@@ -686,112 +686,304 @@ export function formatClosurePassagesWithRefs(
 /** Soft cap so plans stay usable for small on-device models. */
 export const MAX_INTERPRETATION_STEPS = 10;
 
+export type PhasedPlanStep = { label: string; ruleRefs: string[] };
+export type PhasedPlanPhase = {
+  id: string;
+  label: string;
+  steps: PhasedPlanStep[];
+  note?: string;
+};
+export type PhasedInterpretationPlan = {
+  phases: PhasedPlanPhase[];
+  steps: PhasedPlanStep[];
+};
+
 /**
- * Interpretation steps from expansion trail + edge types (not a ruleRefs dump).
- * REQUIRES_CHECK steps are emitted immediately after their `from` node
- * (seed or PART_OF target), not batched at the end.
+ * Soft cue on CR node text: the rule describes multiple sequential applications
+ * (e.g. double strike "twice" / "remaining"). Not a domain table.
  */
+export function suggestsRepeatedApplication(nodeText: string): boolean {
+  const t = nodeText.toLowerCase();
+  if (/\btwice\b/.test(t)) {
+    return true;
+  }
+  if (/\bremaining\b/.test(t)) {
+    return true;
+  }
+  if (/\btwo\b[\s\S]{0,40}\bsteps?\b/.test(t)) {
+    return true;
+  }
+  if (/\bsteps?\b[\s\S]{0,40}\btwo\b/.test(t)) {
+    return true;
+  }
+  return false;
+}
+
+function flattenPhases(phases: PhasedPlanPhase[]): PhasedPlanStep[] {
+  return phases.flatMap((p) => p.steps);
+}
+
+/**
+ * Phased interpretation plan from expansion trail.
+ * Order: apply seed + Consult REFERENCES → REQUIRES_CHECK checkpoint →
+ * optional re-apply (remaining) + checkpoint. PART_OF only fills leftover budget.
+ */
+export function buildPhasedInterpretationPlanFromTrail(
+  trail: readonly ExpansionTrailEntry[],
+  seeds: string[],
+  ruleSet: RulesGraphNode[],
+): PhasedInterpretationPlan {
+  const present = new Map(
+    ruleSet.map((n) => [n.ruleRef.toLowerCase(), n.ruleRef]),
+  );
+  const byRef = new Map(
+    ruleSet.map((n) => [n.ruleRef.toLowerCase(), n]),
+  );
+  const phases: PhasedPlanPhase[] = [];
+  let stepCount = 0;
+  let phaseSeq = 0;
+  const usedInEarlierPhase = new Set<string>();
+
+  const room = (): boolean => stepCount < MAX_INTERPRETATION_STEPS;
+
+  const canon = (ref: string): string | null =>
+    present.get(ref.toLowerCase()) ?? null;
+
+  const pushPhase = (
+    label: string,
+    steps: PhasedPlanStep[],
+    note?: string,
+    opts: { allowRepeatRefs?: boolean } = {},
+  ): void => {
+    if (steps.length === 0 || !room()) {
+      return;
+    }
+    const capped: PhasedPlanStep[] = [];
+    const seenInPhase = new Set<string>();
+    for (const s of steps) {
+      if (!room()) {
+        break;
+      }
+      const ref = s.ruleRefs[0];
+      if (!ref) {
+        continue;
+      }
+      const key = ref.toLowerCase();
+      if (seenInPhase.has(key)) {
+        continue;
+      }
+      if (!opts.allowRepeatRefs && usedInEarlierPhase.has(key)) {
+        // Still allow check targets to reappear in later checkpoint phases.
+        const isCheckLabel = s.label.startsWith('After ');
+        if (!isCheckLabel) {
+          continue;
+        }
+      }
+      seenInPhase.add(key);
+      capped.push(s);
+      stepCount += 1;
+      if (!s.label.startsWith('After ')) {
+        usedInEarlierPhase.add(key);
+      }
+    }
+    if (capped.length === 0) {
+      return;
+    }
+    phaseSeq += 1;
+    phases.push({
+      id: String(phaseSeq),
+      label,
+      steps: capped,
+      ...(note ? { note } : {}),
+    });
+  };
+
+  const checksFrom = (fromRef: string): PhasedPlanStep[] => {
+    const out: PhasedPlanStep[] = [];
+    const seen = new Set<string>();
+    for (const t of trail) {
+      if (
+        t.skipped ||
+        t.type !== 'REQUIRES_CHECK' ||
+        t.from.toLowerCase() !== fromRef.toLowerCase()
+      ) {
+        continue;
+      }
+      const to = canon(t.to);
+      if (!to || seen.has(to.toLowerCase())) {
+        continue;
+      }
+      seen.add(to.toLowerCase());
+      out.push({
+        label: `After ${t.from}, check ${to}`,
+        ruleRefs: [to],
+      });
+    }
+    return out;
+  };
+
+  const refsFrom = (fromRef: string): PhasedPlanStep[] => {
+    const out: PhasedPlanStep[] = [];
+    const seen = new Set<string>();
+    for (const t of trail) {
+      if (
+        t.skipped ||
+        (t.type !== 'REFERENCES' && t.type !== 'OVERRIDES') ||
+        t.from.toLowerCase() !== fromRef.toLowerCase()
+      ) {
+        continue;
+      }
+      const to = canon(t.to);
+      if (!to || seen.has(to.toLowerCase())) {
+        continue;
+      }
+      seen.add(to.toLowerCase());
+      out.push({ label: `Consult ${to}`, ruleRefs: [to] });
+    }
+    return out;
+  };
+
+  const seedList = uniqueRefs(seeds).filter((s) => present.has(s.toLowerCase()));
+  const seedKeys = new Set(seedList.map((s) => s.toLowerCase()));
+
+  // Anchors = nodes that own REQUIRES_CHECK in the trail (seeds first).
+  const checkOwners = new Set<string>();
+  for (const t of trail) {
+    if (t.skipped || t.type !== 'REQUIRES_CHECK') {
+      continue;
+    }
+    if (present.has(t.from.toLowerCase())) {
+      checkOwners.add(t.from.toLowerCase());
+    }
+  }
+  const anchors: string[] = [];
+  for (const s of seedList) {
+    if (checkOwners.has(s.toLowerCase())) {
+      anchors.push(s);
+    }
+  }
+  for (const key of checkOwners) {
+    if (!anchors.some((a) => a.toLowerCase() === key)) {
+      anchors.push(present.get(key)!);
+    }
+  }
+
+  const partOfParent = new Map<string, string>();
+  for (const t of trail) {
+    if (!t.skipped && t.type === 'PART_OF') {
+      partOfParent.set(t.to.toLowerCase(), t.from);
+    }
+  }
+
+  for (const anchor of anchors) {
+    if (!room()) {
+      break;
+    }
+    const anchorCanon = canon(anchor)!;
+    const anchorNode = byRef.get(anchor.toLowerCase());
+    const multi = suggestsRepeatedApplication(anchorNode?.text ?? '');
+    const parent = partOfParent.get(anchor.toLowerCase());
+    const applyLabel =
+      parent && !seedKeys.has(anchor.toLowerCase())
+        ? `Apply ${anchorCanon} in context of ${parent}`
+        : `Apply ${anchorCanon}`;
+
+    const applySteps: PhasedPlanStep[] = [
+      { label: applyLabel, ruleRefs: [anchorCanon] },
+      ...refsFrom(anchor),
+    ];
+    pushPhase(`Apply ${anchorCanon}`, applySteps);
+
+    const checkSteps = checksFrom(anchor);
+    pushPhase(
+      `Required checks after ${anchorCanon}`,
+      checkSteps,
+      'Apply these checks before any subsequent application of the same rule. Objects removed here do not participate later.',
+      { allowRepeatRefs: true },
+    );
+
+    if (multi && checkSteps.length > 0 && room()) {
+      pushPhase(
+        `Re-apply ${anchorCanon} after checks`,
+        [
+          {
+            label: `Apply ${anchorCanon} (remaining only)`,
+            ruleRefs: [anchorCanon],
+          },
+        ],
+        'Only objects still present / remaining after the previous checks participate.',
+        { allowRepeatRefs: true },
+      );
+      pushPhase(
+        `Required checks after re-application of ${anchorCanon}`,
+        checkSteps.map((s) => ({ ...s, ruleRefs: [...s.ruleRefs] })),
+        'Apply these checks again after the subsequent application.',
+        { allowRepeatRefs: true },
+      );
+    }
+  }
+
+  // Seeds without REQUIRES_CHECK — short apply phase.
+  for (const seed of seedList) {
+    if (!room()) {
+      break;
+    }
+    if (checkOwners.has(seed.toLowerCase())) {
+      continue;
+    }
+    const seedCanon = canon(seed)!;
+    if (usedInEarlierPhase.has(seedCanon.toLowerCase())) {
+      continue;
+    }
+    pushPhase(`Apply ${seedCanon}`, [
+      { label: `Apply ${seedCanon}`, ruleRefs: [seedCanon] },
+      ...refsFrom(seed),
+    ]);
+  }
+
+  // PART_OF only fills leftover budget (never before anchor apply/ref/check).
+  if (room()) {
+    const partSteps: PhasedPlanStep[] = [];
+    const followed = trail
+      .filter((t) => !t.skipped && t.type === 'PART_OF')
+      .slice()
+      .sort((a, b) => a.depth - b.depth);
+    for (const t of followed) {
+      const to = canon(t.to);
+      if (!to || usedInEarlierPhase.has(to.toLowerCase())) {
+        continue;
+      }
+      partSteps.push({
+        label: `Apply ${to} in context of ${t.from}`,
+        ruleRefs: [to],
+      });
+    }
+    if (partSteps.length > 0) {
+      pushPhase('Contextual subrules', partSteps);
+    }
+  }
+
+  return { phases, steps: flattenPhases(phases) };
+}
+
+/** @deprecated Prefer buildPhasedInterpretationPlanFromTrail */
 export function buildInterpretationPlanFromTrail(
   trail: readonly ExpansionTrailEntry[],
   seeds: string[],
   ruleSet: RulesGraphNode[],
-): { steps: { label: string; ruleRefs: string[] }[] } {
-  const present = new Map(
-    ruleSet.map((n) => [n.ruleRef.toLowerCase(), n.ruleRef]),
-  );
-  const steps: { label: string; ruleRefs: string[] }[] = [];
-  /** Dedup by ruleRef — first (most dependency-relevant) occurrence wins. */
-  const seenRefs = new Set<string>();
-  const emittedChecks = new Set<string>();
-
-  const push = (label: string, ref: string): boolean => {
-    if (steps.length >= MAX_INTERPRETATION_STEPS) {
-      return false;
-    }
-    const key = ref.toLowerCase();
-    if (!present.has(key) || seenRefs.has(key)) {
-      return false;
-    }
-    seenRefs.add(key);
-    steps.push({ label, ruleRefs: [present.get(key)!] });
-    return true;
-  };
-
-  const checksFrom = (fromRef: string): ExpansionTrailEntry[] =>
-    trail.filter(
-      (t) =>
-        !t.skipped &&
-        t.type === 'REQUIRES_CHECK' &&
-        t.from.toLowerCase() === fromRef.toLowerCase(),
-    );
-
-  const emitChecksAfter = (fromRef: string): void => {
-    for (const t of checksFrom(fromRef)) {
-      const checkKey = `${t.from.toLowerCase()}→${t.to.toLowerCase()}`;
-      if (emittedChecks.has(checkKey)) {
-        continue;
-      }
-      emittedChecks.add(checkKey);
-      push(`After ${t.from}, check ${t.to}`, t.to);
-    }
-  };
-
-  for (const seed of uniqueRefs(seeds)) {
-    if (!present.has(seed.toLowerCase())) {
-      continue;
-    }
-    push(`Apply ${seed}`, seed);
-    emitChecksAfter(seed);
-  }
-
-  const followed = trail
-    .filter((t) => !t.skipped && t.type !== 'REQUIRES_CHECK')
-    .slice()
-    .sort((a, b) => a.depth - b.depth);
-
-  for (const t of followed) {
-    if (steps.length >= MAX_INTERPRETATION_STEPS) {
-      break;
-    }
-    if (t.type === 'PART_OF') {
-      push(`Apply ${t.to} in context of ${t.from}`, t.to);
-      emitChecksAfter(t.to);
-    } else if (t.type === 'REFERENCES' || t.type === 'OVERRIDES') {
-      push(`Consult ${t.to}`, t.to);
-      emitChecksAfter(t.to);
-    }
-  }
-
-  // Any REQUIRES_CHECK whose `from` never appeared as seed/PART_OF/ref target.
-  for (const t of trail) {
-    if (steps.length >= MAX_INTERPRETATION_STEPS) {
-      break;
-    }
-    if (t.skipped || t.type !== 'REQUIRES_CHECK') {
-      continue;
-    }
-    const checkKey = `${t.from.toLowerCase()}→${t.to.toLowerCase()}`;
-    if (emittedChecks.has(checkKey)) {
-      continue;
-    }
-    emittedChecks.add(checkKey);
-    push(`After ${t.from}, check ${t.to}`, t.to);
-  }
-
-  return { steps };
+): PhasedInterpretationPlan {
+  return buildPhasedInterpretationPlanFromTrail(trail, seeds, ruleSet);
 }
 
-/** @deprecated Prefer buildInterpretationPlanFromTrail */
 export function buildFallbackInterpretationPlan(
   seeds: string[],
   ruleSet: RulesGraphNode[],
   edges: readonly RulesGraphEdge[] = [],
   trail: readonly ExpansionTrailEntry[] = [],
-): { steps: { label: string; ruleRefs: string[] }[] } {
+): PhasedInterpretationPlan {
   if (trail.length > 0) {
-    return buildInterpretationPlanFromTrail(trail, seeds, ruleSet);
+    return buildPhasedInterpretationPlanFromTrail(trail, seeds, ruleSet);
   }
-  // Minimal seed + REQUIRES_CHECK from edges when no trail.
   const synthetic: ExpansionTrailEntry[] = edges
     .filter((e) => e.type === 'REQUIRES_CHECK')
     .map((e) => ({
@@ -800,5 +992,5 @@ export function buildFallbackInterpretationPlan(
       type: e.type,
       depth: 1,
     }));
-  return buildInterpretationPlanFromTrail(synthetic, seeds, ruleSet);
+  return buildPhasedInterpretationPlanFromTrail(synthetic, seeds, ruleSet);
 }

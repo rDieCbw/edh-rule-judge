@@ -6,7 +6,6 @@ import {
   answerJsonSchema,
   buildAmbiguityVsPlanPrompt,
   buildClarifyLocalizePrompt,
-  buildInterpretationPlanPrompt,
   buildJudgeSystemPrompt,
   buildOutOfScopeLocalizePrompt,
   clarifyFallbackMessage,
@@ -15,6 +14,7 @@ import {
   outOfScopeFallbackMessage,
   parseAmbiguityVsPlanResult,
   parseAnswerResult,
+  rejectImpossibleCombatRoleAssumptions,
   renderJudgeAnswerMarkdown,
   type InterpretationPlan,
   AnswerParseError,
@@ -31,6 +31,7 @@ import {
   auditRuleCoverage,
   buildFallbackInterpretationPlan,
   buildHintTokenSet,
+  buildPhasedInterpretationPlanFromTrail,
   expandRulesClosure,
   formatClosurePassagesWithRefs,
   LOCAL_RAG_ENGINE,
@@ -89,7 +90,6 @@ const HARD_MAX_TOOL_ROUNDS = 5;
 const HARD_MAX_TOOL_CALLS = 8;
 const RAG_TOP_K = 6;
 const MAX_AUDITOR_ROUNDS = 2;
-const INTERPRETATION_MAX_TOKENS = 512;
 /** Cap for need-more-data JSON decisions (not free-form CoT). */
 const DECISION_REASONING_MAX_TOKENS = 200;
 /** Output budget for judge answers (structured JSON). */
@@ -165,6 +165,8 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
     let extractKeywordPhrases: string[] = [];
     let answerSource: 'structured_json' | 'markdown_fallback' | null = null;
     let structuredVerdict: VerdictValue | null = null;
+    /** JSON payload.answer when structured_json — not rendered Markdown headings. */
+    let structuredAnswerBody: string | null = null;
     let answerDegraded = false;
     let answerDegradedReason: DegradedReason | null = null;
     let finishCitationWarning: string | null = null;
@@ -239,7 +241,6 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         const detailExtra = {
           length: finalAnswerBody.length,
           citations: answerCitations,
-          answer: finalAnswerBody || assistantMessage,
           cancelled,
           source: 'llm',
           regime: turnCoverageRegime,
@@ -252,6 +253,12 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           purpose: 'answer',
           verdict: structuredVerdict,
           answerSource: answerSource ?? 'markdown_fallback',
+          // Plain JSON answer field when structured; not ## Verdict Markdown.
+          answer:
+            answerSource === 'structured_json' && structuredAnswerBody
+              ? structuredAnswerBody
+              : finalAnswerBody || assistantMessage,
+          renderedMarkdown: finalAnswerBody || assistantMessage,
           degraded: answerDegraded,
           degradedReason: answerDegradedReason,
         };
@@ -773,7 +780,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       let passages: RagPassage[] = [];
       let ragVersion: string | null = null;
       let closure: GraphExpandResult | null = null;
-      let interpretationPlan: InterpretationPlan = { steps: [] };
+      let interpretationPlan: InterpretationPlan = { phases: [], steps: [] };
       let ruleSetNodes: RulesGraphNode[] = [];
 
       if (intent.corpusId === COMPREHENSIVE_RULES_CORPUS_ID) {
@@ -1094,49 +1101,27 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           );
         }
 
-        // Interpretation plan — failures must not emit graph_expand or flip regime.
+        // Interpretation plan — graph-derived phases are SoT (not LLM flat steps).
         if (ruleSetNodes.length > 0) {
-          try {
-            if (this.runtime.isReady()) {
-              const planRaw = await collectText(
-                this.runtime.generate({
-                  messages: [
-                    {
-                      role: 'user',
-                      content: buildInterpretationPlanPrompt({
-                        message: req.message,
-                        ruleRefs: ruleSetNodes.map((n) => n.ruleRef),
-                        languageCode: language.code,
-                      }),
-                    },
-                  ],
-                  stream: false,
-                  temperature: 0,
-                  maxTokens: INTERPRETATION_MAX_TOKENS,
-                  responseFormat: { type: 'json_object' },
-                }),
-              );
-              interpretationPlan = parseAndValidateInterpretationPlan(
-                planRaw,
-                new Set(ruleSetNodes.map((n) => n.ruleRef)),
-              );
-            }
-          } catch {
-            interpretationPlan = { steps: [] };
-          }
-          if (interpretationPlan.steps.length === 0) {
-            interpretationPlan = buildFallbackInterpretationPlan(
-              uniqueRefs([
-                ...glossaryRuleIds,
-                ...passages
-                  .map((p) => p.ruleRef)
-                  .filter((r): r is string => Boolean(r)),
-              ]),
-              ruleSetNodes,
-              loadedGraphEdges,
-              turnExpansionTrail,
-            );
-          }
+          const planSeeds = uniqueRefs([
+            ...glossaryRuleIds,
+            ...passages
+              .map((p) => p.ruleRef)
+              .filter((r): r is string => Boolean(r)),
+          ]);
+          interpretationPlan =
+            turnExpansionTrail.length > 0
+              ? buildPhasedInterpretationPlanFromTrail(
+                  turnExpansionTrail,
+                  planSeeds,
+                  ruleSetNodes,
+                )
+              : buildFallbackInterpretationPlan(
+                  planSeeds,
+                  ruleSetNodes,
+                  loadedGraphEdges,
+                  turnExpansionTrail,
+                );
           // Keep plan refs ⊆ final auditor set.
           interpretationPlan = parseAndValidateInterpretationPlan(
             JSON.stringify(interpretationPlan),
@@ -1175,7 +1160,9 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                   responseFormat: { type: 'json_object' },
                 }),
               );
-              ambiguity = parseAmbiguityVsPlanResult(ambRaw);
+              ambiguity = rejectImpossibleCombatRoleAssumptions(
+                parseAmbiguityVsPlanResult(ambRaw),
+              );
             }
           } catch {
             ambiguity = ambiguityFromClassify({
@@ -1348,6 +1335,8 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               questionKind: turnQuestionKind,
               scope: turnScope,
               interpretationSteps: interpretationPlan.steps.length,
+              interpretationPhases: interpretationPlan.phases.length,
+              interpretationPlan: interpretationPlan.phases,
               promptClosureMaxTokens: PROMPT_CLOSURE_MAX_TOKENS,
               injectedRuleRefs,
             },
@@ -1490,6 +1479,10 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             assistantMessage = produced.markdown;
             answerCitations = produced.citations;
             answerSource = produced.answerSource;
+            structuredAnswerBody =
+              produced.answerSource === 'structured_json'
+                ? produced.payload.answer
+                : null;
             structuredVerdict = produced.payload.verdict;
             answerDegraded = produced.degraded;
             answerDegradedReason = produced.degradedReason;
@@ -1522,6 +1515,11 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                       scope: turnScope,
                       verdict: produced.payload.verdict,
                       answerSource: produced.answerSource,
+                      answer:
+                        produced.answerSource === 'structured_json'
+                          ? produced.payload.answer
+                          : produced.markdown,
+                      renderedMarkdown: produced.markdown,
                       degraded: produced.degraded,
                       degradedReason: produced.degradedReason,
                       citationWarning: produced.citationWarning,
@@ -1741,6 +1739,10 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         assistantMessage = produced.markdown;
         answerCitations = produced.citations;
         answerSource = produced.answerSource;
+        structuredAnswerBody =
+          produced.answerSource === 'structured_json'
+            ? produced.payload.answer
+            : null;
         structuredVerdict = produced.payload.verdict;
         answerDegraded = produced.degraded;
         answerDegradedReason = produced.degradedReason;
@@ -1773,6 +1775,11 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                   scope: turnScope,
                   verdict: produced.payload.verdict,
                   answerSource: produced.answerSource,
+                  answer:
+                    produced.answerSource === 'structured_json'
+                      ? produced.payload.answer
+                      : produced.markdown,
+                  renderedMarkdown: produced.markdown,
                   degraded: produced.degraded,
                   degradedReason: produced.degradedReason,
                   citationWarning: produced.citationWarning,

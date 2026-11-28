@@ -7,6 +7,7 @@ export {
 export {
   ambiguityFromClassify,
   parseAmbiguityVsPlanResult,
+  rejectImpossibleCombatRoleAssumptions,
   type AmbiguityAnalysis,
 } from './ambiguity';
 export {
@@ -23,6 +24,7 @@ export {
   SOURCE_PRIORITY,
   type JudgePromptInput,
   type InterpretationPlan,
+  type InterpretationPlanPhase,
   type InterpretationPlanStep,
 } from './judge-prompt';
 export {

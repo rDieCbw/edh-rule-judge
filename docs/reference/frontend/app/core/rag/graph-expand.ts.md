@@ -1,50 +1,57 @@
 # `frontend/src/app/core/rag/graph-expand.ts`
 
-Generated API reference. Symbols: **27**.
+Generated API reference. Symbols: **35**.
 
 ## Reverse call index (same-file)
 
-- `add` ← `buildInterpretationPlanFromTrail`, `collectRequiresCheckTargets`, `emitChecksAfter`, `expandRulesClosure`, `partitionRuleTiers`, `push`, `uniqueRefs`
+- `add` ← `buildPhasedInterpretationPlanFromTrail`, `checksFrom`, `collectRequiresCheckTargets`, `expandRulesClosure`, `partitionRuleTiers`, `pushPhase`, `refsFrom`, `uniqueRefs`
 - `append` ← `formatClosurePassagesWithRefs`
 - `Boolean` ← `expandRulesClosure`
 - `buildHintTokens` ← `buildHintTokenSet`, `expandRulesClosure`
-- `buildInterpretationPlanFromTrail` ← `buildFallbackInterpretationPlan`
+- `buildPhasedInterpretationPlanFromTrail` ← `buildFallbackInterpretationPlan`, `buildInterpretationPlanFromTrail`
+- `canon` ← `buildPhasedInterpretationPlanFromTrail`, `checksFrom`, `refsFrom`
 - `ceil` ← `estimateTokens`
-- `checksFrom` ← `buildInterpretationPlanFromTrail`, `emitChecksAfter`
+- `checksFrom` ← `buildPhasedInterpretationPlanFromTrail`
 - `classifyGranularity` ← `expandRulesClosure`, `shouldFollowEdge`
-- `emitChecksAfter` ← `buildInterpretationPlanFromTrail`
 - `entries` ← `partitionRuleTiers`
 - `estimateTokens` ← `append`, `expandRulesClosure`, `formatClosurePassagesWithRefs`
-- `filter` ← `buildFallbackInterpretationPlan`, `buildHintTokens`, `buildInterpretationPlanFromTrail`, `checksFrom`, `expandRulesClosure`
+- `filter` ← `buildFallbackInterpretationPlan`, `buildHintTokens`, `buildPhasedInterpretationPlanFromTrail`, `expandRulesClosure`
+- `flatMap` ← `flattenPhases`
+- `flattenPhases` ← `buildPhasedInterpretationPlanFromTrail`
 - `formatClosurePassagesWithRefs` ← `formatClosurePassages`
-- `get` ← `buildInterpretationPlanFromTrail`, `expandRulesClosure`, `partitionRuleTiers`, `push`, `reachOf`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`
-- `has` ← `buildInterpretationPlanFromTrail`, `collectRequiresCheckTargets`, `emitChecksAfter`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `partitionRuleTiers`, `pickSectionChildren`, `push`, `rank`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`, `sortNodesByRelevance`, `tokenOverlap`, `uniqueRefs`, `wouldFollowEdge`
+- `get` ← `buildPhasedInterpretationPlanFromTrail`, `canon`, `expandRulesClosure`, `partitionRuleTiers`, `reachOf`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`
+- `has` ← `buildPhasedInterpretationPlanFromTrail`, `checksFrom`, `collectRequiresCheckTargets`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `partitionRuleTiers`, `pickSectionChildren`, `pushPhase`, `rank`, `refsFrom`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`, `sortNodesByRelevance`, `tokenOverlap`, `uniqueRefs`, `wouldFollowEdge`
 - `indexOf` ← `expandRulesClosure`
 - `inferNodeKind` ← `shouldFollowEdge`
 - `join` ← `buildHintTokens`, `formatClosurePassagesWithRefs`
 - `keys` ← `partitionRuleTiers`
 - `localeCompare` ← `sortNodesByRelevance`
-- `map` ← `buildFallbackInterpretationPlan`, `buildInterpretationPlanFromTrail`, `collectRequiresCheckTargets`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `partitionRuleTiers`, `pickSectionChildren`, `scoreNodesForAuditorPrune`, `sortNodesByRelevance`
+- `map` ← `buildFallbackInterpretationPlan`, `buildPhasedInterpretationPlanFromTrail`, `collectRequiresCheckTargets`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `partitionRuleTiers`, `pickSectionChildren`, `scoreNodesForAuditorPrune`, `sortNodesByRelevance`
 - `match` ← `buildHintTokens`, `tokenOverlap`
 - `max` ← `estimateTokens`, `expandRulesClosure`
 - `pickSectionChildren` ← `expandRulesClosure`
-- `push` ← `append`, `buildInterpretationPlanFromTrail`, `collectRequiresCheckTargets`, `emitChecksAfter`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `pickSectionChildren`, `push`, `uniqueRefs`
+- `push` ← `append`, `buildPhasedInterpretationPlanFromTrail`, `checksFrom`, `collectRequiresCheckTargets`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `pickSectionChildren`, `pushPhase`, `refsFrom`, `uniqueRefs`
+- `pushPhase` ← `buildPhasedInterpretationPlanFromTrail`
 - `rank` ← `sortNodesByRelevance`
 - `reachOf` ← `scoreNodesForAuditorPrune`
 - `reduce` ← `expandRulesClosure`
-- `set` ← `expandRulesClosure`
+- `refsFrom` ← `buildPhasedInterpretationPlanFromTrail`
+- `room` ← `buildPhasedInterpretationPlanFromTrail`, `pushPhase`
+- `set` ← `buildPhasedInterpretationPlanFromTrail`, `expandRulesClosure`
 - `shift` ← `expandRulesClosure`
 - `shouldFollowEdge` ← `expandRulesClosure`, `wouldFollowEdge`
-- `slice` ← `buildInterpretationPlanFromTrail`, `expandRulesClosure`, `pickSectionChildren`
-- `some` ← `partitionRuleTiers`
-- `sort` ← `buildInterpretationPlanFromTrail`, `expandRulesClosure`, `pickSectionChildren`, `scoreNodesForAuditorPrune`, `sortNodesByRelevance`
+- `slice` ← `buildPhasedInterpretationPlanFromTrail`, `expandRulesClosure`, `pickSectionChildren`
+- `some` ← `buildPhasedInterpretationPlanFromTrail`, `partitionRuleTiers`
+- `sort` ← `buildPhasedInterpretationPlanFromTrail`, `expandRulesClosure`, `pickSectionChildren`, `scoreNodesForAuditorPrune`, `sortNodesByRelevance`
 - `sortNodesByRelevance` ← `formatClosurePassagesWithRefs`
-- `startsWith` ← `partitionRuleTiers`, `pickSectionChildren`, `scoreNodesForAuditorPrune`
-- `test` ← `classifyGranularity`, `inferNodeKind`, `partitionRuleTiers`, `scoreNodesForAuditorPrune`
+- `startsWith` ← `buildPhasedInterpretationPlanFromTrail`, `partitionRuleTiers`, `pickSectionChildren`, `pushPhase`, `scoreNodesForAuditorPrune`
+- `String` ← `buildPhasedInterpretationPlanFromTrail`, `pushPhase`
+- `suggestsRepeatedApplication` ← `buildPhasedInterpretationPlanFromTrail`
+- `test` ← `classifyGranularity`, `inferNodeKind`, `partitionRuleTiers`, `scoreNodesForAuditorPrune`, `suggestsRepeatedApplication`
 - `tokenOverlap` ← `pickSectionChildren`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`, `sortNodesByRelevance`
-- `toLowerCase` ← `buildHintTokens`, `buildInterpretationPlanFromTrail`, `checksFrom`, `collectRequiresCheckTargets`, `emitChecksAfter`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `partitionRuleTiers`, `pickSectionChildren`, `push`, `rank`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`, `sortNodesByRelevance`, `tokenOverlap`, `uniqueRefs`
+- `toLowerCase` ← `buildHintTokens`, `buildPhasedInterpretationPlanFromTrail`, `canon`, `checksFrom`, `collectRequiresCheckTargets`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `partitionRuleTiers`, `pickSectionChildren`, `pushPhase`, `rank`, `refsFrom`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`, `sortNodesByRelevance`, `suggestsRepeatedApplication`, `tokenOverlap`, `uniqueRefs`
 - `trim` ← `classifyGranularity`, `expandRulesClosure`, `inferNodeKind`, `sortNodesByRelevance`, `uniqueRefs`
-- `uniqueRefs` ← `buildInterpretationPlanFromTrail`, `expandRulesClosure`, `partitionRuleTiers`
+- `uniqueRefs` ← `buildPhasedInterpretationPlanFromTrail`, `expandRulesClosure`, `partitionRuleTiers`
 
 ## Symbols
 
@@ -298,7 +305,7 @@ Generated API reference. Symbols: **27**.
   - `refs`: `string[]`
 - **Returns:** `string[]`
 - **Calls:** `id.toLowerCase()`, `out.push()`, `raw.trim()`, `seen.add()`, `seen.has()`
-- **Called by:** `expandRulesClosure`, `partitionRuleTiers`, `buildInterpretationPlanFromTrail`
+- **Called by:** `expandRulesClosure`, `partitionRuleTiers`, `buildPhasedInterpretationPlanFromTrail`
 
 ### `formatClosurePassages`
 - **Kind:** function
@@ -353,62 +360,152 @@ Generated API reference. Symbols: **27**.
 - **Calls:** `estimateTokens()`, `injectedRuleRefs.push()`, `lines.push()`
 - **Called by:** `formatClosurePassagesWithRefs`
 
-### `buildInterpretationPlanFromTrail`
+### `PhasedPlanStep`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:689`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `{ label: string; ruleRefs: string[] }`
+- **Called by:** see module reverse index / flow diagrams
+
+### `PhasedPlanPhase`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:690`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `{
+  id: string;
+  label: string;
+  steps: PhasedPlanStep[];
+  note?: string;
+}`
+- **Called by:** see module reverse index / flow diagrams
+
+### `PhasedInterpretationPlan`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:696`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `{
+  phases: PhasedPlanPhase[];
+  steps: PhasedPlanStep[];
+}`
+- **Called by:** see module reverse index / flow diagrams
+
+### `suggestsRepeatedApplication`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:694`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:705`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `nodeText`: `string`
+- **Returns:** `boolean`
+- **Calls:** `/\bremaining\b/.test()`, `/\bsteps?\b[\s\S]{0,40}\btwo\b/.test()`, `/\btwice\b/.test()`, `/\btwo\b[\s\S]{0,40}\bsteps?\b/.test()`, `nodeText.toLowerCase()`
+- **Called by:** `buildPhasedInterpretationPlanFromTrail`
+
+### `flattenPhases`
+- **Kind:** function
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:722`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `phases`: `PhasedPlanPhase[]`
+- **Returns:** `PhasedPlanStep[]`
+- **Calls:** `phases.flatMap()`
+- **Called by:** `buildPhasedInterpretationPlanFromTrail`
+
+### `buildPhasedInterpretationPlanFromTrail`
+- **Kind:** function
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:731`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `trail`: `readonly ExpansionTrailEntry[]`
   - `seeds`: `string[]`
   - `ruleSet`: `RulesGraphNode[]`
-- **Returns:** `{ steps: { label: string; ruleRefs: string[] }[] }`
-- **Calls:** `checksFrom()`, `emitChecksAfter()`, `emittedChecks.add()`, `emittedChecks.has()`, `fromRef.toLowerCase()`, `n.ruleRef.toLowerCase()`, `present.get()`, `present.has()`, `push()`, `ref.toLowerCase()`, `ruleSet.map()`, `seed.toLowerCase()`, `seenRefs.add()`, `seenRefs.has()`, `steps.push()`, `t.from.toLowerCase()`, `t.to.toLowerCase()`, `trail
-    .filter((t) => !t.skipped && t.type !== 'REQUIRES_CHECK')
-    .slice()`, `trail
-    .filter((t) => !t.skipped && t.type !== 'REQUIRES_CHECK')
-    .slice()
-    .sort()`, `trail
-    .filter()`, `trail.filter()`, `uniqueRefs()`
-- **Called by:** `buildFallbackInterpretationPlan`
+- **Returns:** `PhasedInterpretationPlan`
+- **Calls:** `String()`, `a.toLowerCase()`, `anchor.toLowerCase()`, `anchors.push()`, `anchors.some()`, `byRef.get()`, `canon()`, `capped.push()`, `checkOwners.add()`, `checkOwners.has()`, `checkSteps.map()`, `checksFrom()`, `flattenPhases()`, `fromRef.toLowerCase()`, `n.ruleRef.toLowerCase()`, `out.push()`, `partOfParent.get()`, `partOfParent.set()`, `partSteps.push()`, `phases.push()`, `present.get()`, `present.has()`, `pushPhase()`, `ref.toLowerCase()`, `refsFrom()`, `room()`, `ruleSet.map()`, `s.label.startsWith()`, `s.toLowerCase()`, `seed.toLowerCase()`, `seedCanon.toLowerCase()`, `seedKeys.has()`, `seedList.map()`, `seen.add()`, `seen.has()`, `seenInPhase.add()`, `seenInPhase.has()`, `suggestsRepeatedApplication()`, `t.from.toLowerCase()`, `t.to.toLowerCase()`, `to.toLowerCase()`, `trail
+      .filter((t) => !t.skipped && t.type === 'PART_OF')
+      .slice()`, `trail
+      .filter((t) => !t.skipped && t.type === 'PART_OF')
+      .slice()
+      .sort()`, `trail
+      .filter()`, `uniqueRefs()`, `uniqueRefs(seeds).filter()`, `usedInEarlierPhase.add()`, `usedInEarlierPhase.has()`
+- **Called by:** `buildInterpretationPlanFromTrail`, `buildFallbackInterpretationPlan`
 
-### `push`
+### `room`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:707`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:747`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:** *(none)*
+- **Returns:** `boolean`
+- **Calls:** *(none in body)*
+- **Called by:** `buildPhasedInterpretationPlanFromTrail`, `pushPhase`
+
+### `canon`
+- **Kind:** const-fn
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:749`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `ref`: `string`
+- **Returns:** `string | null`
+- **Calls:** `present.get()`, `ref.toLowerCase()`
+- **Called by:** `buildPhasedInterpretationPlanFromTrail`, `checksFrom`, `refsFrom`
+
+### `pushPhase`
+- **Kind:** const-fn
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:752`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
   - `label`: `string`
-  - `ref`: `string`
-- **Returns:** `boolean`
-- **Calls:** `present.get()`, `present.has()`, `ref.toLowerCase()`, `seenRefs.add()`, `seenRefs.has()`, `steps.push()`
-- **Called by:** `expandRulesClosure`, `pickSectionChildren`, `collectRequiresCheckTargets`, `uniqueRefs`, `formatClosurePassagesWithRefs`, `append`, `buildInterpretationPlanFromTrail`, `push`, `emitChecksAfter`
+  - `steps`: `PhasedPlanStep[]`
+  - `note`: `string` — (optional)
+  - `opts`: `{ allowRepeatRefs?: boolean }` — (optional) default={}
+- **Returns:** `void`
+- **Calls:** `String()`, `capped.push()`, `phases.push()`, `ref.toLowerCase()`, `room()`, `s.label.startsWith()`, `seenInPhase.add()`, `seenInPhase.has()`, `usedInEarlierPhase.add()`, `usedInEarlierPhase.has()`
+- **Called by:** `buildPhasedInterpretationPlanFromTrail`
 
 ### `checksFrom`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:720`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:801`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
   - `fromRef`: `string`
-- **Returns:** `ExpansionTrailEntry[]`
-- **Calls:** `fromRef.toLowerCase()`, `t.from.toLowerCase()`, `trail.filter()`
-- **Called by:** `buildInterpretationPlanFromTrail`, `emitChecksAfter`
+- **Returns:** `PhasedPlanStep[]`
+- **Calls:** `canon()`, `fromRef.toLowerCase()`, `out.push()`, `seen.add()`, `seen.has()`, `t.from.toLowerCase()`, `to.toLowerCase()`
+- **Called by:** `buildPhasedInterpretationPlanFromTrail`
 
-### `emitChecksAfter`
+### `refsFrom`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:728`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:825`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
   - `fromRef`: `string`
-- **Returns:** `void`
-- **Calls:** `checksFrom()`, `emittedChecks.add()`, `emittedChecks.has()`, `push()`, `t.from.toLowerCase()`, `t.to.toLowerCase()`
-- **Called by:** `buildInterpretationPlanFromTrail`
+- **Returns:** `PhasedPlanStep[]`
+- **Calls:** `canon()`, `fromRef.toLowerCase()`, `out.push()`, `seen.add()`, `seen.has()`, `t.from.toLowerCase()`, `to.toLowerCase()`
+- **Called by:** `buildPhasedInterpretationPlanFromTrail`
+
+### `buildInterpretationPlanFromTrail`
+- **Kind:** function
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:970`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `trail`: `readonly ExpansionTrailEntry[]`
+  - `seeds`: `string[]`
+  - `ruleSet`: `RulesGraphNode[]`
+- **Returns:** `PhasedInterpretationPlan`
+- **Calls:** `buildPhasedInterpretationPlanFromTrail()`
+- **Called by:** see module reverse index / flow diagrams
 
 ### `buildFallbackInterpretationPlan`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:785`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:978`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -416,8 +513,8 @@ Generated API reference. Symbols: **27**.
   - `ruleSet`: `RulesGraphNode[]`
   - `edges`: `readonly RulesGraphEdge[]` — (optional) default=[]
   - `trail`: `readonly ExpansionTrailEntry[]` — (optional) default=[]
-- **Returns:** `{ steps: { label: string; ruleRefs: string[] }[] }`
-- **Calls:** `buildInterpretationPlanFromTrail()`, `edges
+- **Returns:** `PhasedInterpretationPlan`
+- **Calls:** `buildPhasedInterpretationPlanFromTrail()`, `edges
     .filter((e) => e.type === 'REQUIRES_CHECK')
     .map()`, `edges
     .filter()`
