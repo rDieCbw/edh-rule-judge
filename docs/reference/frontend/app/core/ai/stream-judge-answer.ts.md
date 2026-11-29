@@ -16,11 +16,12 @@ Generated API reference. Symbols: **3**.
 - `generate` ← `streamJudgeMarkdownAnswer`
 - `includes` ← `streamJudgeMarkdownAnswer`
 - `isCancelled` ← `streamJudgeMarkdownAnswer`
-- `join` ← `streamJudgeMarkdownAnswer`
 - `map` ← `streamJudgeMarkdownAnswer`
 - `markdownToJudgePayload` ← `streamJudgeMarkdownAnswer`
+- `now` ← `streamJudgeMarkdownAnswer`
 - `renderChronology` ← `streamJudgeMarkdownAnswer`
 - `renderJudgeAnswerMarkdown` ← `streamJudgeMarkdownAnswer`
+- `round` ← `streamJudgeMarkdownAnswer`
 - `runTier` ← `streamJudgeMarkdownAnswer`
 - `splitThinkingAndAnswerMarkdown` ← `streamJudgeMarkdownAnswer`
 - `trim` ← `streamJudgeMarkdownAnswer`
@@ -31,13 +32,14 @@ Generated API reference. Symbols: **3**.
 
 ### `StreamJudgeAnswerResult`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/ai/stream-judge-answer.ts:37`
+- **File:** `frontend/src/app/core/ai/stream-judge-answer.ts:38`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
-  /** Full assistant message: thinking + canonical Markdown. */
+  /** Canonical Markdown only — raw model reasoning is discarded. */
   assistantMessage: string;
   markdown: string;
+  /** Always empty; kept for call-site compatibility (not persisted in telemetry). */
   thinking: string;
   payload: JudgeAnswerPayload;
   citations: string[];
@@ -52,12 +54,14 @@ Generated API reference. Symbols: **3**.
   integrityOk: boolean | null;
   narrativeStepCount: number | null;
   rewritten: boolean;
+  generatedChars: number;
+  generationLatencyMs: number;
 }`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `streamJudgeMarkdownAnswer`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/stream-judge-answer.ts:63`
+- **File:** `frontend/src/app/core/ai/stream-judge-answer.ts:65`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -90,18 +94,12 @@ Generated API reference. Symbols: **3**.
 - **Returns:** `AsyncGenerator<TurnEvent, StreamJudgeAnswerResult>`
 - **Calls:** `(
           input.trailCitedRuleRefs ?? input.requiredChecks
-        ).filter()`, `(input.hypothesisAssumptions ?? []).filter()`, `(input.hypothesisAssumptions ?? []).map()`, `(input.trailCitedRuleRefs ?? []).filter()`, `(input.trailCitedRuleRefs ?? input.requiredChecks).filter()`, `[thinkingFromTags, split.thinking]
-    .filter()`, `[thinkingFromTags, split.thinking]
-    .filter(Boolean)
-    .join('\n\n')
-    .trim()`, `[thinkingFromTags, split.thinking]
-    .filter(Boolean)
-    .join()`, `answerMarkdown.trim()`, `buildProcessingResult()`, `canonical.trim()`, `citationWarningFromFinalList()`, `composeAnswerFromChronologyAndGloss()`, `degradeAnswerForCitationWarning()`, `enforceVerdictForCoverageRegime()`, `extractThinkBlocks()`, `filterCitationsToAllowed()`, `finalizeAuthoritativeCitations()`, `input.isCancelled()`, `input.runtime.generate()`, `markdownToJudgePayload()`, `notes.filter()`, `payload.assumptions.includes()`, `payload.missingInfo.includes()`, `renderChronology()`, `renderJudgeAnswerMarkdown()`, `runTier()`, `splitThinkingAndAnswerMarkdown()`, `validateCitationsByTier()`, `validateExplanationAgainstTrail()`
+        ).filter()`, `(input.hypothesisAssumptions ?? []).filter()`, `(input.hypothesisAssumptions ?? []).map()`, `(input.trailCitedRuleRefs ?? []).filter()`, `(input.trailCitedRuleRefs ?? input.requiredChecks).filter()`, `Math.round()`, `answerMarkdown.trim()`, `buildProcessingResult()`, `canonical.trim()`, `citationWarningFromFinalList()`, `composeAnswerFromChronologyAndGloss()`, `degradeAnswerForCitationWarning()`, `enforceVerdictForCoverageRegime()`, `extractThinkBlocks()`, `filterCitationsToAllowed()`, `finalizeAuthoritativeCitations()`, `input.isCancelled()`, `input.runtime.generate()`, `markdownToJudgePayload()`, `notes.filter()`, `payload.assumptions.includes()`, `payload.missingInfo.includes()`, `performance.now()`, `renderChronology()`, `renderJudgeAnswerMarkdown()`, `runTier()`, `splitThinkingAndAnswerMarkdown()`, `validateCitationsByTier()`, `validateExplanationAgainstTrail()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `runTier`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/ai/stream-judge-answer.ts:170`
+- **File:** `frontend/src/app/core/ai/stream-judge-answer.ts:172`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

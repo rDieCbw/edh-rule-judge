@@ -195,24 +195,17 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
 
   const outputLines = engineAnswered
     ? [
-        'Output format (streamed Markdown — no JSON):',
-        '1) Optional private reasoning as plain prose or a <think>…</think> block BEFORE any ## heading.',
-        '2) Then ONLY these Markdown sections in order:',
-        '## Verdict',
-        '## Assumptions',
-        '## Answer',
-        '## Citations',
-        '## Missing info',
-        '## Limites da resposta (optional; global/undecidable only)',
-        'Verdict line: exactly one of Confirmed, Conditional, Insufficient — obey Coverage lines above.',
-        '## Answer: explain WHY the recorded chronology events happen, in the user language. Do NOT list damage amounts, invent combat steps, recreate the sequence, or change the final state. Chronology above is authoritative.',
-        '## Citations: bullet list of CR {id} strings only from the provided graph closure / passages.',
-        '## Missing info: documentary gaps / honesty notes only — never treat missing citations as an undecidable game state.',
+        'Output format: return ONLY a JSON object (no Markdown, no private reasoning, no think-tag wrappers) with keys:',
+        '- explanation: string — WHY the recorded chronology events happen, in the user language.',
+        '- citations: string[] — CR {id} strings only from the provided graph closure / passages.',
+        '- limitations: string[] — documentary gaps / honesty notes only.',
+        'Do NOT recalculate damage, reconstruct combat chronology, reproduce the ResolutionTrail, modify object states, decide blocked status, or invent a second deterministic answer.',
+        'Do NOT list damage amounts, invent combat steps, recreate the sequence, or change the final state. Chronology above is authoritative.',
+        'Never treat missing citations as an undecidable game state.',
       ]
     : [
-        'Output format (streamed Markdown — no JSON):',
-        '1) Optional private reasoning as plain prose or a <think>…</think> block BEFORE any ## heading.',
-        '2) Then ONLY these Markdown sections in order:',
+        'Output format (streamed Markdown — no JSON, no private reasoning, no think-tag wrappers):',
+        'ONLY these Markdown sections in order:',
         '## Verdict',
         '## Assumptions',
         '## Answer',

@@ -75,11 +75,14 @@ export type BuildProcessingResultInput = {
   resolutionStatus: ResolveOutcome;
   trailValidationOk: boolean;
   explanationStatus: ProcessingResult['explanation']['status'];
+  integrityOk?: boolean;
   coverageRegime: CoverageRegime;
   finalCitations: string[];
   requiredTrailRefs: string[];
   availableTextRefs: string[];
   omittedPinRefs: string[];
+  generation?: ProcessingResult['generation'];
+  finalAnswerSource?: ProcessingResult['output']['finalAnswerSource'];
 };
 
 function normRef(r: string): string {
@@ -148,15 +151,30 @@ export function buildProcessingResult(
     explanationStatus = 'partial';
   }
 
+  const integrityOk =
+    input.integrityOk !== undefined
+      ? input.integrityOk
+      : explanationStatus !== 'failed';
+
   return {
     resolution: {
       status: input.resolutionStatus,
       trailValidation: input.trailValidationOk ? 'valid' : 'invalid',
     },
+    generation: input.generation ?? {
+      status: 'skipped',
+      finishReason: null,
+      generatedTokens: null,
+      latencyMs: 0,
+    },
     explanation: {
       status: explanationStatus,
+      integrityOk,
       citationStatus,
       missingRuleRefs: missing.map((r) => (r.startsWith('CR') ? r : `CR ${r}`)),
+    },
+    output: {
+      finalAnswerSource: input.finalAnswerSource ?? 'markdown_stream',
     },
   };
 }

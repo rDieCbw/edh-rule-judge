@@ -75,17 +75,20 @@ Generated API reference. Symbols: **8**.
   resolutionStatus: ResolveOutcome;
   trailValidationOk: boolean;
   explanationStatus: ProcessingResult['explanation']['status'];
+  integrityOk?: boolean;
   coverageRegime: CoverageRegime;
   finalCitations: string[];
   requiredTrailRefs: string[];
   availableTextRefs: string[];
   omittedPinRefs: string[];
+  generation?: ProcessingResult['generation'];
+  finalAnswerSource?: ProcessingResult['output']['finalAnswerSource'];
 }`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `normRef`
 - **Kind:** function
-- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:85`
+- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:88`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -96,7 +99,7 @@ Generated API reference. Symbols: **8**.
 
 ### `finalizeAuthoritativeCitations`
 - **Kind:** function
-- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:90`
+- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:93`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -121,7 +124,7 @@ Generated API reference. Symbols: **8**.
 
 ### `buildProcessingResult`
 - **Kind:** function
-- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:121`
+- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:124`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -138,7 +141,7 @@ Generated API reference. Symbols: **8**.
 
 ### `citationWarningFromFinalList`
 - **Kind:** function
-- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:165`
+- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:183`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

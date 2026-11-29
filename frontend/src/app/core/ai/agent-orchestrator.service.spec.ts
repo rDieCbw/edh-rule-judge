@@ -41,6 +41,7 @@ describe('AgentOrchestratorService (judge)', () => {
   } | null;
   let classifyResult: IntentResult;
   let lastGenerateTools: string[] | undefined;
+  let lastGenerateMaxTokens: number | undefined;
   let researchExecuteOrder: string[];
   let extractPayload: {
     cardNames: string[];
@@ -56,6 +57,7 @@ describe('AgentOrchestratorService (judge)', () => {
     retrieveCalls = 0;
     lastRetrieveArgs = null;
     lastGenerateTools = undefined;
+    lastGenerateMaxTokens = undefined;
     researchExecuteOrder = [];
     classifyResult = judgeIntent();
     extractPayload = {
@@ -81,6 +83,9 @@ describe('AgentOrchestratorService (judge)', () => {
       generate: async function* (req) {
         if (req.tools?.length) {
           lastGenerateTools = req.tools.map((t) => t.name);
+        }
+        if (typeof req.maxTokens === 'number') {
+          lastGenerateMaxTokens = req.maxTokens;
         }
         const next = generatePlans.shift();
         if (!next) {
@@ -518,6 +523,7 @@ describe('AgentOrchestratorService (judge)', () => {
     expect(answerSpan?.span.detail?.['purpose']).toBe('answer');
     expect(answerSpan?.span.detail?.['stream']).toBe(true);
     expect(answerSpan?.span.detail?.['answerSource']).toBe('markdown_stream');
+    expect(answerSpan?.span.detail?.['thinking']).toBeUndefined();
     expect(typeof answerSpan?.span.latencyMs).toBe('number');
     expect(answerSpan?.span.detail?.['scope']).toBe('local');
     expect(['guaranteed', 'best_effort', 'insufficient']).toContain(
@@ -908,6 +914,127 @@ describe('AgentOrchestratorService (judge)', () => {
     expect(answerSpan?.span.detail?.['insufficientReason']).toBe(
       'pathological_state',
     );
+  });
+
+  it('keeps one llm_generate_answer span when finishReason=length but Markdown parses', async () => {
+    generatePlans.push(async function* () {
+      yield {
+        type: 'token',
+        text: JSON.stringify({
+          needsClarify: false,
+          questions: [],
+          assumptions: [],
+          missingSlots: [],
+        }),
+      };
+      yield { type: 'done' };
+    });
+    generatePlans.push(async function* () {
+      yield {
+        type: 'token',
+        text: [
+          '## Verdict',
+          'Confirmed',
+          '## Assumptions',
+          '(none)',
+          '## Answer',
+          'First strike damages first.',
+          '## Citations',
+          '- CR 702.7b',
+          '- CR 702.2',
+          '- CR 510.4',
+          '- CR 704.5',
+          '## Missing info',
+          '(none)',
+        ].join('\n'),
+      };
+      yield { type: 'done', finishReason: 'length' };
+    });
+
+    const events: TurnEvent[] = [];
+    for await (const event of orchestrator.submitTurn({
+      conversationId: 'c-length-ok',
+      message:
+        'Como funcionam iniciativa e deathtouch juntos nas regras?',
+    })) {
+      events.push(event);
+    }
+
+    const answerTraces = events.filter(
+      (e): e is Extract<TurnEvent, { type: 'trace' }> =>
+        e.type === 'trace' && e.span.name === 'llm_generate_answer',
+    );
+    const completed = answerTraces.filter((e) => e.span.status === 'completed');
+    expect(new Set(completed.map((e) => e.span.id)).size).toBe(1);
+    const answerSpan = completed[completed.length - 1];
+    expect(answerSpan?.span.ok).toBe(true);
+    expect(answerSpan?.span.detail?.['finishReason']).toBe('length');
+    expect(answerSpan?.span.detail?.['degraded']).toBe(true);
+    expect(answerSpan?.span.detail?.['degradedReason']).toBe(
+      'generation_truncated',
+    );
+    expect(answerSpan?.span.detail?.['thinking']).toBeUndefined();
+    expect(lastGenerateMaxTokens).toBe(256);
+    expect(
+      completed.some((e) => e.span.summary?.includes('truncated')),
+    ).toBe(true);
+    expect(completed.every((e) => e.span.ok !== false)).toBe(true);
+
+    const done = events.find(
+      (e): e is Extract<TurnEvent, { type: 'done' }> => e.type === 'done',
+    );
+    expect(done).toBeDefined();
+    expect(
+      events.some(
+        (e) => e.type === 'error' && e.code === 'prompt_generation_budget',
+      ),
+    ).toBe(false);
+  });
+
+  it('fails the same llm_generate_answer span when finishReason=length and Answer is empty', async () => {
+    generatePlans.push(async function* () {
+      yield {
+        type: 'token',
+        text: JSON.stringify({
+          needsClarify: false,
+          questions: [],
+          assumptions: [],
+          missingSlots: [],
+        }),
+      };
+      yield { type: 'done' };
+    });
+    generatePlans.push(async function* () {
+      yield { type: 'token', text: 'incomplete junk without headings' };
+      yield { type: 'done', finishReason: 'length' };
+    });
+
+    const events: TurnEvent[] = [];
+    for await (const event of orchestrator.submitTurn({
+      conversationId: 'c-length-fail',
+      message:
+        'Como funcionam iniciativa e deathtouch juntos nas regras?',
+    })) {
+      events.push(event);
+    }
+
+    const completed = events.filter(
+      (e): e is Extract<TurnEvent, { type: 'trace' }> =>
+        e.type === 'trace' &&
+        e.span.name === 'llm_generate_answer' &&
+        e.span.status === 'completed',
+    );
+    expect(new Set(completed.map((e) => e.span.id)).size).toBe(1);
+    expect(completed).toHaveLength(1);
+    expect(completed[0]?.span.ok).toBe(false);
+    expect(completed[0]?.span.detail?.['finishReason']).toBe('length');
+    expect(completed[0]?.span.detail?.['code']).toBe('prompt_generation_budget');
+
+    expect(
+      events.some(
+        (e) => e.type === 'error' && e.code === 'prompt_generation_budget',
+      ),
+    ).toBe(true);
   });
 
   it('localizes clarify via entity_extract without research', async () => {

@@ -1,6 +1,6 @@
 # `frontend/src/app/core/engine/answer-integrity/types.ts`
 
-Generated API reference. Symbols: **10**.
+Generated API reference. Symbols: **11**.
 
 ## Reverse call index (same-file)
 
@@ -112,9 +112,21 @@ Generated API reference. Symbols: **10**.
 }`
 - **Called by:** see module reverse index / flow diagrams
 
-### `ProcessingResult`
+### `FinalAnswerSource`
 - **Kind:** type-alias
 - **File:** `frontend/src/app/core/engine/answer-integrity/types.ts:68`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `| 'deterministic_narrative'
+  | 'llm_enrichment'
+  | 'deterministic_fallback'
+  | 'markdown_stream'
+  | 'markdown_fallback'`
+- **Called by:** see module reverse index / flow diagrams
+
+### `ProcessingResult`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/engine/answer-integrity/types.ts:75`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -122,17 +134,28 @@ Generated API reference. Symbols: **10**.
     status: ResolveOutcome;
     trailValidation: 'valid' | 'invalid';
   };
+  generation: {
+    status: 'completed' | 'failed' | 'skipped';
+    finishReason: string | null;
+    /** Model completion tokens when known; otherwise null (do not use char length). */
+    generatedTokens: number | null;
+    latencyMs: number;
+  };
   explanation: {
-    status: 'complete' | 'partial' | 'failed';
+    status: 'complete' | 'partial' | 'failed' | 'skipped';
+    integrityOk: boolean;
     citationStatus: 'complete' | 'partial' | 'missing';
     missingRuleRefs: string[];
+  };
+  output: {
+    finalAnswerSource: FinalAnswerSource;
   };
 }`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `BuildNarrativeInput`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/engine/answer-integrity/types.ts:80`
+- **File:** `frontend/src/app/core/engine/answer-integrity/types.ts:98`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{

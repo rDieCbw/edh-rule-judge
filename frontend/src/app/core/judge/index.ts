@@ -43,8 +43,10 @@ export {
 export {
   answerJsonSchema,
   glossJsonSchema,
+  explanationJsonSchema,
   parseAnswerResult,
   parseGlossResult,
+  parseExplanationOutput,
   markdownToJudgePayload,
   splitThinkingAndAnswerMarkdown,
   renderJudgeAnswerMarkdown,
@@ -54,6 +56,7 @@ export {
   AnswerParseError,
   type JudgeAnswerPayload,
   type JudgeGlossPayload,
+  type ExplanationOutput,
 } from './answer-schema';
 export {
   entityExtractJsonSchema,

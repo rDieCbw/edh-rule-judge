@@ -27,5 +27,6 @@ export type {
   IntegrityViolationCode,
   IntegrityValidation,
   ProcessingResult,
+  FinalAnswerSource,
   BuildNarrativeInput,
 } from './types';

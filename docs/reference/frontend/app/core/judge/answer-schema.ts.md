@@ -1,13 +1,13 @@
 # `frontend/src/app/core/judge/answer-schema.ts`
 
-Generated API reference. Symbols: **22**.
+Generated API reference. Symbols: **25**.
 
 ## Reverse call index (same-file)
 
 - `add` ← `parseBulletOrCrLines`
-- `asStringArray` ← `parseAnswerResult`, `parseGlossResult`
+- `asStringArray` ← `parseAnswerResult`, `parseExplanationOutput`, `parseGlossResult`
 - `endsWith` ← `extractJsonObject`
-- `extractJsonObject` ← `parseAnswerResult`, `parseGlossResult`
+- `extractJsonObject` ← `parseAnswerResult`, `parseExplanationOutput`, `parseGlossResult`
 - `filter` ← `asStringArray`, `degradeAnswerForCitationWarning`, `parseBulletLines`
 - `find` ← `markdownToJudgePayload`, `parseAnswerResult`, `parseGlossResult`
 - `flush` ← `splitMarkdownSections`
@@ -15,12 +15,12 @@ Generated API reference. Symbols: **22**.
 - `includes` ← `degradeAnswerForCitationWarning`, `enforceVerdictForCoverageRegime`, `replaceJudgeCitationsMarkdown`, `withNote`
 - `indexOf` ← `extractJsonObject`
 - `isArray` ← `asStringArray`, `isRecord`
-- `isRecord` ← `parseAnswerResult`, `parseGlossResult`
+- `isRecord` ← `parseAnswerResult`, `parseExplanationOutput`, `parseGlossResult`
 - `join` ← `degradeAnswerForCitationWarning`, `flush`, `renderJudgeAnswerMarkdown`, `replaceJudgeCitationsMarkdown`, `splitMarkdownSections`
 - `lastIndexOf` ← `extractJsonObject`
 - `map` ← `asStringArray`, `parseBulletLines`, `renderJudgeAnswerMarkdown`, `replaceJudgeCitationsMarkdown`
 - `match` ← `parseBulletOrCrLines`, `splitMarkdownSections`, `splitThinkingAndAnswerMarkdown`
-- `parse` ← `parseAnswerResult`, `parseGlossResult`
+- `parse` ← `parseAnswerResult`, `parseExplanationOutput`, `parseGlossResult`
 - `parseBulletLines` ← `markdownToJudgePayload`, `parseBulletOrCrLines`
 - `parseBulletOrCrLines` ← `markdownToJudgePayload`
 - `push` ← `parseBulletOrCrLines`, `renderJudgeAnswerMarkdown`, `splitMarkdownSections`
@@ -29,10 +29,10 @@ Generated API reference. Symbols: **22**.
 - `split` ← `markdownToJudgePayload`, `parseBulletLines`, `splitMarkdownSections`
 - `splitMarkdownSections` ← `markdownToJudgePayload`
 - `startsWith` ← `extractJsonObject`
-- `stringify` ← `answerJsonSchema`, `glossJsonSchema`
+- `stringify` ← `answerJsonSchema`, `explanationJsonSchema`, `glossJsonSchema`
 - `test` ← `parseBulletLines`, `splitMarkdownSections`
 - `toLowerCase` ← `markdownToJudgePayload`, `parseAnswerResult`, `parseGlossResult`
-- `trim` ← `asStringArray`, `extractJsonObject`, `flush`, `markdownToJudgePayload`, `parseAnswerResult`, `parseBulletLines`, `parseGlossResult`, `splitMarkdownSections`, `splitThinkingAndAnswerMarkdown`
+- `trim` ← `asStringArray`, `extractJsonObject`, `flush`, `markdownToJudgePayload`, `parseAnswerResult`, `parseBulletLines`, `parseExplanationOutput`, `parseGlossResult`, `splitMarkdownSections`, `splitThinkingAndAnswerMarkdown`
 - `trimEnd` ← `replaceJudgeCitationsMarkdown`
 - `withNote` ← `enforceVerdictForCoverageRegime`
 
@@ -88,16 +88,49 @@ Generated API reference. Symbols: **22**.
 - **Calls:** `JSON.stringify()`
 - **Called by:** see module reverse index / flow diagrams
 
+### `ExplanationOutput`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:76`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `{
+  explanation: string;
+  citations: string[];
+  limitations: string[];
+}`
+- **Called by:** see module reverse index / flow diagrams
+
+### `explanationJsonSchema`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:82`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:** *(none)*
+- **Returns:** `string`
+- **Calls:** `JSON.stringify()`
+- **Called by:** see module reverse index / flow diagrams
+
+### `parseExplanationOutput`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:95`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `raw`: `string`
+- **Returns:** `ExplanationOutput`
+- **Calls:** `JSON.parse()`, `asStringArray()`, `extractJsonObject()`, `isRecord()`, `parsed['explanation'].trim()`, `parsed['gloss'].trim()`
+- **Called by:** see module reverse index / flow diagrams
+
 ### `AnswerParseError`
 - **Kind:** class
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:75`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:122`
 - **Export:** yes
 - **Visibility:** public
 - **Called by:** see module reverse index / flow diagrams
 
 ### `AnswerParseError.constructor`
 - **Kind:** constructor
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:76`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:123`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -108,7 +141,7 @@ Generated API reference. Symbols: **22**.
 
 ### `parseAnswerResult`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:82`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:129`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -119,7 +152,7 @@ Generated API reference. Symbols: **22**.
 
 ### `parseGlossResult`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:120`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:167`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -130,7 +163,7 @@ Generated API reference. Symbols: **22**.
 
 ### `degradeAnswerForCitationWarning`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:162`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:209`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -156,7 +189,7 @@ Generated API reference. Symbols: **22**.
 
 ### `enforceVerdictForCoverageRegime`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:192`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:239`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -169,7 +202,7 @@ Generated API reference. Symbols: **22**.
 
 ### `withNote`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:202`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:249`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -180,7 +213,7 @@ Generated API reference. Symbols: **22**.
 
 ### `markdownToJudgePayload`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:280`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:327`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -191,7 +224,7 @@ Generated API reference. Symbols: **22**.
 
 ### `splitThinkingAndAnswerMarkdown`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:312`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:359`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -205,7 +238,7 @@ Generated API reference. Symbols: **22**.
 
 ### `splitMarkdownSections`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:330`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:377`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -216,7 +249,7 @@ Generated API reference. Symbols: **22**.
 
 ### `flush`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:335`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:382`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -226,7 +259,7 @@ Generated API reference. Symbols: **22**.
 
 ### `parseBulletLines`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:367`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:414`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -243,7 +276,7 @@ Generated API reference. Symbols: **22**.
 
 ### `parseBulletOrCrLines`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:378`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:425`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -254,7 +287,7 @@ Generated API reference. Symbols: **22**.
 
 ### `renderJudgeAnswerMarkdown`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:394`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:441`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -265,7 +298,7 @@ Generated API reference. Symbols: **22**.
 
 ### `replaceJudgeCitationsMarkdown`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:426`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:473`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -277,18 +310,18 @@ Generated API reference. Symbols: **22**.
 
 ### `extractJsonObject`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:447`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:494`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
   - `raw`: `string`
 - **Returns:** `string`
 - **Calls:** `raw.trim()`, `trimmed.endsWith()`, `trimmed.indexOf()`, `trimmed.lastIndexOf()`, `trimmed.slice()`, `trimmed.startsWith()`
-- **Called by:** `parseAnswerResult`, `parseGlossResult`
+- **Called by:** `parseExplanationOutput`, `parseAnswerResult`, `parseGlossResult`
 
 ### `asStringArray`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:463`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:510`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -301,15 +334,15 @@ Generated API reference. Symbols: **22**.
     .filter((item): item is string => typeof item === 'string')
     .map()`, `value
     .filter()`
-- **Called by:** `parseAnswerResult`, `parseGlossResult`
+- **Called by:** `parseExplanationOutput`, `parseAnswerResult`, `parseGlossResult`
 
 ### `isRecord`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/answer-schema.ts:473`
+- **File:** `frontend/src/app/core/judge/answer-schema.ts:520`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
   - `value`: `unknown`
 - **Returns:** `value is Record<string, unknown>`
 - **Calls:** `Array.isArray()`
-- **Called by:** `parseAnswerResult`, `parseGlossResult`
+- **Called by:** `parseExplanationOutput`, `parseAnswerResult`, `parseGlossResult`

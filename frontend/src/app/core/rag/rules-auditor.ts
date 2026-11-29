@@ -43,7 +43,8 @@ export type InsufficientReason = 'pathological_state';
 export type DegradedReason =
   | 'parse_failure'
   | 'citation_warning'
-  | 'unsupported_game_effect';
+  | 'unsupported_game_effect'
+  | 'generation_truncated';
 
 /** Soft honesty cause when regime is best_effort (curation incomplete). */
 export type CoverageCause = 'catalog_gap';

@@ -116,16 +116,15 @@ Curation ceiling for `REQUIRES_CHECK` edges is finite (~45–70). Confirmed only
 
 ## Decision / answer
 
-- If `auditor.coverage === complete` → **skip** `llm_decision_reasoning`; then `llm_generate_answer` (`stream: true`, Markdown, no JSON schema) + citation/verdict post-process
+- If `auditor.coverage === complete` → **skip** `llm_decision_reasoning`; then `llm_generate_answer`
 - Otherwise decision generate is capped (~200 tokens), purpose `need_more_data`
+- Output budget for answer/enrichment: **`maxTokens: 256`** (`EXPLANATION_MAX_TOKENS`)
 
 ## Citations / verdict
 
-Answer is **JSON** `{ verdict, assumptions, answer, citations, missingInfo, limits? }` then `renderJudgeAnswerMarkdown`.
+When `engineAnswered`: chronology is built by `answer-integrity` (`buildNarrativeFromTrail` + `renderChronology`) and **emitted to the UI before** any LLM call. Optional enrichment is non-stream JSON `{ explanation, citations, limitations }` (no think-tag / private-reasoning instructions). `validateExplanationAgainstTrail` rejects inventing damage / denying steps; on failure (no retry), answer stays chronology-only (`explanation.status=failed`, `finalAnswerSource: deterministic_fallback`) while `resolution` stays `answered`. Final cites = `trail ∩ injectedRuleRefs − omittedPinRefs`.
 
-When `engineAnswered`: chronology is built by `answer-integrity` (`buildNarrativeFromTrail` + `renderChronology`); the LLM returns **`gloss` only**. `validateExplanationAgainstTrail` rejects inventing damage / denying steps; on failure after one retry, the UI answer is chronology-only (`explanation.status=failed`) while resolution stays `answered`. Final cites = `trail ∩ injectedRuleRefs − omittedPinRefs`; `citationWarning` is recomputed from that list. Markdown `## Citations` matches metadata.
-
-Without engine: `validateCitationsByTier` on the structured `citations` field; Confirmed only if `guaranteed`; `best_effort` → Conditional; `insufficient` → Insufficient. Trace includes `processingResult`, `integrityOk`, `narrativeStepCount`, `degraded`, `regime`, `explanationCoverage`, `engineAnswered`, `resolutionStatus`.
+Without engine: streamed Markdown sections (no reasoning preamble) → parse → `validateCitationsByTier`; Confirmed only if `guaranteed`; `best_effort` → Conditional; `insufficient` → Insufficient. Trace includes `processingResult` (`resolution` / `generation` / `explanation.integrityOk` / `output.finalAnswerSource`), `narrativeStepCount`, `degraded`, `regime`, `engineAnswered`.
 
 Pin overflow: forced pins exceed **prompt** budget → `pinOverflow` → **explanation** coverage `insufficient` + `omittedPinRefs`. When `engineAnswered`, **replace** `turnRequiredChecks` / pins with trail `citedRuleRefs`; do **not** set `pathological_state` / “MUST emit Insufficient”.
 
@@ -137,7 +136,10 @@ When GameState `canResolve` is false: try a decisive Hypothesis Overlay simulati
 
 ## Generation budget
 
-If `finishReason=length`: **no continuation**. Emit `prompt_generation_budget` error with `systemChars` / `injectedRuleCount`.
+If `finishReason=length`: **no continuation / second `llm_generate_answer` span**. Record `finishReason` on the **same** Answer span.
+
+- **engineAnswered:** discard incomplete enrichment; keep deterministic chronology; turn still `done` (`deterministic_fallback`). Never `prompt_generation_budget` for mechanical answers.
+- **Non-engine:** usable Markdown → `ok: true` + `generation_truncated`; empty/unparseable → `ok: false` + `prompt_generation_budget`.
 
 ## Traversal + auditor
 

@@ -1,13 +1,13 @@
 # Frontend API reference
 
-Production TypeScript modules under `frontend/src` (specs excluded). **123** files.
+Production TypeScript modules under `frontend/src` (specs excluded). **124** files.
 
 | File | Symbols |
 |------|---------|
 | [frontend/src/app/app.config.ts](./app/app.config.ts.md) | 0 |
 | [frontend/src/app/app.routes.ts](./app/app.routes.ts.md) | 0 |
 | [frontend/src/app/app.ts](./app/app.ts.md) | 2 |
-| [frontend/src/app/core/ai/agent-orchestrator.service.ts](./app/core/ai/agent-orchestrator.service.ts.md) | 17 |
+| [frontend/src/app/core/ai/agent-orchestrator.service.ts](./app/core/ai/agent-orchestrator.service.ts.md) | 18 |
 | [frontend/src/app/core/ai/ai-runtime.service.ts](./app/core/ai/ai-runtime.service.ts.md) | 11 |
 | [frontend/src/app/core/ai/answer-postprocess.ts](./app/core/ai/answer-postprocess.ts.md) | 7 |
 | [frontend/src/app/core/ai/chat-message.mapper.ts](./app/core/ai/chat-message.mapper.ts.md) | 2 |
@@ -15,6 +15,7 @@ Production TypeScript modules under `frontend/src` (specs excluded). **123** fil
 | [frontend/src/app/core/ai/contracts.ts](./app/core/ai/contracts.ts.md) | 23 |
 | [frontend/src/app/core/ai/device-capability.ts](./app/core/ai/device-capability.ts.md) | 6 |
 | [frontend/src/app/core/ai/embedding-engine.service.ts](./app/core/ai/embedding-engine.service.ts.md) | 12 |
+| [frontend/src/app/core/ai/enrich-engine-explanation.ts](./app/core/ai/enrich-engine-explanation.ts.md) | 4 |
 | [frontend/src/app/core/ai/entity-extract.service.ts](./app/core/ai/entity-extract.service.ts.md) | 3 |
 | [frontend/src/app/core/ai/index.ts](./app/core/ai/index.ts.md) | 0 |
 | [frontend/src/app/core/ai/intent-router.service.ts](./app/core/ai/intent-router.service.ts.md) | 3 |
@@ -40,7 +41,7 @@ Production TypeScript modules under `frontend/src` (specs excluded). **123** fil
 | [frontend/src/app/core/engine/answer-integrity/event-integrity.ts](./app/core/engine/answer-integrity/event-integrity.ts.md) | 4 |
 | [frontend/src/app/core/engine/answer-integrity/index.ts](./app/core/engine/answer-integrity/index.ts.md) | 0 |
 | [frontend/src/app/core/engine/answer-integrity/narrative-builder.ts](./app/core/engine/answer-integrity/narrative-builder.ts.md) | 6 |
-| [frontend/src/app/core/engine/answer-integrity/types.ts](./app/core/engine/answer-integrity/types.ts.md) | 10 |
+| [frontend/src/app/core/engine/answer-integrity/types.ts](./app/core/engine/answer-integrity/types.ts.md) | 11 |
 | [frontend/src/app/core/engine/combat/combat-damage.ts](./app/core/engine/combat/combat-damage.ts.md) | 0 |
 | [frontend/src/app/core/engine/events/game-events.ts](./app/core/engine/events/game-events.ts.md) | 1 |
 | [frontend/src/app/core/engine/index.ts](./app/core/engine/index.ts.md) | 0 |
@@ -62,7 +63,7 @@ Production TypeScript modules under `frontend/src` (specs excluded). **123** fil
 | [frontend/src/app/core/game-state/resolver/resolve-situational.ts](./app/core/game-state/resolver/resolve-situational.ts.md) | 17 |
 | [frontend/src/app/core/game-state/state-build.ts](./app/core/game-state/state-build.ts.md) | 8 |
 | [frontend/src/app/core/judge/ambiguity.ts](./app/core/judge/ambiguity.ts.md) | 6 |
-| [frontend/src/app/core/judge/answer-schema.ts](./app/core/judge/answer-schema.ts.md) | 22 |
+| [frontend/src/app/core/judge/answer-schema.ts](./app/core/judge/answer-schema.ts.md) | 25 |
 | [frontend/src/app/core/judge/classify-schema.ts](./app/core/judge/classify-schema.ts.md) | 14 |
 | [frontend/src/app/core/judge/entity-extract-schema.ts](./app/core/judge/entity-extract-schema.ts.md) | 14 |
 | [frontend/src/app/core/judge/fixtures/sample-questions.ts](./app/core/judge/fixtures/sample-questions.ts.md) | 0 |

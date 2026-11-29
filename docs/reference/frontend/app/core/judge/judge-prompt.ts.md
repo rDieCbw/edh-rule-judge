@@ -136,7 +136,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildInterpretationPlanPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:251`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:244`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -163,7 +163,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildAmbiguityVsPlanPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:274`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:267`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -199,7 +199,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildClassifyPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:303`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:296`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -238,7 +238,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildEntityExtractPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:335`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:328`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -274,7 +274,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildCitationsExtractPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:364`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:357`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -292,7 +292,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildClarifyLocalizePrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:376`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:369`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -310,7 +310,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildOutOfScopeLocalizePrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:395`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:388`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -324,7 +324,7 @@ Generated API reference. Symbols: **14**.
 
 ### `clarifyFallbackMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:408`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:401`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -336,7 +336,7 @@ Generated API reference. Symbols: **14**.
 
 ### `outOfScopeFallbackMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:419`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:412`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

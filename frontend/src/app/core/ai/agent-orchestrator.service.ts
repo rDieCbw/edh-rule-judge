@@ -90,6 +90,10 @@ import {
   type HypothesisOverlay,
 } from '../facts';
 import { EntityExtractService } from './entity-extract.service';
+import {
+  buildDeterministicEnginePayload,
+  enrichEngineExplanation,
+} from './enrich-engine-explanation';
 import { streamJudgeMarkdownAnswer } from './stream-judge-answer';
 import { INTENT_ROUTER, LOCAL_AI_RUNTIME } from './tokens';
 import {
@@ -112,8 +116,6 @@ const RAG_TOP_K = 6;
 const MAX_AUDITOR_ROUNDS = 2;
 /** Cap for need-more-data JSON decisions (not free-form CoT). */
 const DECISION_REASONING_MAX_TOKENS = 200;
-/** Output budget for judge answers (structured JSON). */
-const ANSWER_MAX_TOKENS = 2048;
 /**
  * Cap rule-text injected into the system prompt. Expand budget stays higher;
  * WebLLM local models (e.g. 4k context) cannot fit maxTokens=8000 of CR text.
@@ -183,7 +185,13 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
     });
     let extractCardNames: string[] = [];
     let extractKeywordPhrases: string[] = [];
-    let answerSource: 'markdown_stream' | 'markdown_fallback' | null = null;
+    let answerSource:
+      | 'markdown_stream'
+      | 'markdown_fallback'
+      | 'deterministic_narrative'
+      | 'llm_enrichment'
+      | 'deterministic_fallback'
+      | null = null;
     let doneFinalText: string | undefined;
     let structuredVerdict: VerdictValue | null = null;
     /** Answer body when parsed from Markdown stream (not Thinking preamble). */
@@ -2114,6 +2122,366 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       const decisionRounds =
         auditorCoverage === 'complete' ? 0 : maxRounds;
 
+      /**
+       * Single Answer path for both “no more tools” and post-tool exits.
+       * engineAnswered: emit deterministic chronology first, then optional enrichment.
+       */
+      const self = this;
+      const runStreamingJudgeAnswer = async function* (): AsyncGenerator<
+        TurnEvent,
+        | { status: 'ok' }
+        | { status: 'cancelled' }
+        | { status: 'budget_failed' }
+        | { status: 'failed'; message: string }
+      > {
+        yield { type: 'status', phase: 'generating' };
+
+        // Deterministic-first: show chronology before any LLM enrichment.
+        if (engineAnswered && turnNarrativeBundle) {
+          answerGenOpen = yield* begin(
+            'llm_generate_answer',
+            'generating',
+            'Publishing deterministic answer…',
+            { stream: false, purpose: 'answer', engineAnswered: true },
+          );
+          try {
+            const early = buildDeterministicEnginePayload({
+              bundle: turnNarrativeBundle,
+              languageCode: language.code,
+              hypothesisConditional: turnHypothesisConditional,
+              hypothesisAssumptions: turnHypothesisOverlay
+                ? overlayAssumptionLines(turnHypothesisOverlay)
+                : undefined,
+              trailCitedRuleRefs: turnResolutionTrail?.citedRuleRefs,
+              injectedRuleRefs,
+              omittedPinRefs: turnOmittedPinRefs,
+              scope: turnScope,
+            });
+            assistantMessage = early.markdown;
+            doneFinalText = early.markdown;
+            answerCitations = early.citations;
+            answerSource = 'deterministic_narrative';
+            structuredAnswerBody = early.payload.answer;
+            structuredVerdict = early.payload.verdict;
+            finishCitationWarning = early.citationWarning;
+            yield { type: 'token', text: early.markdown };
+
+            if (self.isCancelled(req.conversationId)) {
+              const open = answerGenOpen;
+              answerGenOpen = null;
+              if (open) {
+                yield emit(
+                  endSpan(open, {
+                    ok: false,
+                    summary: 'Answer cancelled after deterministic publish',
+                    phase: 'error',
+                    detail: {
+                      stream: false,
+                      purpose: 'answer',
+                      cancelled: true,
+                      finalAnswerSource: 'deterministic_narrative',
+                    },
+                  }),
+                );
+              }
+              return { status: 'cancelled' };
+            }
+
+            const produced = await enrichEngineExplanation({
+              runtime: self.runtime,
+              messages,
+              bundle: turnNarrativeBundle,
+              languageCode: language.code,
+              hypothesisConditional: turnHypothesisConditional,
+              hypothesisAssumptions: turnHypothesisOverlay
+                ? overlayAssumptionLines(turnHypothesisOverlay)
+                : undefined,
+              trailCitedRuleRefs: turnResolutionTrail?.citedRuleRefs,
+              injectedRuleRefs,
+              omittedPinRefs: turnOmittedPinRefs,
+              scope: turnScope,
+              coverageRegime: turnCoverageRegime,
+              insufficientReason: turnInsufficientReason,
+              resolutionStatus: turnResolutionTrail?.outcome ?? null,
+              trailValidationOk: turnTrailValidationOk,
+              isCancelled: () => self.isCancelled(req.conversationId),
+            });
+
+            if (self.isCancelled(req.conversationId)) {
+              const open = answerGenOpen;
+              answerGenOpen = null;
+              if (open) {
+                yield emit(
+                  endSpan(open, {
+                    ok: false,
+                    summary: 'Enrichment cancelled',
+                    phase: 'error',
+                    detail: {
+                      stream: false,
+                      purpose: 'answer',
+                      cancelled: true,
+                      finalAnswerSource: 'deterministic_narrative',
+                    },
+                  }),
+                );
+              }
+              return { status: 'cancelled' };
+            }
+
+            assistantMessage = produced.assistantMessage;
+            doneFinalText = produced.assistantMessage;
+            answerCitations = produced.citations;
+            answerSource = produced.answerSource;
+            structuredAnswerBody = produced.payload.answer;
+            structuredVerdict = produced.payload.verdict;
+            answerDegraded = produced.degraded;
+            answerDegradedReason = produced.degradedReason;
+            finishCitationWarning = produced.citationWarning;
+            turnProcessingResult = produced.processingResult;
+
+            const open = answerGenOpen;
+            answerGenOpen = null;
+            if (open) {
+              yield emit(
+                endSpan(open, {
+                  ok: true,
+                  summary:
+                    produced.answerSource === 'llm_enrichment'
+                      ? 'Deterministic answer enriched'
+                      : produced.answerSource === 'deterministic_fallback'
+                        ? 'Deterministic answer kept (enrichment discarded)'
+                        : 'Deterministic answer published',
+                  phase: 'done',
+                  detail: {
+                    modelId: loadedModelId(self.runtime),
+                    stream: false,
+                    purpose: 'answer',
+                    answerSource: produced.answerSource,
+                    finalAnswerSource:
+                      produced.processingResult.output.finalAnswerSource,
+                    generatedChars: produced.generatedChars,
+                    toolCallCount: 0,
+                    finishReason: produced.finishReason,
+                    regime: turnCoverageRegime,
+                    coverageRegime: turnCoverageRegime,
+                    explanationCoverage: turnExplanationCoverage,
+                    engineAnswered: true,
+                    resolutionStatus: turnResolutionTrail?.outcome ?? null,
+                    insufficientReason: turnInsufficientReason ?? null,
+                    coverageCause: turnCoverageCause ?? null,
+                    questionKind: turnQuestionKind,
+                    scope: turnScope,
+                    verdict: produced.payload.verdict,
+                    answer: produced.payload.answer,
+                    renderedMarkdown: produced.markdown,
+                    rewritten: produced.rewritten,
+                    degraded: answerDegraded,
+                    degradedReason: answerDegradedReason,
+                    citationWarning: produced.citationWarning,
+                    processingResult: produced.processingResult,
+                    integrityOk: produced.integrityOk,
+                    narrativeStepCount: produced.narrativeStepCount,
+                    citations: produced.citations,
+                    generation: produced.processingResult.generation,
+                  },
+                }),
+              );
+            }
+            return { status: 'ok' };
+          } catch (err) {
+            // Keep deterministic answer already shown — never fail the turn.
+            const open = answerGenOpen;
+            answerGenOpen = null;
+            const message =
+              err instanceof Error ? err.message : 'Enrichment failed';
+            answerDegraded = true;
+            answerDegradedReason = answerDegradedReason ?? 'parse_failure';
+            if (open) {
+              yield emit(
+                endSpan(open, {
+                  ok: true,
+                  summary: 'Deterministic answer kept (enrichment error)',
+                  phase: 'done',
+                  detail: {
+                    stream: false,
+                    purpose: 'answer',
+                    engineAnswered: true,
+                    finalAnswerSource: 'deterministic_fallback',
+                    error: message,
+                    renderedMarkdown: assistantMessage,
+                  },
+                }),
+              );
+            }
+            return { status: 'ok' };
+          }
+        }
+
+        answerGenOpen = yield* begin(
+          'llm_generate_answer',
+          'generating',
+          'Streaming judge answer…',
+          { stream: true, purpose: 'answer' },
+        );
+        try {
+          const produced = yield* streamJudgeMarkdownAnswer({
+            runtime: self.runtime,
+            messages,
+            queryText: req.message,
+            englishCanonicals: turnEnglishCanonicals,
+            glossarySeeds: turnGlossarySeeds,
+            seeds: turnSeeds,
+            ruleSetNodes: turnRuleSetNodes,
+            reachByRef: turnReachByRef,
+            requiredChecks: turnRequiredChecks,
+            allowedCitationRefs,
+            scope: turnScope,
+            coverageRegime: turnCoverageRegime,
+            insufficientReason: turnInsufficientReason,
+            engineAnswered: false,
+            hypothesisConditional: turnHypothesisConditional,
+            hypothesisAssumptions: turnHypothesisOverlay
+              ? overlayAssumptionLines(turnHypothesisOverlay)
+              : undefined,
+            narrativeBundle: null,
+            languageCode: language.code,
+            injectedRuleRefs,
+            omittedPinRefs: turnOmittedPinRefs,
+            trailCitedRuleRefs: turnResolutionTrail?.citedRuleRefs,
+            resolutionStatus: turnResolutionTrail?.outcome ?? null,
+            trailValidationOk: turnTrailValidationOk,
+            isCancelled: () => self.isCancelled(req.conversationId),
+          });
+          if (self.isCancelled(req.conversationId)) {
+            const open = answerGenOpen;
+            answerGenOpen = null;
+            if (open) {
+              yield emit(
+                endSpan(open, {
+                  ok: false,
+                  summary: 'LLM answer cancelled',
+                  phase: 'error',
+                  detail: {
+                    stream: true,
+                    purpose: 'answer',
+                    cancelled: true,
+                  },
+                }),
+              );
+            }
+            return { status: 'cancelled' };
+          }
+
+          assistantMessage = produced.assistantMessage;
+          doneFinalText = produced.assistantMessage;
+          answerCitations = produced.citations;
+          answerSource = produced.answerSource;
+          structuredAnswerBody = produced.payload.answer;
+          structuredVerdict = produced.payload.verdict;
+          answerDegraded = produced.degraded;
+          answerDegradedReason = produced.degradedReason;
+          turnCoverageRegime = produced.coverageRegime;
+          turnExplanationCoverage = produced.coverageRegime;
+          turnInsufficientReason =
+            produced.insufficientReason ?? turnInsufficientReason;
+          finishCitationWarning = produced.citationWarning;
+          turnProcessingResult = produced.processingResult;
+
+          const truncated = produced.finishReason === 'length';
+          const usefulAnswer =
+            produced.answerSource !== 'markdown_fallback' &&
+            produced.payload.answer.trim().length > 0;
+          const budgetFatal = truncated && !usefulAnswer;
+          if (truncated && usefulAnswer) {
+            answerDegraded = true;
+            answerDegradedReason =
+              answerDegradedReason ?? 'generation_truncated';
+          }
+
+          const open = answerGenOpen;
+          answerGenOpen = null;
+          if (open) {
+            yield emit(
+              endSpan(open, {
+                ok: !budgetFatal,
+                summary: budgetFatal
+                  ? 'Generation budget exceeded (finishReason=length)'
+                  : truncated
+                    ? 'Streamed Markdown answer finished (truncated)'
+                    : 'Streamed Markdown answer finished',
+                phase: budgetFatal ? 'error' : 'done',
+                detail: {
+                  modelId: loadedModelId(self.runtime),
+                  stream: true,
+                  purpose: 'answer',
+                  answerSource: produced.answerSource,
+                  finalAnswerSource:
+                    produced.processingResult?.output.finalAnswerSource ??
+                    produced.answerSource,
+                  generatedChars: produced.generatedChars,
+                  toolCallCount: 0,
+                  finishReason: produced.finishReason,
+                  regime: turnCoverageRegime,
+                  coverageRegime: turnCoverageRegime,
+                  explanationCoverage: turnExplanationCoverage,
+                  engineAnswered: false,
+                  resolutionStatus: turnResolutionTrail?.outcome ?? null,
+                  insufficientReason: turnInsufficientReason ?? null,
+                  coverageCause: turnCoverageCause ?? null,
+                  questionKind: turnQuestionKind,
+                  scope: turnScope,
+                  verdict: produced.payload.verdict,
+                  answer: produced.payload.answer,
+                  renderedMarkdown: produced.markdown,
+                  rewritten: produced.rewritten,
+                  degraded: answerDegraded,
+                  degradedReason: answerDegradedReason,
+                  citationWarning: produced.citationWarning,
+                  processingResult: produced.processingResult,
+                  integrityOk: produced.integrityOk,
+                  narrativeStepCount: produced.narrativeStepCount,
+                  citations: produced.citations,
+                  generation: produced.processingResult?.generation,
+                  ...(truncated
+                    ? {
+                        code: 'prompt_generation_budget',
+                        systemChars: systemPromptChars,
+                        injectedRuleCount: injectedRuleRefs.length,
+                        injectedRuleRefs,
+                        answerChars: assistantMessage.length,
+                      }
+                    : {}),
+                },
+              }),
+            );
+          }
+          if (budgetFatal) {
+            return { status: 'budget_failed' };
+          }
+          return { status: 'ok' };
+        } catch (err) {
+          const open = answerGenOpen;
+          answerGenOpen = null;
+          const message =
+            err instanceof Error ? err.message : 'Structured answer failed';
+          if (open) {
+            yield emit(
+              endSpan(open, {
+                ok: false,
+                summary: message,
+                phase: 'error',
+                detail: {
+                  stream: true,
+                  purpose: 'answer',
+                  error: message,
+                },
+              }),
+            );
+          }
+          return { status: 'failed', message };
+        }
+      };
+
       for (let round = 0; round < decisionRounds; round += 1) {
         if (this.isCancelled(req.conversationId)) {
           yield* finish(true);
@@ -2189,174 +2557,28 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         );
 
         if (calls.length === 0) {
-          yield { type: 'status', phase: 'generating' };
-          answerGenOpen = yield* begin(
-            'llm_generate_answer',
-            'generating',
-            'Streaming judge answer…',
-            { stream: true, purpose: 'answer' },
-          );
-          try {
-            const produced = yield* streamJudgeMarkdownAnswer({
-              runtime: this.runtime,
-              messages,
-              queryText: req.message,
-              englishCanonicals: turnEnglishCanonicals,
-              glossarySeeds: turnGlossarySeeds,
-              seeds: turnSeeds,
-              ruleSetNodes: turnRuleSetNodes,
-              reachByRef: turnReachByRef,
-              requiredChecks: turnRequiredChecks,
-              allowedCitationRefs,
-              scope: turnScope,
-              coverageRegime: turnCoverageRegime,
-              insufficientReason: turnInsufficientReason,
-              engineAnswered,
-              hypothesisConditional: turnHypothesisConditional,
-              hypothesisAssumptions: turnHypothesisOverlay
-                ? overlayAssumptionLines(turnHypothesisOverlay)
-                : undefined,
-              narrativeBundle: turnNarrativeBundle,
-              languageCode: language.code,
-              injectedRuleRefs,
-              omittedPinRefs: turnOmittedPinRefs,
-              trailCitedRuleRefs: turnResolutionTrail?.citedRuleRefs,
-              resolutionStatus: turnResolutionTrail?.outcome ?? null,
-              trailValidationOk: turnTrailValidationOk,
-              isCancelled: () => this.isCancelled(req.conversationId),
-            });
-            if (this.isCancelled(req.conversationId)) {
-              const open = answerGenOpen;
-              answerGenOpen = null;
-              if (open) {
-                yield emit(
-                  endSpan(open, {
-                    ok: false,
-                    summary: 'LLM answer cancelled',
-                    phase: 'error',
-                    detail: {
-                      stream: true,
-                      purpose: 'answer',
-                      cancelled: true,
-                    },
-                  }),
-                );
-              }
-              yield* finish(true);
-              return;
-            }
-            assistantMessage = produced.assistantMessage;
-            doneFinalText = produced.assistantMessage;
-            answerCitations = produced.citations;
-            answerSource = produced.answerSource;
-            structuredAnswerBody = produced.payload.answer;
-            structuredVerdict = produced.payload.verdict;
-            answerDegraded = produced.degraded;
-            answerDegradedReason = produced.degradedReason;
-            turnCoverageRegime = produced.coverageRegime;
-            turnExplanationCoverage = produced.coverageRegime;
-            turnInsufficientReason =
-              produced.insufficientReason ?? turnInsufficientReason;
-            finishCitationWarning = produced.citationWarning;
-            turnProcessingResult = produced.processingResult;
-            {
-              const open = answerGenOpen;
-              answerGenOpen = null;
-              if (open) {
-                yield emit(
-                  endSpan(open, {
-                    ok: true,
-                    summary: 'Streamed Markdown answer finished',
-                    phase: 'done',
-                    detail: {
-                      modelId: loadedModelId(this.runtime),
-                      stream: true,
-                      purpose: 'answer',
-                      answerSource: produced.answerSource,
-                      tokenCount: produced.assistantMessage.length,
-                      toolCallCount: 0,
-                      finishReason: produced.finishReason,
-                      regime: turnCoverageRegime,
-                      coverageRegime: turnCoverageRegime,
-                      explanationCoverage: turnExplanationCoverage,
-                      engineAnswered,
-                      resolutionStatus: turnResolutionTrail?.outcome ?? null,
-                      insufficientReason: turnInsufficientReason ?? null,
-                      coverageCause: turnCoverageCause ?? null,
-                      questionKind: turnQuestionKind,
-                      scope: turnScope,
-                      verdict: produced.payload.verdict,
-                      answer: produced.payload.answer,
-                      thinking: produced.thinking,
-                      renderedMarkdown: produced.markdown,
-                      rewritten: produced.rewritten,
-                      degraded: produced.degraded,
-                      degradedReason: produced.degradedReason,
-                      citationWarning: produced.citationWarning,
-                      processingResult: produced.processingResult,
-                      integrityOk: produced.integrityOk,
-                      narrativeStepCount: produced.narrativeStepCount,
-                      citations: produced.citations,
-                    },
-                  }),
-                );
-              }
-            }
-            if (produced.finishReason === 'length') {
-              const budgetOpen = yield* begin(
-                'llm_generate_answer',
-                'error',
-                'Generation budget exceeded…',
-                { code: 'prompt_generation_budget', purpose: 'answer' },
-              );
-              yield emit(
-                endSpan(budgetOpen, {
-                  ok: false,
-                  summary: 'Generation budget exceeded (finishReason=length)',
-                  detail: {
-                    code: 'prompt_generation_budget',
-                    finishReason: produced.finishReason,
-                    systemChars: systemPromptChars,
-                    injectedRuleCount: injectedRuleRefs.length,
-                    injectedRuleRefs,
-                    answerChars: assistantMessage.length,
-                  },
-                }),
-              );
-              yield* finish(false, {
-                code: 'prompt_generation_budget',
-                message:
-                  'The local model hit the generation length limit before finishing a grounded answer. Try a shorter question or reduce prompt size.',
-              });
-              return;
-            }
-            yield* finish();
+          const answerResult = yield* runStreamingJudgeAnswer();
+          if (answerResult.status === 'cancelled') {
+            yield* finish(true);
             return;
-          } catch (err) {
-            const open = answerGenOpen;
-            answerGenOpen = null;
-            const message =
-              err instanceof Error ? err.message : 'Structured answer failed';
-            if (open) {
-              yield emit(
-                endSpan(open, {
-                  ok: false,
-                  summary: message,
-                  phase: 'error',
-                  detail: {
-                    stream: false,
-                    purpose: 'answer',
-                    error: message,
-                  },
-                }),
-              );
-            }
+          }
+          if (answerResult.status === 'budget_failed') {
             yield* finish(false, {
-              code: 'answer_parse_failed',
-              message,
+              code: 'prompt_generation_budget',
+              message:
+                'The local model hit the generation length limit before finishing a grounded answer. Try a shorter question or reduce prompt size.',
             });
             return;
           }
+          if (answerResult.status === 'failed') {
+            yield* finish(false, {
+              code: 'answer_parse_failed',
+              message: answerResult.message,
+            });
+            return;
+          }
+          yield* finish();
+          return;
         }
 
         for (const call of calls) {
@@ -2467,140 +2689,13 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         }
       }
 
-      yield { type: 'status', phase: 'generating' };
-      answerGenOpen = yield* begin(
-        'llm_generate_answer',
-        'generating',
-        'Streaming judge answer…',
-        { stream: true, purpose: 'answer' },
-      );
-      try {
-        const produced = yield* streamJudgeMarkdownAnswer({
-          runtime: this.runtime,
-          messages,
-          queryText: req.message,
-          englishCanonicals: turnEnglishCanonicals,
-          glossarySeeds: turnGlossarySeeds,
-          seeds: turnSeeds,
-          ruleSetNodes: turnRuleSetNodes,
-          reachByRef: turnReachByRef,
-          requiredChecks: turnRequiredChecks,
-          allowedCitationRefs,
-          scope: turnScope,
-          coverageRegime: turnCoverageRegime,
-          insufficientReason: turnInsufficientReason,
-          engineAnswered,
-          hypothesisConditional: turnHypothesisConditional,
-          hypothesisAssumptions: turnHypothesisOverlay
-            ? overlayAssumptionLines(turnHypothesisOverlay)
-            : undefined,
-          narrativeBundle: turnNarrativeBundle,
-          languageCode: language.code,
-          injectedRuleRefs,
-          omittedPinRefs: turnOmittedPinRefs,
-          trailCitedRuleRefs: turnResolutionTrail?.citedRuleRefs,
-          resolutionStatus: turnResolutionTrail?.outcome ?? null,
-          trailValidationOk: turnTrailValidationOk,
-          isCancelled: () => this.isCancelled(req.conversationId),
-        });
-        if (this.isCancelled(req.conversationId)) {
-          const open = answerGenOpen;
-          answerGenOpen = null;
-          if (open) {
-            yield emit(
-              endSpan(open, {
-                ok: false,
-                summary: 'Final LLM answer cancelled',
-                phase: 'error',
-                detail: {
-                  stream: true,
-                  purpose: 'answer',
-                  cancelled: true,
-                },
-              }),
-            );
-          }
+      {
+        const answerResult = yield* runStreamingJudgeAnswer();
+        if (answerResult.status === 'cancelled') {
           yield* finish(true);
           return;
         }
-        assistantMessage = produced.assistantMessage;
-        doneFinalText = produced.assistantMessage;
-        answerCitations = produced.citations;
-        answerSource = produced.answerSource;
-        structuredAnswerBody = produced.payload.answer;
-        structuredVerdict = produced.payload.verdict;
-        answerDegraded = produced.degraded;
-        answerDegradedReason = produced.degradedReason;
-        turnCoverageRegime = produced.coverageRegime;
-        turnExplanationCoverage = produced.coverageRegime;
-        turnInsufficientReason =
-          produced.insufficientReason ?? turnInsufficientReason;
-        finishCitationWarning = produced.citationWarning;
-        turnProcessingResult = produced.processingResult;
-        {
-          const open = answerGenOpen;
-          answerGenOpen = null;
-          if (open) {
-            yield emit(
-              endSpan(open, {
-                ok: true,
-                summary: 'Streamed Markdown answer finished',
-                phase: 'done',
-                detail: {
-                  modelId: loadedModelId(this.runtime),
-                  stream: true,
-                  purpose: 'answer',
-                  answerSource: produced.answerSource,
-                  tokenCount: produced.assistantMessage.length,
-                  toolCallCount: 0,
-                  finishReason: produced.finishReason,
-                  regime: turnCoverageRegime,
-                  coverageRegime: turnCoverageRegime,
-                  explanationCoverage: turnExplanationCoverage,
-                  engineAnswered,
-                  resolutionStatus: turnResolutionTrail?.outcome ?? null,
-                  insufficientReason: turnInsufficientReason ?? null,
-                  coverageCause: turnCoverageCause ?? null,
-                  questionKind: turnQuestionKind,
-                  scope: turnScope,
-                  verdict: produced.payload.verdict,
-                  answer: produced.payload.answer,
-                  thinking: produced.thinking,
-                  renderedMarkdown: produced.markdown,
-                  rewritten: produced.rewritten,
-                  degraded: produced.degraded,
-                  degradedReason: produced.degradedReason,
-                  citationWarning: produced.citationWarning,
-                  processingResult: produced.processingResult,
-                  integrityOk: produced.integrityOk,
-                  narrativeStepCount: produced.narrativeStepCount,
-                  citations: produced.citations,
-                },
-              }),
-            );
-          }
-        }
-        if (produced.finishReason === 'length') {
-          const budgetOpen = yield* begin(
-            'llm_generate_answer',
-            'error',
-            'Generation budget exceeded…',
-            { code: 'prompt_generation_budget', purpose: 'answer' },
-          );
-          yield emit(
-            endSpan(budgetOpen, {
-              ok: false,
-              summary: 'Generation budget exceeded (finishReason=length)',
-              detail: {
-                code: 'prompt_generation_budget',
-                finishReason: produced.finishReason,
-                systemChars: systemPromptChars,
-                injectedRuleCount: injectedRuleRefs.length,
-                injectedRuleRefs,
-                answerChars: assistantMessage.length,
-              },
-            }),
-          );
+        if (answerResult.status === 'budget_failed') {
           yield* finish(false, {
             code: 'prompt_generation_budget',
             message:
@@ -2608,32 +2703,14 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           });
           return;
         }
-        yield* finish();
-      } catch (answerErr) {
-        const open = answerGenOpen;
-        answerGenOpen = null;
-        const message =
-          answerErr instanceof Error
-            ? answerErr.message
-            : 'Structured answer failed';
-        if (open) {
-          yield emit(
-            endSpan(open, {
-              ok: false,
-              summary: message,
-              phase: 'error',
-              detail: {
-                stream: false,
-                purpose: 'answer',
-                error: message,
-              },
-            }),
-          );
+        if (answerResult.status === 'failed') {
+          yield* finish(false, {
+            code: 'answer_parse_failed',
+            message: answerResult.message,
+          });
+          return;
         }
-        yield* finish(false, {
-          code: 'answer_parse_failed',
-          message,
-        });
+        yield* finish();
       }
     } catch (error) {
       const message =

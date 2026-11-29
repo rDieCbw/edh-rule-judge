@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T03:04:46.906475+00:00",
+  "generatedAt": "2026-11-29T17:02:39.350228+00:00",
   "files": [
     {
       "path": "backend/app/main.py",
@@ -483,7 +483,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/agent-orchestrator.service.ts",
-      "sha256": "3ab123c9116d1e8dc8d3abf1598db0eff9d212b6ce11b08a3e066e65e69fa658",
+      "sha256": "b665efab8e503cb6aeba1472b5fb764d31682d21e82df69b73cd3ad6c1f4c9f6",
       "side": "frontend"
     },
     {
@@ -522,6 +522,11 @@
       "side": "frontend"
     },
     {
+      "path": "frontend/src/app/core/ai/enrich-engine-explanation.ts",
+      "sha256": "0d5d48ff212ae8218f46fe59f4cf7430d0bb000a50aa570303ddb3cf7ec02336",
+      "side": "frontend"
+    },
+    {
       "path": "frontend/src/app/core/ai/entity-extract.service.ts",
       "sha256": "8217c18755f3d9405a13651ceffd1e3c41637a3d370362f31cfaf66fbf540239",
       "side": "frontend"
@@ -548,7 +553,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/stream-judge-answer.ts",
-      "sha256": "6ca31dafb4f88a97daac239e246830f0342cc1588570097dd7f31d371975561e",
+      "sha256": "0acb860f2ee1be2b59faa915d3156d3799dd6f97b8bc19bfb4320f8ac6f83fd6",
       "side": "frontend"
     },
     {
@@ -628,7 +633,7 @@
     },
     {
       "path": "frontend/src/app/core/engine/answer-integrity/compose-answer.ts",
-      "sha256": "810665bdf2574d85f630fa94c87bf80fffa500292c39f9ccfe1259ed3b73d8ef",
+      "sha256": "4655b52fb65714bf1951c693e03e556fb8361614a7da6a1e3bf45c6a7b36cac0",
       "side": "frontend"
     },
     {
@@ -638,7 +643,7 @@
     },
     {
       "path": "frontend/src/app/core/engine/answer-integrity/index.ts",
-      "sha256": "55ed45c20deb3e28388bdeab7cd9c062105c64b4e20380503d7b7f3cac495a31",
+      "sha256": "4912d9d638019b401724741129d7fcf6cfda4787408b89437a048169ee4e2a82",
       "side": "frontend"
     },
     {
@@ -648,7 +653,7 @@
     },
     {
       "path": "frontend/src/app/core/engine/answer-integrity/types.ts",
-      "sha256": "d394449c89877cc10faae1c2db2f5f116cf3ac05d573309e9bb092caa058d18e",
+      "sha256": "edf5c859db4b457685e02df435dc51796485f66a64c75a6d0def25c452393327",
       "side": "frontend"
     },
     {
@@ -663,7 +668,7 @@
     },
     {
       "path": "frontend/src/app/core/engine/index.ts",
-      "sha256": "e6e3a2b9652cc782fe886dd88fcf98a083258ab35d18373ca084030def37e551",
+      "sha256": "bf947231d4e73833d19dbd93910b20204ba02f90c18f744c746b9b74ead08c22",
       "side": "frontend"
     },
     {
@@ -758,7 +763,7 @@
     },
     {
       "path": "frontend/src/app/core/judge/answer-schema.ts",
-      "sha256": "715832bc7239a2f713265b0b1ed58f313cebe4cc13fc7a75138bb35ecbd5d9ef",
+      "sha256": "bf182fec03eb9680a85f19ee5a7ae08a3fda0fae93c7a80f5f854bf4e03cf9cf",
       "side": "frontend"
     },
     {
@@ -778,7 +783,7 @@
     },
     {
       "path": "frontend/src/app/core/judge/index.ts",
-      "sha256": "0539b0c2ac705ef372b7cb9f7e8cffb3aa30b50637dd5ded1878e6706fdd0249",
+      "sha256": "b411d3f7c77b55608b8497d3d01282d32e57abb6f9eb7d7dadc56a84ca324316",
       "side": "frontend"
     },
     {
@@ -788,7 +793,7 @@
     },
     {
       "path": "frontend/src/app/core/judge/judge-prompt.ts",
-      "sha256": "7620ded0e29f5c1a1df4d5cd2f3ca7946247f54396e8c0df290e086e437ac414",
+      "sha256": "5f96110d5c242de63f314076073fc8d1ce364ae075164b8c201cbd71ca0d2fa0",
       "side": "frontend"
     },
     {
@@ -893,7 +898,7 @@
     },
     {
       "path": "frontend/src/app/core/rag/rules-auditor.ts",
-      "sha256": "e221314fc86b442f956aa253aa03e71485fb04ecfc94e249510be1e168fee11f",
+      "sha256": "9614f13133d8fd5b1e91a04da442e07a161d52b262ad25f29df1cb98bb632e18",
       "side": "frontend"
     },
     {

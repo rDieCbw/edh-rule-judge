@@ -33,11 +33,13 @@ import {
 } from './answer-postprocess';
 import { validateCitationsByTier } from './citation-validate';
 import type { LocalAiRuntimePort, TurnEvent } from './contracts';
+import { EXPLANATION_MAX_TOKENS } from './enrich-engine-explanation';
 
 export type StreamJudgeAnswerResult = {
-  /** Full assistant message: thinking + canonical Markdown. */
+  /** Canonical Markdown only — raw model reasoning is discarded. */
   assistantMessage: string;
   markdown: string;
+  /** Always empty; kept for call-site compatibility (not persisted in telemetry). */
   thinking: string;
   payload: JudgeAnswerPayload;
   citations: string[];
@@ -52,9 +54,9 @@ export type StreamJudgeAnswerResult = {
   integrityOk: boolean | null;
   narrativeStepCount: number | null;
   rewritten: boolean;
+  generatedChars: number;
+  generationLatencyMs: number;
 };
-
-const ANSWER_MAX_TOKENS = 2048;
 
 /**
  * Stream free-form Markdown judge answer (no JSON schema), then post-process
@@ -100,12 +102,13 @@ export async function* streamJudgeMarkdownAnswer(input: {
   let explanationStatus: ProcessingResult['explanation']['status'] = 'complete';
   let finishReason: string | null = null;
   let streamed = '';
+  const genStarted = performance.now();
 
   for await (const event of input.runtime.generate({
     messages: input.messages,
     stream: true,
     temperature: 0,
-    maxTokens: ANSWER_MAX_TOKENS,
+    maxTokens: EXPLANATION_MAX_TOKENS,
   })) {
     if (input.isCancelled?.()) {
       break;
@@ -119,15 +122,14 @@ export async function* streamJudgeMarkdownAnswer(input: {
     }
   }
 
+  const generationLatencyMs = Math.round(performance.now() - genStarted);
+  const generatedChars = streamed.length;
+
   const extracted = extractThinkBlocks(streamed);
   const split = splitThinkingAndAnswerMarkdown(
     extracted.remainder || streamed,
   );
-  const thinkingFromTags = extracted.thinking;
-  const thinkingPreamble = [thinkingFromTags, split.thinking]
-    .filter(Boolean)
-    .join('\n\n')
-    .trim();
+  // Discard any accidental reasoning; never persist or surface it.
   const answerMarkdown = split.answerMarkdown || extracted.remainder || streamed;
 
   let payload: JudgeAnswerPayload;
@@ -322,9 +324,11 @@ export async function* streamJudgeMarkdownAnswer(input: {
   payload = { ...payload, citations: finalCitations };
   const canonical = renderJudgeAnswerMarkdown(payload);
   const rewritten = canonical.trim() !== answerMarkdown.trim();
-  const assistantMessage = thinkingPreamble
-    ? `${thinkingPreamble}\n\n${canonical}`
-    : canonical;
+  const assistantMessage = canonical;
+
+  const truncated = finishReason === 'length';
+  const generationFailed =
+    answerSource === 'markdown_fallback' || (truncated && !canonical.trim());
 
   const processingResult = buildProcessingResult({
     resolutionStatus:
@@ -332,6 +336,7 @@ export async function* streamJudgeMarkdownAnswer(input: {
       (engineAnswered ? 'answered' : 'no_resolution'),
     trailValidationOk: input.trailValidationOk !== false && !!engineAnswered,
     explanationStatus,
+    integrityOk: integrityOk !== false,
     coverageRegime,
     finalCitations,
     requiredTrailRefs: (input.trailCitedRuleRefs ?? input.requiredChecks).filter(
@@ -339,12 +344,22 @@ export async function* streamJudgeMarkdownAnswer(input: {
     ),
     availableTextRefs: input.injectedRuleRefs ?? [],
     omittedPinRefs: input.omittedPinRefs ?? [],
+    generation: {
+      status: generationFailed ? 'failed' : 'completed',
+      finishReason,
+      generatedTokens: null,
+      latencyMs: generationLatencyMs,
+    },
+    finalAnswerSource:
+      answerSource === 'markdown_fallback'
+        ? 'markdown_fallback'
+        : 'markdown_stream',
   });
 
   return {
     assistantMessage,
     markdown: canonical,
-    thinking: thinkingPreamble,
+    thinking: '',
     payload,
     citations: finalCitations,
     citationWarning,
@@ -358,6 +373,8 @@ export async function* streamJudgeMarkdownAnswer(input: {
     integrityOk,
     narrativeStepCount: bundle?.steps.length ?? null,
     rewritten,
+    generatedChars,
+    generationLatencyMs,
   };
 }
 

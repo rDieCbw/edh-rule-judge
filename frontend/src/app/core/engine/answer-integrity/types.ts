@@ -65,15 +65,33 @@ export type IntegrityValidation = {
   violations: IntegrityViolation[];
 };
 
+export type FinalAnswerSource =
+  | 'deterministic_narrative'
+  | 'llm_enrichment'
+  | 'deterministic_fallback'
+  | 'markdown_stream'
+  | 'markdown_fallback';
+
 export type ProcessingResult = {
   resolution: {
     status: ResolveOutcome;
     trailValidation: 'valid' | 'invalid';
   };
+  generation: {
+    status: 'completed' | 'failed' | 'skipped';
+    finishReason: string | null;
+    /** Model completion tokens when known; otherwise null (do not use char length). */
+    generatedTokens: number | null;
+    latencyMs: number;
+  };
   explanation: {
-    status: 'complete' | 'partial' | 'failed';
+    status: 'complete' | 'partial' | 'failed' | 'skipped';
+    integrityOk: boolean;
     citationStatus: 'complete' | 'partial' | 'missing';
     missingRuleRefs: string[];
+  };
+  output: {
+    finalAnswerSource: FinalAnswerSource;
   };
 };
 

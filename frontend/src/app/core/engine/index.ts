@@ -36,5 +36,6 @@ export {
   type IntegrityViolationCode,
   type IntegrityValidation,
   type ProcessingResult,
+  type FinalAnswerSource,
   type BuildNarrativeInput,
 } from './answer-integrity';

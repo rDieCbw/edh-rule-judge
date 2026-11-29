@@ -72,6 +72,53 @@ export function glossJsonSchema(): string {
   });
 }
 
+/** Compact enrichment schema — engine owns verdict/chronology. */
+export type ExplanationOutput = {
+  explanation: string;
+  citations: string[];
+  limitations: string[];
+};
+
+export function explanationJsonSchema(): string {
+  return JSON.stringify({
+    type: 'object',
+    additionalProperties: false,
+    required: ['explanation', 'citations', 'limitations'],
+    properties: {
+      explanation: { type: 'string' },
+      citations: { type: 'array', items: { type: 'string' } },
+      limitations: { type: 'array', items: { type: 'string' } },
+    },
+  });
+}
+
+export function parseExplanationOutput(raw: string): ExplanationOutput {
+  const text = extractJsonObject(raw);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new AnswerParseError('Explanation output is not valid JSON.');
+  }
+  if (!isRecord(parsed)) {
+    throw new AnswerParseError('Explanation output must be a JSON object.');
+  }
+  const explanation =
+    typeof parsed['explanation'] === 'string'
+      ? parsed['explanation'].trim()
+      : typeof parsed['gloss'] === 'string'
+        ? parsed['gloss'].trim()
+        : '';
+  if (!explanation) {
+    throw new AnswerParseError('Explanation body is empty.');
+  }
+  return {
+    explanation,
+    citations: asStringArray(parsed['citations']),
+    limitations: asStringArray(parsed['limitations']),
+  };
+}
+
 export class AnswerParseError extends Error {
   constructor(message: string) {
     super(message);

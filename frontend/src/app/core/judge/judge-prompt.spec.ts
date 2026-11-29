@@ -29,7 +29,9 @@ describe('judge-prompt', () => {
     expect(prompt).toContain('detected: es — Spanish');
     expect(prompt).toContain(SOURCE_PRIORITY.join(' > '));
     expect(prompt).toContain('Never invent');
-    expect(prompt).toContain('Output format (streamed Markdown — no JSON)');
+    expect(prompt).toContain(
+      'Output format (streamed Markdown — no JSON, no private reasoning, no think-tag wrappers)',
+    );
     expect(prompt).toContain('## Verdict');
     expect(prompt).toContain(
       'exactly one of Confirmed, Conditional, Insufficient',
@@ -92,8 +94,11 @@ describe('judge-prompt', () => {
     expect(prompt).toContain('Zero damage assignments');
     expect(prompt).toContain('CR 509.1h');
     expect(prompt).toContain('CR 510.1c');
-    expect(prompt).toContain('## Answer: explain WHY');
+    expect(prompt).toContain('explanation: string — WHY');
     expect(prompt).toContain('Do NOT list damage amounts');
+    expect(prompt).toContain('return ONLY a JSON object');
+    expect(prompt).not.toContain('Optional private reasoning');
+    expect(prompt).not.toContain('think-tag wrappers BEFORE');
     expect(prompt).not.toContain('MUST emit verdict Insufficient');
     expect(prompt).not.toContain(
       'MUST emit verdict Conditional (not Insufficient)',
@@ -103,5 +108,18 @@ describe('judge-prompt', () => {
     expect(prompt).not.toContain(
       'answer: ordered resolution steps (what happens when)',
     );
+  });
+
+  it('omits private reasoning instructions for non-engine Markdown answers', () => {
+    const prompt = buildJudgeSystemPrompt({
+      language: { code: 'en', displayName: 'English', confidence: 1 },
+      tools: [],
+      assumptions: [],
+      includeSpellbook: false,
+      coverageRegime: 'guaranteed',
+    });
+    expect(prompt).toContain('## Verdict');
+    expect(prompt).toContain('no think-tag wrappers');
+    expect(prompt).not.toContain('Optional private reasoning');
   });
 });
