@@ -1,0 +1,141 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "format": "commander",
+    "questionGoal": {
+      "kind": "combat_result",
+      "summary": "What happens after combat damage with the described attackers and blockers?"
+    },
+    "assumptions": [
+      "Unmentioned zones are empty.",
+      "No other creatures are in combat."
+    ],
+    "unknownSlots": []
+  },
+  "turn": {
+    "turnNumber": 3,
+    "activePlayerId": "p0",
+    "priorityPlayerId": "p0",
+    "phase": "combat",
+    "step": "first_strike_damage",
+    "dayNight": "none",
+    "extraTurn": false,
+    "reverseTurnOrder": false
+  },
+  "players": [
+    {
+      "id": "p0",
+      "name": "Active Player",
+      "life": 40,
+      "poison": 0,
+      "manaPool": { "W": 0, "U": 0, "B": 0, "R": 0, "G": 0, "C": 0 },
+      "landsPlayed": 0,
+      "commanderDamage": [],
+      "counters": [],
+      "zones": {
+        "hand": [],
+        "library": [],
+        "battlefield": ["atk1"],
+        "graveyard": [],
+        "exile": [],
+        "stack": [],
+        "command": [],
+        "sideboard": []
+      }
+    },
+    {
+      "id": "p1",
+      "name": "Opponent",
+      "life": 40,
+      "poison": 0,
+      "manaPool": { "W": 0, "U": 0, "B": 0, "R": 0, "G": 0, "C": 0 },
+      "landsPlayed": 0,
+      "commanderDamage": [],
+      "counters": [],
+      "zones": {
+        "hand": [],
+        "library": [],
+        "battlefield": ["blk1"],
+        "graveyard": [],
+        "exile": [],
+        "stack": [],
+        "command": [],
+        "sideboard": []
+      }
+    }
+  ],
+  "objects": [
+    {
+      "objectId": "atk1",
+      "zoneChangeCounter": 1,
+      "zone": "battlefield",
+      "controllerId": "p0",
+      "ownerId": "p0",
+      "card": {
+        "name": "Test Attacker",
+        "typeLine": "Creature — Test",
+        "oracleText": "Double strike",
+        "keywords": ["Double strike"],
+        "power": "2",
+        "toughness": "2",
+        "cardTypes": ["Creature"]
+      },
+      "status": {
+        "tapped": true,
+        "flipped": false,
+        "faceDown": false,
+        "transformed": false,
+        "phasedOut": false,
+        "summoningSickness": false,
+        "regenerating": false
+      },
+      "damageMarked": 0,
+      "counters": [],
+      "attachments": []
+    },
+    {
+      "objectId": "blk1",
+      "zoneChangeCounter": 1,
+      "zone": "battlefield",
+      "controllerId": "p1",
+      "ownerId": "p1",
+      "card": {
+        "name": "Test Blocker",
+        "typeLine": "Creature — Test",
+        "oracleText": "Double strike",
+        "keywords": ["Double strike"],
+        "power": "1",
+        "toughness": "1",
+        "cardTypes": ["Creature"]
+      },
+      "status": {
+        "tapped": false,
+        "flipped": false,
+        "faceDown": false,
+        "transformed": false,
+        "phasedOut": false,
+        "summoningSickness": false,
+        "regenerating": false
+      },
+      "damageMarked": 0,
+      "counters": [],
+      "attachments": []
+    }
+  ],
+  "stack": [],
+  "combat": {
+    "attackers": [
+      {
+        "attackerId": "atk1",
+        "defenderId": "p1",
+        "defender": { "kind": "player", "id": "p1" },
+        "wasBlocked": true,
+        "declaredBlockerIds": ["blk1"],
+        "currentBlockerIds": ["blk1"],
+        "blockers": ["blk1"]
+      }
+    ]
+  },
+  "pendingTriggers": [],
+  "continuousEffects": []
+}

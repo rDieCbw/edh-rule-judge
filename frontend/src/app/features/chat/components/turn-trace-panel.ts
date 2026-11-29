@@ -7,8 +7,6 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { Button } from 'primeng/button';
-
 import {
   formatLatencyMs,
   isSpanRunning,
@@ -20,7 +18,7 @@ import {
 
 @Component({
   selector: 'app-turn-trace-panel',
-  imports: [Button],
+  imports: [],
   template: `
     @if (trace(); as t) {
       <div
@@ -146,18 +144,20 @@ import {
             </ol>
 
             <div class="mt-3 flex flex-wrap gap-2">
-              <p-button
-                label="Copy JSON"
-                size="small"
-                [outlined]="true"
-                (onClick)="copyJson()"
-              />
-              <p-button
-                label="Download JSON"
-                size="small"
-                [outlined]="true"
-                (onClick)="downloadJson()"
-              />
+              <button
+                type="button"
+                class="app-btn app-btn--outline app-btn--sm"
+                (click)="copyJson()"
+              >
+                Copy JSON
+              </button>
+              <button
+                type="button"
+                class="app-btn app-btn--outline app-btn--sm"
+                (click)="downloadJson()"
+              >
+                Download JSON
+              </button>
             </div>
             @if (copyStatus(); as status) {
               <p class="m-0 mt-2 text-[11px]">{{ status }}</p>

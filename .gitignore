@@ -61,6 +61,8 @@ pnpm-debug.log*
 *.tar.gz
 
 # Misc
+*.tmp
+graph.json.tmp
 *.log
 .sass-cache/
 connect.lock

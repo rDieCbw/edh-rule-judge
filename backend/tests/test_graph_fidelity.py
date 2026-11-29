@@ -29,7 +29,7 @@ def test_graph_fidelity_canonical_cases() -> None:
     by_ref = {n.ruleRef: n for n in graph.nodes}
 
     # Coverage of combat-critical families.
-    for rid in ("510.4", "702.4", "702.4b", "704.5", "704.5f", "613.1a"):
+    for rid in ("510.4", "702.4", "702.4b", "704.5", "704.5f", "704.5g", "613.1a"):
         assert rid in by_ref, f"missing node {rid}"
 
     # 100.1b → See section 8 → 800

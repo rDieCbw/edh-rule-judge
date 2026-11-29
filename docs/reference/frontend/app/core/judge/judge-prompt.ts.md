@@ -9,6 +9,7 @@ Generated API reference. Symbols: **14**.
 - `join` ← `buildAmbiguityVsPlanPrompt`, `buildCitationsExtractPrompt`, `buildClarifyLocalizePrompt`, `buildClassifyPrompt`, `buildEntityExtractPrompt`, `buildInterpretationPlanPrompt`, `buildJudgeSystemPrompt`, `buildOutOfScopeLocalizePrompt`, `clarifyFallbackMessage`
 - `map` ← `buildClarifyLocalizePrompt`, `buildJudgeSystemPrompt`, `clarifyFallbackMessage`
 - `push` ← `buildJudgeSystemPrompt`
+- `replace` ← `buildJudgeSystemPrompt`
 - `stringify` ← `buildAmbiguityVsPlanPrompt`, `buildClassifyPrompt`, `buildEntityExtractPrompt`, `buildInterpretationPlanPrompt`
 
 ## Symbols
@@ -25,19 +26,27 @@ Generated API reference. Symbols: **14**.
   includeSpellbook: boolean;
   /** Complexity scope (local finite vs global/undecidable). */
   scope?: 'local' | 'global';
-  /** Catalog honesty — drives Confirmed vs Conditional vs Insufficient. */
+  /** Explanation-only coverage (not game resolution validity). */
   coverageRegime?: CoverageRegime;
   /** Why coverage is insufficient (pathology vs parse). */
   insufficientReason?: InsufficientReason;
   /** Soft cause when best_effort (catalog incompleteness). */
   coverageCause?: CoverageCause;
   interpretationPlan?: InterpretationPlan;
+  /**
+   * When true, Rules Engine trail answered + validated — LLM must not override.
+   * Interpretation plan is omitted; authoritative block is injected instead.
+   * LLM returns gloss only; chronology is composed deterministically.
+   */
+  engineAnswered?: boolean;
+  /** Deterministic chronology markdown injected when engineAnswered. */
+  authoritativeChronology?: string;
 }`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `InterpretationPlanStep`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:33`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:41`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -48,7 +57,7 @@ Generated API reference. Symbols: **14**.
 
 ### `InterpretationPlanPhase`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:39`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:47`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -62,7 +71,7 @@ Generated API reference. Symbols: **14**.
 
 ### `InterpretationPlan`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:47`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:55`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -74,7 +83,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildJudgeSystemPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:57`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:65`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -93,14 +102,9 @@ Generated API reference. Symbols: **14**.
     ...scopeLines,
     ...coverageLines,
     ...planLines,
+    ...chronologyBlock,
     assumptions,
-    'Return ONLY one JSON object (no Markdown headings):',
-    '{"verdict":"Confirmed|Conditional|Insufficient","assumptions":[],"answer":"...","citations":["CR 100.1a"],"missingInfo":[],"limits":"..."}',
-    'verdict: exactly one of Confirmed, Conditional, Insufficient — obey Coverage lines above.',
-    'answer: ordered resolution steps (what happens when) in the user language; one claim per step; follow plan phases; not "Apply {rule}" per ref.',
-    'citations: CR {id} strings only from the provided graph closure / passages.',
-    'missingInfo: mechanical slots still unknown, or coverage honesty notes when required.',
-    'limits: optional; include only for global/undecidable scope (Portuguese or user language).',
+    ...outputLines,
     'Available tools:',
     toolLines || '(none)',
   ]
@@ -117,19 +121,14 @@ Generated API reference. Symbols: **14**.
     ...scopeLines,
     ...coverageLines,
     ...planLines,
+    ...chronologyBlock,
     assumptions,
-    'Return ONLY one JSON object (no Markdown headings):',
-    '{"verdict":"Confirmed|Conditional|Insufficient","assumptions":[],"answer":"...","citations":["CR 100.1a"],"missingInfo":[],"limits":"..."}',
-    'verdict: exactly one of Confirmed, Conditional, Insufficient — obey Coverage lines above.',
-    'answer: ordered resolution steps (what happens when) in the user language; one claim per step; follow plan phases; not "Apply {rule}" per ref.',
-    'citations: CR {id} strings only from the provided graph closure / passages.',
-    'missingInfo: mechanical slots still unknown, or coverage honesty notes when required.',
-    'limits: optional; include only for global/undecidable scope (Portuguese or user language).',
+    ...outputLines,
     'Available tools:',
     toolLines || '(none)',
   ]
     .filter(Boolean)
-    .join()`, `input.assumptions.map((a) => `- ${a}`).join()`, `input.assumptions.map()`, `input.tools
+    .join()`, `bestEffortLine.replace()`, `input.assumptions.map((a) => `- ${a}`).join()`, `input.assumptions.map()`, `input.tools
     .map((t) => `- ${t.name}: ${t.description}`)
     .join()`, `input.tools
     .map()`, `phase.steps.forEach()`, `plan.steps.map()`, `planLines.push()`, `step.ruleRefs.map((r) => `CR ${r}`).join()`, `step.ruleRefs.map()`
@@ -137,7 +136,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildInterpretationPlanPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:173`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:251`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -164,7 +163,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildAmbiguityVsPlanPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:196`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:274`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -200,7 +199,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildClassifyPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:225`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:303`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -226,6 +225,7 @@ Generated API reference. Symbols: **14**.
     'If the user already named cards, do not ask which cards they mean; set needsClarify=false.',
     'questions must be empty when needsClarify=false.',
     'questions and assumptions must be English canonical strings (localized later).',
+    'assumptions are interpretive hypotheses only — never confirmed combat roles or board facts (GameState validation is authoritative).',
     'Do not translate localized keyword names in assumptions (e.g. never invent that iniciativa means haste).',
     'corpusId: one of availableCorpora for judge turns, or null for out_of_scope.',
     '',
@@ -238,7 +238,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildEntityExtractPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:256`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:335`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -274,7 +274,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildCitationsExtractPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:285`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:364`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -292,7 +292,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildClarifyLocalizePrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:297`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:376`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -310,7 +310,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildOutOfScopeLocalizePrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:316`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:395`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -324,7 +324,7 @@ Generated API reference. Symbols: **14**.
 
 ### `clarifyFallbackMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:329`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:408`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -336,7 +336,7 @@ Generated API reference. Symbols: **14**.
 
 ### `outOfScopeFallbackMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:340`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:419`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

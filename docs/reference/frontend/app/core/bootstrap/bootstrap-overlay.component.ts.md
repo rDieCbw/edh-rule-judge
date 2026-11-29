@@ -12,12 +12,12 @@ Generated API reference. Symbols: **5**.
 
 ### `BootstrapOverlayComponent`
 - **Kind:** class
-- **File:** `frontend/src/app/core/bootstrap/bootstrap-overlay.component.ts:8`
+- **File:** `frontend/src/app/core/bootstrap/bootstrap-overlay.component.ts:6`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `@Component({
   selector: 'app-bootstrap-overlay',
-  imports: [Button, ProgressBar],
+  imports: [],
   template: `
     @if (!bootstrap.isReady()) {
       <div
@@ -62,11 +62,12 @@ Generated API reference. Symbols: **5**.
             }
           </ul>
 
-          <p-progressbar
-            [value]="progressPercent()"
-            [showValue]="true"
-            class="mb-3"
-          />
+          <div class="app-progress mb-3" role="progressbar" [attr.aria-valuenow]="progressPercent()" aria-valuemin="0" aria-valuemax="100">
+            <span [style.width.%]="progressPercent()"></span>
+          </div>
+          <p class="m-0 mb-1 text-right text-xs tabular-nums text-[var(--app-muted)]">
+            {{ progressPercent() }}%
+          </p>
           <p class="m-0 mb-4 text-sm text-[var(--app-muted)]">
             {{ bootstrap.statusText() }}
           </p>
@@ -78,11 +79,14 @@ Generated API reference. Symbols: **5**.
                   {{ err }}
                 </p>
               }
-              <p-button
-                label="Retry"
-                (onClick)="onRetry()"
-                [loading]="bootstrap.phase() === 'running'"
-              />
+              <button
+                type="button"
+                class="app-btn"
+                (click)="onRetry()"
+                [disabled]="bootstrap.phase() === 'running'"
+              >
+                Retry
+              </button>
             </div>
           }
         </div>
@@ -94,7 +98,7 @@ Generated API reference. Symbols: **5**.
 
 ### `BootstrapOverlayComponent.progressPercent`
 - **Kind:** method
-- **File:** `frontend/src/app/core/bootstrap/bootstrap-overlay.component.ts:86`
+- **File:** `frontend/src/app/core/bootstrap/bootstrap-overlay.component.ts:88`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
@@ -104,7 +108,7 @@ Generated API reference. Symbols: **5**.
 
 ### `BootstrapOverlayComponent.onRetry`
 - **Kind:** method
-- **File:** `frontend/src/app/core/bootstrap/bootstrap-overlay.component.ts:90`
+- **File:** `frontend/src/app/core/bootstrap/bootstrap-overlay.component.ts:92`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
@@ -114,7 +118,7 @@ Generated API reference. Symbols: **5**.
 
 ### `BootstrapOverlayComponent.statusGlyph`
 - **Kind:** method
-- **File:** `frontend/src/app/core/bootstrap/bootstrap-overlay.component.ts:94`
+- **File:** `frontend/src/app/core/bootstrap/bootstrap-overlay.component.ts:96`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:**
@@ -125,7 +129,7 @@ Generated API reference. Symbols: **5**.
 
 ### `BootstrapOverlayComponent.statusClass`
 - **Kind:** method
-- **File:** `frontend/src/app/core/bootstrap/bootstrap-overlay.component.ts:107`
+- **File:** `frontend/src/app/core/bootstrap/bootstrap-overlay.component.ts:109`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:**

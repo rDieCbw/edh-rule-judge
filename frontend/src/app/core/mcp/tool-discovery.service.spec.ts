@@ -11,7 +11,7 @@ describe('ToolDiscoveryService', () => {
       {
         name: 'search_cards',
         description: 'search',
-        domains: ['deckbuilding' as const],
+        domains: ['judge' as const],
         source: 'remote' as const,
         inputSchema: { type: 'object' },
       },

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T02:34:59.277106+00:00",
+  "generatedAt": "2026-11-29T03:04:46.906475+00:00",
   "files": [
     {
       "path": "backend/app/main.py",
@@ -468,7 +468,7 @@
     },
     {
       "path": "frontend/src/app/app.config.ts",
-      "sha256": "019acc59dc23a04f1f3d77bb112016be8a057a1e3f69213cf2bb29745a986e85",
+      "sha256": "bf29c19aa36f7e3a46b6d5af3bf501a89edbb8fce91aa138298a50f4fce07f88",
       "side": "frontend"
     },
     {
@@ -483,7 +483,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/agent-orchestrator.service.ts",
-      "sha256": "6994baf640d87c7932f972ee713baeead2d134fac457e6d44d0304da7d8145e1",
+      "sha256": "3ab123c9116d1e8dc8d3abf1598db0eff9d212b6ce11b08a3e066e65e69fa658",
       "side": "frontend"
     },
     {
@@ -493,7 +493,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/answer-postprocess.ts",
-      "sha256": "63bb4259dca42411576640aefe8ad73ec69418cdec622605e8a80d566de89bf9",
+      "sha256": "0a4fbef573f43a4966555b89d62282ae2a2f5bbf1cc44f58b71768dde89bdcc2",
       "side": "frontend"
     },
     {
@@ -508,7 +508,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/contracts.ts",
-      "sha256": "52053ada743c025b9b1c08a23c8e903244680447ed3c628d645dde7c94b2d7ac",
+      "sha256": "e296a3bf05f90745ffb73561805107f4521abf583e202a03a15c09c00a018db6",
       "side": "frontend"
     },
     {
@@ -547,13 +547,23 @@
       "side": "frontend"
     },
     {
+      "path": "frontend/src/app/core/ai/stream-judge-answer.ts",
+      "sha256": "6ca31dafb4f88a97daac239e246830f0342cc1588570097dd7f31d371975561e",
+      "side": "frontend"
+    },
+    {
       "path": "frontend/src/app/core/ai/tokens.ts",
       "sha256": "206115be4ad43b5def6cb3fa2278fff4628539419939ced79d745598765f339d",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/ai/turn-trace.ts",
-      "sha256": "544f23da8b2f1c4799b35be91b073c36dafcd55b0ced395696cb14ce950f5b1b",
+      "sha256": "58f6a5c6f2289af4bd50c67a82f76bf6b96cf9226f04dc93cbdfca89a5779fb1",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/ai/visible-thinking.ts",
+      "sha256": "65409759e651302a9f1134667307e417fd2175ef43cf63f676c7defc7e756307",
       "side": "frontend"
     },
     {
@@ -588,7 +598,7 @@
     },
     {
       "path": "frontend/src/app/core/bootstrap/bootstrap-overlay.component.ts",
-      "sha256": "3f818193dd51d838f4dce9f42d3af8d57a3b7fcb4adfb78d7349d5bdff9ac837",
+      "sha256": "9efba4f1ca3eb27dfcf7fa6448c834dab752bbc08073867f5e82d4e9930b5abe",
       "side": "frontend"
     },
     {
@@ -612,13 +622,143 @@
       "side": "frontend"
     },
     {
+      "path": "frontend/src/app/core/engine/answer-integrity/chronology-render.ts",
+      "sha256": "173dd0dfe3b72056e84decc731cec8237362bee0ae10638cf3486a22d5235148",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/engine/answer-integrity/compose-answer.ts",
+      "sha256": "810665bdf2574d85f630fa94c87bf80fffa500292c39f9ccfe1259ed3b73d8ef",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/engine/answer-integrity/event-integrity.ts",
+      "sha256": "98d49c3c677a0960c3d1e9270964f5121118bc1c78847fcba969a12c53cbbbaf",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/engine/answer-integrity/index.ts",
+      "sha256": "55ed45c20deb3e28388bdeab7cd9c062105c64b4e20380503d7b7f3cac495a31",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/engine/answer-integrity/narrative-builder.ts",
+      "sha256": "afdada33277b673f7d6976d6c589219398e17c9c5eba399ce0daf75301fd74ac",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/engine/answer-integrity/types.ts",
+      "sha256": "d394449c89877cc10faae1c2db2f5f116cf3ac05d573309e9bb092caa058d18e",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/engine/combat/combat-damage.ts",
+      "sha256": "00b4260e913b894de3d4680f5eb208705fc11ef30317ca6110d959e870b13e88",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/engine/events/game-events.ts",
+      "sha256": "cc0f248f85011ac2a3518536a1ec04004917d45977f90af14df25508cc676509",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/engine/index.ts",
+      "sha256": "e6e3a2b9652cc782fe886dd88fcf98a083258ab35d18373ca084030def37e551",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/engine/sba/stabilize.ts",
+      "sha256": "7d20343ae1eb97710e84744c86eff283971d3377543170668a81006ca2ea2a89",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/engine/trail-validate.ts",
+      "sha256": "2e092ca5c1ae80e72c198ac7e0bfd3288ebf15aded02fa6dab0dffa85a94e5d2",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/facts/fact-ledger.ts",
+      "sha256": "92f53a0144d60ee83c8e66a40d6984aff8265727a4d0c6a001092e4c454020d5",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/facts/hypothesis-overlay.ts",
+      "sha256": "316923359f058fe9be7d04e2752bab77d537d5aa34306a89501aa7297cf57db9",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/facts/index.ts",
+      "sha256": "8e92de856201d3dc44909e8e6cae34bc98aa56aecc3e94c7a600d6a9b96f9bbd",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/game-state/board-extract.ts",
+      "sha256": "3dd2be640256711292a5af6de6ed0e08a2451fb32dc70e68ff0d7541b58c34a4",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/game-state/can-resolve.ts",
+      "sha256": "a0720190b66ac5cd9255023c8f439f8172a17e2260bc98ae61c5325d07ed1157",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/game-state/final-objects.ts",
+      "sha256": "34380731e322cecd82a56337b8b799225c0c04007927904f91bed14af2c52454",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/game-state/fixtures/combat-damage-two-steps.ts",
+      "sha256": "426c2875b45f45b4cb73e8d780874aac5a4fa764bd8acb88b751a43f89b55cdf",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/game-state/game-state.defaults.ts",
+      "sha256": "4bd67ee16ebacad23a7717d6b4793ea4cb642cd877c82e68f6b1541f5a667723",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/game-state/game-state.schema.ts",
+      "sha256": "1bc143b34a09642cd1786950bd3c0832e6f68da680ef8ee90dac784b619e2b34",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/game-state/game-state.types.ts",
+      "sha256": "ccde2c514cd8ab2f9a7c579f662679bb20f3bd288cb9bca273b8206bbab515de",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/game-state/index.ts",
+      "sha256": "658553fb62ffe7884969e636af7b17feda3616f09f2e0d1dcd026adad1ce721a",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/game-state/merge-ambiguity.ts",
+      "sha256": "2e54f2246c247a405248d9ff07896c7145ba294557e25346299ae8f1e5bd2980",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/game-state/resolver/combat-damage.ts",
+      "sha256": "8ea672ca422aa5a0ed34c6f7f2e7aa7063a98731dff72e5b40b6c355d58e6a31",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/game-state/resolver/resolve-situational.ts",
+      "sha256": "e2c5088f9da6b124aa996f6f4a4b3a71f145d7eb25b320f6e4cd10edfa8ab1f4",
+      "side": "frontend"
+    },
+    {
+      "path": "frontend/src/app/core/game-state/state-build.ts",
+      "sha256": "b247795f3abfe34e5cfadafd53323991e382d410fa8a1897fc5f54b1e71b8884",
+      "side": "frontend"
+    },
+    {
       "path": "frontend/src/app/core/judge/ambiguity.ts",
       "sha256": "ef5d35fbac64c9a08c37b44fcec4795cebe54cb2be2220699783407b94242dd5",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/judge/answer-schema.ts",
-      "sha256": "0c8417d48d412939d5cb9c58f59aa5d87574c5367c161ba013ea8102b2efe352",
+      "sha256": "715832bc7239a2f713265b0b1ed58f313cebe4cc13fc7a75138bb35ecbd5d9ef",
       "side": "frontend"
     },
     {
@@ -638,7 +778,7 @@
     },
     {
       "path": "frontend/src/app/core/judge/index.ts",
-      "sha256": "026f1885c89f53a996b1d7d1968daa8150cd5e65e736524f6081ce9144ed7ee6",
+      "sha256": "0539b0c2ac705ef372b7cb9f7e8cffb3aa30b50637dd5ded1878e6706fdd0249",
       "side": "frontend"
     },
     {
@@ -648,7 +788,7 @@
     },
     {
       "path": "frontend/src/app/core/judge/judge-prompt.ts",
-      "sha256": "48befa819e60565766a356add705ec81b2b35e994b17db361e04c83cb5cf4d25",
+      "sha256": "7620ded0e29f5c1a1df4d5cd2f3ca7946247f54396e8c0df290e086e437ac414",
       "side": "frontend"
     },
     {
@@ -723,7 +863,7 @@
     },
     {
       "path": "frontend/src/app/core/rag/graph-expand.ts",
-      "sha256": "1fb65f6eb5a8a539d34300d33339856b297088ea836c1520005d95ce9b5c970a",
+      "sha256": "f49cd5afebf8106b43f681bea808722388c5d789189465ed5c15ad2f675e2412",
       "side": "frontend"
     },
     {
@@ -753,7 +893,7 @@
     },
     {
       "path": "frontend/src/app/core/rag/rules-auditor.ts",
-      "sha256": "66fb9ac446ca28b0cf2b5dc2f35b5ffbf1f5afede9395824cb7110d44f3a0209",
+      "sha256": "e221314fc86b442f956aa253aa03e71485fb04ecfc94e249510be1e168fee11f",
       "side": "frontend"
     },
     {
@@ -788,7 +928,7 @@
     },
     {
       "path": "frontend/src/app/core/storage/contracts.ts",
-      "sha256": "3a8fee2737fc93cef395f9b64487ba65fbb818a45ea24cfe26d4658888961726",
+      "sha256": "249d6550994b97c97c2b9a4b91e0082dd93d1fd2621d9b999f8da3d3d7ce889e",
       "side": "frontend"
     },
     {
@@ -823,7 +963,7 @@
     },
     {
       "path": "frontend/src/app/features/chat/chat.page.ts",
-      "sha256": "7c3b21f881422077490eb861e8af5752f085666cbdfdc9473a1302c5aaec812b",
+      "sha256": "5574495cc347f6518195c87ca1729d579868286f6d764f8424afef5c337ae5ed",
       "side": "frontend"
     },
     {
@@ -833,7 +973,7 @@
     },
     {
       "path": "frontend/src/app/features/chat/components/assistant-message.ts",
-      "sha256": "f04fec44a6d596e7394153aa8713038f657c3f4f89cf89239dfaa2a088bef925",
+      "sha256": "02b47f3537c305929a4611634cd4f2601553b31ac97a3dc9242afc341f0e8654",
       "side": "frontend"
     },
     {
@@ -843,12 +983,12 @@
     },
     {
       "path": "frontend/src/app/features/chat/components/chat-composer.ts",
-      "sha256": "daf69011fbc99f11166e69e6afb0c28b787fc443123932006cb90e97c1e21316",
+      "sha256": "a2196211163635891d757669bd7e97ec587f87b6b6955822be8c93ca75d7443b",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/features/chat/components/chat-sidebar.ts",
-      "sha256": "c2fda44617205c009118d0b44028a6a6bdd08daf5b3c14e4fac836021bd801ae",
+      "sha256": "991a1cc91ba7d3c5b0459bb96ea95334b4a753b96435cc016efd7f5ea450040d",
       "side": "frontend"
     },
     {
@@ -868,7 +1008,7 @@
     },
     {
       "path": "frontend/src/app/features/chat/components/turn-trace-panel.ts",
-      "sha256": "a840ad206bfecdf411560cccae9b6191b259422111ff8a13c3a8071b48444a39",
+      "sha256": "72e4231884f35a494b3700d9faed667afca976f5e8f5aab1ada37963e8f14fce",
       "side": "frontend"
     },
     {
@@ -903,7 +1043,7 @@
     },
     {
       "path": "frontend/src/app/features/settings/settings.page.ts",
-      "sha256": "3f5a426bb6655b2f759e010d5732837c8b1ffef098ede9ce955349a9f0d38ecc",
+      "sha256": "e154b0189f1792c57659112b157c0042cdecb35cd07e69f2c239b3aa2b2b5383",
       "side": "frontend"
     },
     {

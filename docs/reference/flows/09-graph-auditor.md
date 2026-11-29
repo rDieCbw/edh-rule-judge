@@ -10,16 +10,14 @@ flowchart TD
   amb[ambiguity_vs_plan llm_vs_plan]
   prompt[system_prompt_single_closure]
   decide{auditor_complete}
-  answer[llm_generate_answer]
-  cite[citation_tier_validator]
-  retry{citationWarning}
+  answer[llm_generate_answer_stream_md]
+  cite[citation_tier_postprocess]
   rag --> expand --> aud --> gap
   gap -->|"gaps round less than 2"| expand
   gap -->|"complete or undecidable"| plan --> amb --> prompt --> decide
-  decide -->|yes| answer --> cite --> retry
+  decide -->|yes| answer --> cite
   decide -->|"gaps still"| toolsOrAnswer[llm_decision_or_answer]
-  retry -->|"missing_requires_check or no_core"| answerRetry[answer_retry_then_Conditional]
-  retry -->|ok| done[Confirmed allowed]
+  cite -->|ok| done[Confirmed allowed]
   answer -->|"finishReason length"| fail[error_prompt_generation_budget]
 ```
 
@@ -99,9 +97,12 @@ Orthogonal axes on every turn:
 |---|---|---|
 | `scope` | `local` \| `global` | Complexity / undecidable class (former `regime`) |
 | `questionKind` | `rule_interpretation` \| `state_resolution` | From classify (user-driven) |
-| `regime` (`coverageRegime`) | `guaranteed` \| `best_effort` \| `insufficient` | Decidability + catalog honesty (auditor-owned) |
-| `coverageCause` | `catalog_gap` | Soft cause when `best_effort` |
-| `insufficientReason` | `pathological_state` | Only when regime is insufficient |
+| `regime` (`coverageRegime` / `explanationCoverage`) | `guaranteed` \| `best_effort` \| `insufficient` | **Explanation-only** catalog honesty (auditor/pins) — not game validity |
+| `resolutionStatus` | trail `outcome` | Mechanical result from the Rules Engine |
+| `engineAnswered` | boolean | `answered` + `trailValidation.ok` — forbids Insufficient; documentary gaps do not demote Confirmed |
+| `processingResult` | `{ resolution, explanation }` | Mechanical status vs explanation/citation quality (independent) |
+| `coverageCause` | `catalog_gap` | Soft cause when `best_effort` / explanation insufficient |
+| `insufficientReason` | `pathological_state` | Only when explanation regime is insufficient **and** engine did not answer |
 | `degraded` / `degradedReason` | `parse_failure` \| `citation_warning` | Output quality — **does not** rewrite regime |
 
 Derivation (graph + complexity_class — no domain maps / no curated card constructions):
@@ -115,16 +116,24 @@ Curation ceiling for `REQUIRES_CHECK` edges is finite (~45–70). Confirmed only
 
 ## Decision / answer
 
-- If `auditor.coverage === complete` → **skip** `llm_decision_reasoning`; structured `llm_generate_answer` (`stream: false`, JSON schema)
+- If `auditor.coverage === complete` → **skip** `llm_decision_reasoning`; then `llm_generate_answer` (`stream: true`, Markdown, no JSON schema) + citation/verdict post-process
 - Otherwise decision generate is capped (~200 tokens), purpose `need_more_data`
 
 ## Citations / verdict
 
 Answer is **JSON** `{ verdict, assumptions, answer, citations, missingInfo, limits? }` then `renderJudgeAnswerMarkdown`.
 
-`validateCitationsByTier` on the structured `citations` field. A lettered **child citation covers a header** required check (e.g. `CR 704.5f` satisfies `704.5`). On `missing_requires_check_citations` or `no_core_citations`: **one** JSON retry; warning persists → `degraded` + `degradedReason=citation_warning` (regime unchanged). Then `enforceVerdictForCoverageRegime`: Confirmed only if `guaranteed`; `best_effort` → Conditional; `insufficient` → Insufficient. Trace: `answerSource` is `structured_json` only when JSON parsed; otherwise `markdown_fallback`; `detail.answer` is the JSON `answer` field (not `## Verdict` Markdown); `detail.renderedMarkdown` is the UI body; plus `degraded`, `degradedReason`, `regime`, `coverageCause`, `insufficientReason`, `questionKind`, `scope`.
+When `engineAnswered`: chronology is built by `answer-integrity` (`buildNarrativeFromTrail` + `renderChronology`); the LLM returns **`gloss` only**. `validateExplanationAgainstTrail` rejects inventing damage / denying steps; on failure after one retry, the UI answer is chronology-only (`explanation.status=failed`) while resolution stays `answered`. Final cites = `trail ∩ injectedRuleRefs − omittedPinRefs`; `citationWarning` is recomputed from that list. Markdown `## Citations` matches metadata.
 
-Pin overflow: forced REQUIRES_CHECK pins exceed **prompt** budget → `pinOverflow` → `best_effort` + `catalog_gap` (never silent truncate of checks without honesty).
+Without engine: `validateCitationsByTier` on the structured `citations` field; Confirmed only if `guaranteed`; `best_effort` → Conditional; `insufficient` → Insufficient. Trace includes `processingResult`, `integrityOk`, `narrativeStepCount`, `degraded`, `regime`, `explanationCoverage`, `engineAnswered`, `resolutionStatus`.
+
+Pin overflow: forced pins exceed **prompt** budget → `pinOverflow` → **explanation** coverage `insufficient` + `omittedPinRefs`. When `engineAnswered`, **replace** `turnRequiredChecks` / pins with trail `citedRuleRefs`; do **not** set `pathological_state` / “MUST emit Insufficient”.
+
+**Architecture (Rules Engine refactor):** `REQUIRES_CHECK` / auditor coverage are **explanation-only**. The browser Rules Engine schedules combat damage and SBAs (`704.3`) natively — it does **not** read `requires_check.json` to decide when to stabilize. Keyword nodes (`702.4b`, `702.7b`) no longer carry operational SBA edges. `requiredChecksRole: explanation_pins_only`.
+
+Trace honesty: auditor detail exposes `dependencyClosure` (`complete` | `best_effort` | `incomplete`) and `explanationScope: retrieved_rule_graph`. Do **not** read `coverageRegime: guaranteed` as normative coverage of the game — only as retrieved-graph dependency closure for narration. System prompt uses the same wording.
+
+When GameState `canResolve` is false: try a decisive Hypothesis Overlay simulation for `combat_result`; otherwise clarify **before** RAG/expand/auditor so “guaranteed” cannot appear on an incomplete combat.
 
 ## Generation budget
 

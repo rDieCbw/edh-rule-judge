@@ -306,17 +306,27 @@ describe('AgentOrchestratorService (judge)', () => {
       };
       yield { type: 'done' };
     });
-    // Auditor complete → no llm_decision_reasoning; structured answer next.
+    // Auditor complete → no llm_decision_reasoning; streamed Markdown answer.
     generatePlans.push(async function* () {
       yield {
         type: 'token',
-        text: JSON.stringify({
-          verdict: 'Confirmed',
-          assumptions: [],
-          answer: 'First strike damages first.',
-          citations: ['CR 702.7b', 'CR 702.2', 'CR 510.4', 'CR 704.5'],
-          missingInfo: [],
-        }),
+        text: [
+          'Pensando nas regras de first strike…',
+          '',
+          '## Verdict',
+          'Confirmed',
+          '## Assumptions',
+          '(none)',
+          '## Answer',
+          'First strike damages first.',
+          '## Citations',
+          '- CR 702.7b',
+          '- CR 702.2',
+          '- CR 510.4',
+          '- CR 704.5',
+          '## Missing info',
+          '(none)',
+        ].join('\n'),
       };
       yield { type: 'done' };
     });
@@ -325,7 +335,7 @@ describe('AgentOrchestratorService (judge)', () => {
     for await (const event of orchestrator.submitTurn({
       conversationId: 'c1',
       message:
-        'Estou atacando com um bicho com iniciativa e deathtouch no bloqueador.',
+        'Como funcionam iniciativa e deathtouch juntos nas regras?',
     })) {
       events.push(event);
     }
@@ -402,6 +412,23 @@ describe('AgentOrchestratorService (judge)', () => {
       auditorSpan?.span.detail?.['regime'],
     );
 
+    const gameStateBuildSpan = events.find(
+      (e): e is Extract<TurnEvent, { type: 'trace' }> =>
+        e.type === 'trace' &&
+        e.span.name === 'game_state_build' &&
+        e.span.status === 'completed',
+    );
+    expect(gameStateBuildSpan).toBeTruthy();
+
+    const gameStateResolveSpan = events.find(
+      (e): e is Extract<TurnEvent, { type: 'trace' }> =>
+        e.type === 'trace' &&
+        e.span.name === 'game_state_resolve' &&
+        e.span.status === 'completed',
+    );
+    expect(gameStateResolveSpan).toBeTruthy();
+    expect(gameStateResolveSpan?.span.detail?.['outcome']).toBeTruthy();
+
     const systemSpan = events.find(
       (e): e is Extract<TurnEvent, { type: 'trace' }> =>
         e.type === 'trace' &&
@@ -455,7 +482,7 @@ describe('AgentOrchestratorService (judge)', () => {
     );
     expect(ambiguitySpan?.span.detail?.['source']).toBe('llm_vs_plan');
 
-    // Auditor complete → skip llm_decision_reasoning; go straight to answer.
+    // Auditor complete → skip llm_decision_reasoning; stream Markdown answer.
     const toolDecisionSpan = events.find(
       (e): e is Extract<TurnEvent, { type: 'trace' }> =>
         e.type === 'trace' &&
@@ -463,6 +490,20 @@ describe('AgentOrchestratorService (judge)', () => {
         e.span.status === 'completed',
     );
     expect(toolDecisionSpan).toBeUndefined();
+
+    expect(
+      events.some(
+        (e) =>
+          e.type === 'trace' &&
+          (e.span.name as string) === 'llm_stream_thinking',
+      ),
+    ).toBe(false);
+
+    const tokenEvents = events.filter(
+      (e): e is Extract<TurnEvent, { type: 'token' }> => e.type === 'token',
+    );
+    expect(tokenEvents.some((e) => e.text.includes('Pensando'))).toBe(true);
+    expect(tokenEvents.some((e) => e.text.includes('## Verdict'))).toBe(true);
 
     const answerTraces = events.filter(
       (e): e is Extract<TurnEvent, { type: 'trace' }> =>
@@ -475,6 +516,8 @@ describe('AgentOrchestratorService (judge)', () => {
     expect(answerCompleted.length).toBeGreaterThanOrEqual(1);
     const answerSpan = answerCompleted[answerCompleted.length - 1];
     expect(answerSpan?.span.detail?.['purpose']).toBe('answer');
+    expect(answerSpan?.span.detail?.['stream']).toBe(true);
+    expect(answerSpan?.span.detail?.['answerSource']).toBe('markdown_stream');
     expect(typeof answerSpan?.span.latencyMs).toBe('number');
     expect(answerSpan?.span.detail?.['scope']).toBe('local');
     expect(['guaranteed', 'best_effort', 'insufficient']).toContain(
@@ -534,13 +577,18 @@ describe('AgentOrchestratorService (judge)', () => {
     generatePlans.push(async function* () {
       yield {
         type: 'token',
-        text: JSON.stringify({
-          verdict: 'Confirmed',
-          assumptions: [],
-          answer: 'ok',
-          citations: ['CR 702.7b'],
-          missingInfo: [],
-        }),
+        text: [
+          '## Verdict',
+          'Confirmed',
+          '## Assumptions',
+          '(none)',
+          '## Answer',
+          'ok',
+          '## Citations',
+          '- CR 702.7b',
+          '## Missing info',
+          '(none)',
+        ].join('\n'),
       };
       yield { type: 'done' };
     });
@@ -656,13 +704,18 @@ describe('AgentOrchestratorService (judge)', () => {
     generatePlans.push(async function* () {
       yield {
         type: 'token',
-        text: JSON.stringify({
-          verdict: 'Confirmed',
-          assumptions: [],
-          answer: 'Full closure retained.',
-          citations: ['CR 801.0'],
-          missingInfo: [],
-        }),
+        text: [
+          '## Verdict',
+          'Confirmed',
+          '## Assumptions',
+          '(none)',
+          '## Answer',
+          'Full closure retained.',
+          '## Citations',
+          '- CR 801.0',
+          '## Missing info',
+          '(none)',
+        ].join('\n'),
       };
       yield { type: 'done' };
     });
@@ -801,14 +854,21 @@ describe('AgentOrchestratorService (judge)', () => {
     generatePlans.push(async function* () {
       yield {
         type: 'token',
-        text: JSON.stringify({
-          verdict: 'Conditional',
-          assumptions: [],
-          answer: 'Undecidable interaction.',
-          citations: ['CR 706.2', 'CR 613.1'],
-          missingInfo: [],
-          limits: 'Undecidable interaction.',
-        }),
+        text: [
+          '## Verdict',
+          'Conditional',
+          '## Assumptions',
+          '(none)',
+          '## Answer',
+          'Undecidable interaction.',
+          '## Citations',
+          '- CR 706.2',
+          '- CR 613.1',
+          '## Missing info',
+          '(none)',
+          '## Limites da resposta',
+          'Undecidable interaction.',
+        ].join('\n'),
       };
       yield { type: 'done' };
     });

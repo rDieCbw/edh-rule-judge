@@ -1,15 +1,15 @@
 # Frontend API reference
 
-Production TypeScript modules under `frontend/src` (specs excluded). **95** files.
+Production TypeScript modules under `frontend/src` (specs excluded). **123** files.
 
 | File | Symbols |
 |------|---------|
 | [frontend/src/app/app.config.ts](./app/app.config.ts.md) | 0 |
 | [frontend/src/app/app.routes.ts](./app/app.routes.ts.md) | 0 |
 | [frontend/src/app/app.ts](./app/app.ts.md) | 2 |
-| [frontend/src/app/core/ai/agent-orchestrator.service.ts](./app/core/ai/agent-orchestrator.service.ts.md) | 19 |
+| [frontend/src/app/core/ai/agent-orchestrator.service.ts](./app/core/ai/agent-orchestrator.service.ts.md) | 17 |
 | [frontend/src/app/core/ai/ai-runtime.service.ts](./app/core/ai/ai-runtime.service.ts.md) | 11 |
-| [frontend/src/app/core/ai/answer-postprocess.ts](./app/core/ai/answer-postprocess.ts.md) | 6 |
+| [frontend/src/app/core/ai/answer-postprocess.ts](./app/core/ai/answer-postprocess.ts.md) | 7 |
 | [frontend/src/app/core/ai/chat-message.mapper.ts](./app/core/ai/chat-message.mapper.ts.md) | 2 |
 | [frontend/src/app/core/ai/citation-validate.ts](./app/core/ai/citation-validate.ts.md) | 5 |
 | [frontend/src/app/core/ai/contracts.ts](./app/core/ai/contracts.ts.md) | 23 |
@@ -20,8 +20,10 @@ Production TypeScript modules under `frontend/src` (specs excluded). **95** file
 | [frontend/src/app/core/ai/intent-router.service.ts](./app/core/ai/intent-router.service.ts.md) | 3 |
 | [frontend/src/app/core/ai/model-catalog.ts](./app/core/ai/model-catalog.ts.md) | 1 |
 | [frontend/src/app/core/ai/model-manager.service.ts](./app/core/ai/model-manager.service.ts.md) | 14 |
+| [frontend/src/app/core/ai/stream-judge-answer.ts](./app/core/ai/stream-judge-answer.ts.md) | 3 |
 | [frontend/src/app/core/ai/tokens.ts](./app/core/ai/tokens.ts.md) | 0 |
 | [frontend/src/app/core/ai/turn-trace.ts](./app/core/ai/turn-trace.ts.md) | 21 |
+| [frontend/src/app/core/ai/visible-thinking.ts](./app/core/ai/visible-thinking.ts.md) | 5 |
 | [frontend/src/app/core/ai/workers/ai-runtime.worker.ts](./app/core/ai/workers/ai-runtime.worker.ts.md) | 0 |
 | [frontend/src/app/core/api/index.ts](./app/core/api/index.ts.md) | 0 |
 | [frontend/src/app/core/api/paths.ts](./app/core/api/paths.ts.md) | 0 |
@@ -33,8 +35,34 @@ Production TypeScript modules under `frontend/src` (specs excluded). **95** file
 | [frontend/src/app/core/bootstrap/index.ts](./app/core/bootstrap/index.ts.md) | 0 |
 | [frontend/src/app/core/chat/conversation.service.ts](./app/core/chat/conversation.service.ts.md) | 10 |
 | [frontend/src/app/core/chat/index.ts](./app/core/chat/index.ts.md) | 0 |
+| [frontend/src/app/core/engine/answer-integrity/chronology-render.ts](./app/core/engine/answer-integrity/chronology-render.ts.md) | 8 |
+| [frontend/src/app/core/engine/answer-integrity/compose-answer.ts](./app/core/engine/answer-integrity/compose-answer.ts.md) | 8 |
+| [frontend/src/app/core/engine/answer-integrity/event-integrity.ts](./app/core/engine/answer-integrity/event-integrity.ts.md) | 4 |
+| [frontend/src/app/core/engine/answer-integrity/index.ts](./app/core/engine/answer-integrity/index.ts.md) | 0 |
+| [frontend/src/app/core/engine/answer-integrity/narrative-builder.ts](./app/core/engine/answer-integrity/narrative-builder.ts.md) | 6 |
+| [frontend/src/app/core/engine/answer-integrity/types.ts](./app/core/engine/answer-integrity/types.ts.md) | 10 |
+| [frontend/src/app/core/engine/combat/combat-damage.ts](./app/core/engine/combat/combat-damage.ts.md) | 0 |
+| [frontend/src/app/core/engine/events/game-events.ts](./app/core/engine/events/game-events.ts.md) | 1 |
+| [frontend/src/app/core/engine/index.ts](./app/core/engine/index.ts.md) | 0 |
+| [frontend/src/app/core/engine/sba/stabilize.ts](./app/core/engine/sba/stabilize.ts.md) | 1 |
+| [frontend/src/app/core/engine/trail-validate.ts](./app/core/engine/trail-validate.ts.md) | 3 |
+| [frontend/src/app/core/facts/fact-ledger.ts](./app/core/facts/fact-ledger.ts.md) | 10 |
+| [frontend/src/app/core/facts/hypothesis-overlay.ts](./app/core/facts/hypothesis-overlay.ts.md) | 10 |
+| [frontend/src/app/core/facts/index.ts](./app/core/facts/index.ts.md) | 0 |
+| [frontend/src/app/core/game-state/board-extract.ts](./app/core/game-state/board-extract.ts.md) | 8 |
+| [frontend/src/app/core/game-state/can-resolve.ts](./app/core/game-state/can-resolve.ts.md) | 3 |
+| [frontend/src/app/core/game-state/final-objects.ts](./app/core/game-state/final-objects.ts.md) | 2 |
+| [frontend/src/app/core/game-state/fixtures/combat-damage-two-steps.ts](./app/core/game-state/fixtures/combat-damage-two-steps.ts.md) | 0 |
+| [frontend/src/app/core/game-state/game-state.defaults.ts](./app/core/game-state/game-state.defaults.ts.md) | 8 |
+| [frontend/src/app/core/game-state/game-state.schema.ts](./app/core/game-state/game-state.schema.ts.md) | 5 |
+| [frontend/src/app/core/game-state/game-state.types.ts](./app/core/game-state/game-state.types.ts.md) | 30 |
+| [frontend/src/app/core/game-state/index.ts](./app/core/game-state/index.ts.md) | 0 |
+| [frontend/src/app/core/game-state/merge-ambiguity.ts](./app/core/game-state/merge-ambiguity.ts.md) | 3 |
+| [frontend/src/app/core/game-state/resolver/combat-damage.ts](./app/core/game-state/resolver/combat-damage.ts.md) | 11 |
+| [frontend/src/app/core/game-state/resolver/resolve-situational.ts](./app/core/game-state/resolver/resolve-situational.ts.md) | 17 |
+| [frontend/src/app/core/game-state/state-build.ts](./app/core/game-state/state-build.ts.md) | 8 |
 | [frontend/src/app/core/judge/ambiguity.ts](./app/core/judge/ambiguity.ts.md) | 6 |
-| [frontend/src/app/core/judge/answer-schema.ts](./app/core/judge/answer-schema.ts.md) | 11 |
+| [frontend/src/app/core/judge/answer-schema.ts](./app/core/judge/answer-schema.ts.md) | 22 |
 | [frontend/src/app/core/judge/classify-schema.ts](./app/core/judge/classify-schema.ts.md) | 14 |
 | [frontend/src/app/core/judge/entity-extract-schema.ts](./app/core/judge/entity-extract-schema.ts.md) | 14 |
 | [frontend/src/app/core/judge/fixtures/sample-questions.ts](./app/core/judge/fixtures/sample-questions.ts.md) | 0 |

@@ -1,23 +1,25 @@
 # `frontend/src/app/core/ai/answer-postprocess.ts`
 
-Generated API reference. Symbols: **6**.
+Generated API reference. Symbols: **7**.
 
 ## Reverse call index (same-file)
 
 - `add` ← `extractCitationsFromText`
 - `exec` ← `extractCitationsFromText`
+- `extractThinkBlocks` ← `stripThinkTags`
 - `filter` ← `filterCitationsToAllowed`, `normalizeVerdictSection`
 - `find` ← `normalizeVerdictSection`
 - `has` ← `extractCitationsFromText`, `filterCitationsToAllowed`
+- `join` ← `extractThinkBlocks`
 - `map` ← `filterCitationsToAllowed`
 - `match` ← `forceVerdictConditional`, `normalizeVerdictSection`
-- `push` ← `extractCitationsFromText`
-- `replace` ← `filterCitationsToAllowed`, `forceVerdictConditional`, `normalizeVerdictSection`, `stripThinkTags`
-- `search` ← `stripThinkTags`
-- `slice` ← `stripThinkTags`
+- `push` ← `extractCitationsFromText`, `extractThinkBlocks`
+- `replace` ← `extractThinkBlocks`, `filterCitationsToAllowed`, `forceVerdictConditional`, `normalizeVerdictSection`
+- `search` ← `extractThinkBlocks`
+- `slice` ← `extractThinkBlocks`
 - `test` ← `forceVerdictConditional`, `normalizeVerdictSection`
 - `toLowerCase` ← `extractCitationsFromText`, `filterCitationsToAllowed`, `normalizeVerdictSection`
-- `trim` ← `extractCitationsFromText`, `filterCitationsToAllowed`, `normalizeVerdictSection`, `stripThinkTags`
+- `trim` ← `extractCitationsFromText`, `extractThinkBlocks`, `filterCitationsToAllowed`, `normalizeVerdictSection`
 - `trimEnd` ← `forceVerdictConditional`
 - `warn` ← `forceVerdictConditional`
 
@@ -58,20 +60,40 @@ Generated API reference. Symbols: **6**.
 - **Calls:** `VERDICT_VALUES.filter()`, `VERDICT_VALUES.find()`, `match[1]!.trim()`, `new RegExp(`\\b${v}\\b`, 'i').test()`, `raw.toLowerCase()`, `text.match()`, `text.replace()`, `v.toLowerCase()`
 - **Called by:** see module reverse index / flow diagrams
 
+### `extractThinkBlocks`
+- **Kind:** function
+- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:61`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `text`: `string`
+- **Returns:** `{
+  thinking: string;
+  remainder: string;
+}`
+- **Calls:** `(body ?? '').trim()`, `(text ?? '').replace()`, `match
+        .slice()`, `match
+        .slice(0, heading)
+        .replace()`, `match
+        .slice(0, heading)
+        .replace(/^<think\b[^>]*>/i, '')
+        .trim()`, `match.replace()`, `match.replace(/^<think\b[^>]*>/i, '').trim()`, `match.search()`, `match.slice()`, `parts.join('\n\n').trim()`, `parts.join()`, `parts.push()`, `remainder.replace()`, `remainder.replace(/\n{3,}/g, '\n\n').trim()`
+- **Called by:** `stripThinkTags`
+
 ### `stripThinkTags`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:59`
+- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:102`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `text`: `string`
 - **Returns:** `string`
-- **Calls:** `match.search()`, `match.slice()`, `out.replace()`, `out.trim()`, `text.replace()`
+- **Calls:** `extractThinkBlocks()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `extractCitationsFromText`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:75`
+- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:112`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -82,7 +104,7 @@ Generated API reference. Symbols: **6**.
 
 ### `filterCitationsToAllowed`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:97`
+- **File:** `frontend/src/app/core/ai/answer-postprocess.ts:134`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

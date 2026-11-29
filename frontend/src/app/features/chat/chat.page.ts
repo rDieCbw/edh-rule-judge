@@ -286,6 +286,12 @@ export class ChatPage implements OnInit {
         this.phase.set('error');
         break;
       case 'done':
+        if (typeof event.finalText === 'string') {
+          this.patchAssistant(assistantId, (msg) => ({
+            ...msg,
+            text: event.finalText!,
+          }));
+        }
         this.phase.set('done');
         break;
     }

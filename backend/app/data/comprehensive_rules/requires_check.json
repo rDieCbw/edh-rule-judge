@@ -2,13 +2,18 @@
   "edges": [
     {
       "from": "510.4",
-      "to": "704.5",
-      "condition": "sba_after_damage_step"
+      "to": "510.1a",
+      "condition": "damage_amount_from_power"
     },
     {
       "from": "510.4",
-      "to": "704.5f",
-      "condition": "lethal_damage"
+      "to": "510.1c",
+      "condition": "blocked_attacker_assignment"
+    },
+    {
+      "from": "510.4",
+      "to": "510.1d",
+      "condition": "blocker_assignment"
     },
     {
       "from": "510.4",
@@ -16,24 +21,29 @@
       "condition": "end_of_combat_damage_step"
     },
     {
-      "from": "702.4b",
-      "to": "704.5",
-      "condition": "sba_between_strike_steps"
+      "from": "510.4",
+      "to": "509.1h",
+      "condition": "remains_blocked"
     },
     {
-      "from": "702.4b",
-      "to": "704.5f",
+      "from": "510.4",
+      "to": "704.3",
+      "condition": "sba_check_before_priority"
+    },
+    {
+      "from": "510.4",
+      "to": "704.5",
+      "condition": "sba_header_after_damage"
+    },
+    {
+      "from": "510.4",
+      "to": "704.5g",
       "condition": "lethal_damage"
     },
     {
-      "from": "702.7b",
-      "to": "704.5",
-      "condition": "sba_between_strike_steps"
-    },
-    {
-      "from": "702.7b",
+      "from": "510.4",
       "to": "704.5f",
-      "condition": "lethal_damage"
+      "condition": "toughness_zero"
     },
     {
       "from": "509.1h",
@@ -65,5 +75,8 @@
       "to": "903.4",
       "condition": "commander_color_identity"
     }
-  ]
+  ],
+  "_meta": {
+    "note": "Documentary / explanation citation aids only. The Rules Engine must NOT use these edges to schedule SBA or combat. Keyword rules (702.x) intentionally have no operational SBA edges."
+  }
 }

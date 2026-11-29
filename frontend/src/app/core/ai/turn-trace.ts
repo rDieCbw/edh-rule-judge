@@ -14,6 +14,8 @@ export type TraceSpanName =
   | 'rag_retrieve'
   | 'graph_expand'
   | 'auditor'
+  | 'game_state_build'
+  | 'game_state_resolve'
   | 'system_prompt'
   | 'llm_decision_reasoning'
   | 'llm_generate_answer'

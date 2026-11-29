@@ -39,13 +39,24 @@ def test_section_reference_granularity() -> None:
 
 def test_requires_check_edges_from_catalog() -> None:
     graph = build_rules_graph()
-    edges = [
+    lethal = [
         e
         for e in graph.edges
-        if e.type == "REQUIRES_CHECK" and e.fromRef == "510.4" and e.toRef == "704.5f"
+        if e.type == "REQUIRES_CHECK"
+        and e.fromRef == "510.4"
+        and e.toRef == "704.5g"
     ]
-    assert edges
-    assert edges[0].condition == "lethal_damage"
+    assert lethal
+    assert lethal[0].condition == "lethal_damage"
+    toughness = [
+        e
+        for e in graph.edges
+        if e.type == "REQUIRES_CHECK"
+        and e.fromRef == "510.4"
+        and e.toRef == "704.5f"
+    ]
+    assert toughness
+    assert toughness[0].condition == "toughness_zero"
 
     procedural = {
         ("613.1", "613.2"),

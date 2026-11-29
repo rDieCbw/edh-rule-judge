@@ -6,12 +6,10 @@ import {
   output,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Button } from 'primeng/button';
-import { Textarea } from 'primeng/textarea';
 
 @Component({
   selector: 'app-chat-composer',
-  imports: [Button, FormsModule, Textarea],
+  imports: [FormsModule],
   template: `
     <div
       class="border-t border-[var(--app-border)] bg-[var(--app-bg)]/90 px-4 py-3 backdrop-blur"
@@ -19,32 +17,33 @@ import { Textarea } from 'primeng/textarea';
       <div class="mx-auto flex w-full max-w-[48rem] items-end gap-2">
         <textarea
           #inputEl
-          pTextarea
-          class="min-h-[3rem] flex-1 resize-none"
+          class="app-input min-h-[3rem] flex-1"
           rows="2"
           [placeholder]="placeholder()"
           [ngModel]="draft()"
           (ngModelChange)="draftChange.emit($event)"
           (keydown)="onKeydown($event)"
           [disabled]="disabled() || busy()"
-          [autoResize]="true"
         ></textarea>
         @if (busy()) {
-          <p-button
-            icon="pi pi-stop"
-            severity="danger"
-            [rounded]="true"
-            (onClick)="stop.emit()"
+          <button
+            type="button"
+            class="app-btn app-btn--danger app-btn--round"
+            (click)="stop.emit()"
             aria-label="Stop"
-          />
+          >
+            ■
+          </button>
         } @else {
-          <p-button
-            icon="pi pi-send"
-            [rounded]="true"
-            (onClick)="submit()"
+          <button
+            type="button"
+            class="app-btn app-btn--round"
+            (click)="submit()"
             [disabled]="disabled() || !draft().trim()"
             aria-label="Send"
-          />
+          >
+            →
+          </button>
         }
       </div>
     </div>

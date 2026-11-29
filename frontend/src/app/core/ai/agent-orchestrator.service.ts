@@ -3,22 +3,16 @@ import { Injectable, inject } from '@angular/core';
 import type { ChatMessage, Domain } from '../../shared';
 import {
   ambiguityFromClassify,
-  answerJsonSchema,
   buildAmbiguityVsPlanPrompt,
   buildClarifyLocalizePrompt,
   buildJudgeSystemPrompt,
   buildOutOfScopeLocalizePrompt,
   clarifyFallbackMessage,
-  degradeAnswerForCitationWarning,
-  enforceVerdictForCoverageRegime,
   outOfScopeFallbackMessage,
   parseAmbiguityVsPlanResult,
-  parseAnswerResult,
   rejectImpossibleCombatRoleAssumptions,
-  renderJudgeAnswerMarkdown,
+  replaceJudgeCitationsMarkdown,
   type InterpretationPlan,
-  AnswerParseError,
-  type JudgeAnswerPayload,
 } from '../judge';
 import { parseAndValidateInterpretationPlan } from '../judge/interpretation-plan';
 import {
@@ -65,12 +59,38 @@ import type {
 } from './contracts';
 import {
   extractCitationsFromText,
+  extractThinkBlocks,
   filterCitationsToAllowed,
-  stripThinkTags,
   type VerdictValue,
 } from './answer-postprocess';
-import { validateCitationsByTier } from './citation-validate';
+import {
+  buildGameStateFromBoardExtract,
+  canResolveGameState,
+  compactFinalObjects,
+  mergeGameStateIntoAmbiguity,
+  resolveSituational,
+  type GameState,
+  type ResolutionTrail,
+  type ResolveOutcome,
+  type ScryfallCardLike,
+} from '../game-state';
+import {
+  buildNarrativeFromTrail,
+  finalizeAuthoritativeCitations,
+  renderChronology,
+  validateResolutionTrail,
+  type NarrativeBundle,
+  type ProcessingResult,
+} from '../engine';
+import {
+  applyOverlay,
+  decisiveHypotheses,
+  overlayAssumptionLines,
+  proposeCombatRolesHypothesis,
+  type HypothesisOverlay,
+} from '../facts';
 import { EntityExtractService } from './entity-extract.service';
+import { streamJudgeMarkdownAnswer } from './stream-judge-answer';
 import { INTENT_ROUTER, LOCAL_AI_RUNTIME } from './tokens';
 import {
   endSpan,
@@ -163,13 +183,32 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
     });
     let extractCardNames: string[] = [];
     let extractKeywordPhrases: string[] = [];
-    let answerSource: 'structured_json' | 'markdown_fallback' | null = null;
+    let answerSource: 'markdown_stream' | 'markdown_fallback' | null = null;
+    let doneFinalText: string | undefined;
     let structuredVerdict: VerdictValue | null = null;
-    /** JSON payload.answer when structured_json — not rendered Markdown headings. */
+    /** Answer body when parsed from Markdown stream (not Thinking preamble). */
     let structuredAnswerBody: string | null = null;
     let answerDegraded = false;
     let answerDegradedReason: DegradedReason | null = null;
     let finishCitationWarning: string | null = null;
+    /** Clarify answers must not require CR citations. */
+    let answerKind: 'clarify' | 'rules_answer' = 'rules_answer';
+    let turnGameState: GameState | null = null;
+    let turnResolutionTrail: ResolutionTrail | null = null;
+    let turnNarrativeBundle: NarrativeBundle | null = null;
+    let turnProcessingResult: ProcessingResult | null = null;
+    let turnOmittedPinRefs: string[] = [];
+    /** True when trailValidation.ok for the current resolution trail. */
+    let turnTrailValidationOk = false;
+    /**
+     * Explanation-only coverage alias (pin/auditor). Distinct from engine resolution.
+     * Never treat pinOverflow as undecidable game state when engine answered.
+     */
+    let turnExplanationCoverage: CoverageRegime = 'best_effort';
+    /** Hypothesis overlay used for conditional combat simulation (canonical GS unchanged). */
+    let turnHypothesisOverlay: HypothesisOverlay | null = null;
+    /** When true, answer must stay Conditional (hypothesis assumption). */
+    let turnHypothesisConditional = false;
     /** Open while user-visible answer is generating (`llm_generate_answer`). */
     let answerGenOpen: OpenTraceSpan | null = null;
     const toolTrace: {
@@ -218,19 +257,59 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           }),
         );
       } else if (assistantMessage.trim()) {
-        const finalAnswerBody = stripThinkTags(assistantMessage);
-        if (answerCitations.length === 0) {
-          answerCitations = extractCitationsFromText(finalAnswerBody);
+        if (!doneFinalText) {
+          const splitBody = extractThinkBlocks(assistantMessage).remainder;
+          let finalAnswerBody = splitBody || assistantMessage;
+          if (answerCitations.length === 0) {
+            answerCitations = extractCitationsFromText(finalAnswerBody);
+          }
+          // Trail ∩ injected − omitted is citation SoT when engine answered.
+          if (turnResolutionTrail?.citedRuleRefs.length) {
+            for (const ref of turnResolutionTrail.citedRuleRefs) {
+              allowedCitationRefs.add(ref);
+              allowedCitationRefs.add(`CR ${ref}`);
+            }
+            if (injectedRuleRefs.length > 0) {
+              answerCitations = finalizeAuthoritativeCitations({
+                trailCitedRuleRefs: turnResolutionTrail.citedRuleRefs.filter(
+                  (r) => r !== '500.1',
+                ),
+                llmCitations: answerCitations,
+                injectedRuleRefs,
+                omittedPinRefs: turnOmittedPinRefs,
+              });
+            } else {
+              answerCitations = uniqueRefs([
+                ...turnResolutionTrail.citedRuleRefs.map((r) =>
+                  r.startsWith('CR') ? r : `CR ${r}`,
+                ),
+                ...answerCitations,
+              ]);
+              answerCitations = filterCitationsToAllowed(
+                answerCitations,
+                allowedCitationRefs,
+              );
+            }
+          } else {
+            answerCitations = filterCitationsToAllowed(
+              answerCitations,
+              allowedCitationRefs,
+            );
+          }
+          finalAnswerBody = replaceJudgeCitationsMarkdown(
+            finalAnswerBody,
+            answerCitations,
+          );
+          assistantMessage = finalAnswerBody;
         }
-        answerCitations = filterCitationsToAllowed(
-          answerCitations,
-          allowedCitationRefs,
-        );
+        doneFinalText = assistantMessage;
         const citationWarning =
-          finishCitationWarning ??
-          (answerCitations.length === 0 && turnScope === 'local'
-            ? 'no_citations_extracted'
-            : null);
+          answerKind === 'clarify'
+            ? null
+            : (finishCitationWarning ??
+              (answerCitations.length === 0 && turnScope === 'local'
+                ? 'no_citations_extracted'
+                : null));
 
         const existingGen = [...trace.spans]
           .reverse()
@@ -239,10 +318,11 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               s.name === 'llm_generate_answer' && s.status === 'completed',
           );
         const detailExtra = {
-          length: finalAnswerBody.length,
+          length: assistantMessage.length,
           citations: answerCitations,
           cancelled,
           source: 'llm',
+          stream: true,
           regime: turnCoverageRegime,
           coverageRegime: turnCoverageRegime,
           insufficientReason: turnInsufficientReason ?? null,
@@ -250,22 +330,19 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           questionKind: turnQuestionKind,
           scope: turnScope,
           citationWarning,
+          answerKind,
           purpose: 'answer',
           verdict: structuredVerdict,
-          answerSource: answerSource ?? 'markdown_fallback',
-          // Plain JSON answer field when structured; not ## Verdict Markdown.
-          answer:
-            answerSource === 'structured_json' && structuredAnswerBody
-              ? structuredAnswerBody
-              : finalAnswerBody || assistantMessage,
-          renderedMarkdown: finalAnswerBody || assistantMessage,
+          answerSource: answerSource ?? 'markdown_stream',
+          answer: structuredAnswerBody ?? assistantMessage,
+          renderedMarkdown: assistantMessage,
           degraded: answerDegraded,
           degradedReason: answerDegradedReason,
         };
         if (existingGen) {
           yield emit({
             ...existingGen,
-            summary: `Answer ${finalAnswerBody.length} chars, ${answerCitations.length} citations`,
+            summary: `Answer ${assistantMessage.length} chars, ${answerCitations.length} citations`,
             detail: {
               ...existingGen.detail,
               ...detailExtra,
@@ -276,13 +353,13 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           const open = yield* begin(
             'llm_generate_answer',
             'done',
-            `Answer ${finalAnswerBody.length} chars, ${answerCitations.length} citations`,
+            `Answer ${assistantMessage.length} chars, ${answerCitations.length} citations`,
             { purpose: 'answer' },
           );
           yield emit(
             endSpan(open, {
               ok: true,
-              summary: `Answer ${finalAnswerBody.length} chars, ${answerCitations.length} citations`,
+              summary: `Answer ${assistantMessage.length} chars, ${answerCitations.length} citations`,
               detail: detailExtra,
             }),
           );
@@ -306,6 +383,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           coverageCause: turnCoverageCause,
           questionKind: turnQuestionKind,
           trace: finished,
+          processingResult: turnProcessingResult ?? undefined,
         });
       } catch {
         // Persistence must not break the turn stream.
@@ -319,7 +397,12 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         };
         return;
       }
-      yield { type: 'done', turnId, cancelled };
+      yield {
+        type: 'done',
+        turnId,
+        cancelled,
+        ...(doneFinalText ? { finalText: doneFinalText } : {}),
+      };
     }.bind(this);
 
     try {
@@ -427,6 +510,9 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             languageCode: language.code,
             questionKind: turnQuestionKind,
             needsClarify: intent.needsClarify,
+            assumptions: intent.assumptions,
+            assumptionsRole: 'hypothesis',
+            authoritativeBoard: false,
           },
         }),
       );
@@ -522,6 +608,8 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           }),
         );
         yield { type: 'status', phase: 'generating' };
+        answerKind = 'clarify';
+        finishCitationWarning = null;
         const text = await localizeOrFallback(
           this.runtime,
           buildClarifyLocalizePrompt(language, entities.questions),
@@ -544,6 +632,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               summary: 'Entity clarify localized',
               phase: 'done',
               detail: {
+                answerKind: 'clarify',
                 tokenCount: text.length,
                 stream: false,
                 purpose: 'answer',
@@ -777,6 +866,408 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       const researchBlock = formatResearchContext(researchResults);
       const ragQuery = [req.message, ...englishCanonicals].join('\n');
 
+      // Situational GameState snapshot (defaults + Scryfall-enriched objects).
+      {
+        const gsOpen = yield* begin(
+          'game_state_build',
+          'reasoning',
+          'Building game-state snapshot…',
+        );
+        try {
+          const cards = extractScryfallCardsFromResearch(researchResults);
+          const built = buildGameStateFromBoardExtract({
+            message: req.message,
+            questionKind: turnQuestionKind,
+            keywordPhrases: extractKeywordPhrases,
+            cardNames: extractCardNames,
+            cards,
+          });
+          turnGameState = built.state;
+          const gate = canResolveGameState(built.state);
+          yield emit(
+            endSpan(gsOpen, {
+              ok: built.validationOk,
+              summary: built.validationOk
+                ? `GameState ready (${built.state.objects.length} objects)`
+                : `GameState incomplete (${built.state.objects.length} objects)`,
+              detail: {
+                validationOk: built.validationOk,
+                validationErrors: built.validationErrors,
+                objectCount: built.state.objects.length,
+                unknownSlots: built.state.meta.unknownSlots,
+                assumptions: built.state.meta.assumptions,
+                questionGoal: built.state.meta.questionGoal,
+                questionKind: turnQuestionKind,
+                combat: built.state.combat,
+                facts: built.factLedger.facts,
+                canResolve: gate.canResolve,
+                authority: 'structural_gamestate',
+                decisiveSlots: gate.decisiveSlots.map((s) => s.id),
+              },
+            }),
+          );
+
+          // Structural gate: decisive gaps → hypothesis overlay sim, else clarify.
+          const expectBoardSim =
+            turnQuestionKind === 'state_resolution' ||
+            built.state.meta.questionGoal.kind === 'combat_result' ||
+            built.state.meta.questionGoal.kind === 'sba_outcome';
+          if (expectBoardSim && !gate.canResolve) {
+            const overlay = proposeCombatRolesHypothesis(built.state);
+            const canOverlaySim =
+              overlay !== null &&
+              decisiveHypotheses(overlay).length > 0 &&
+              built.state.meta.questionGoal.kind === 'combat_result';
+
+            if (canOverlaySim && overlay) {
+              turnHypothesisOverlay = overlay;
+              turnHypothesisConditional = true;
+              const simulated = applyOverlay(built.state, overlay);
+              // Canonical GameState stays unresolved; trail comes from overlay copy.
+              const resolveOpen = yield* begin(
+                'game_state_resolve',
+                'reasoning',
+                'Resolving under hypothesis overlay…',
+              );
+              try {
+                turnResolutionTrail = resolveSituational(simulated);
+                const cited = turnResolutionTrail.citedRuleRefs.filter(
+                  (r) => r !== '500.1',
+                );
+                const trailCheck = validateResolutionTrail(
+                  simulated,
+                  turnResolutionTrail,
+                );
+                turnTrailValidationOk = trailCheck.ok;
+                if (
+                  !trailCheck.ok &&
+                  turnResolutionTrail.outcome === 'answered'
+                ) {
+                  turnResolutionTrail = {
+                    ...turnResolutionTrail,
+                    outcome: 'no_resolution',
+                    answerSummary: `Simulation inconsistent: ${trailCheck.reasons.join('; ')}`,
+                  };
+                  turnTrailValidationOk = false;
+                }
+                if (turnResolutionTrail.outcome === 'answered') {
+                  turnSeeds = uniqueRefs([...turnSeeds, ...cited]);
+                  turnGlossarySeeds = uniqueRefs([
+                    ...turnGlossarySeeds,
+                    ...cited,
+                  ]);
+                  // Trail cites are SoT for applicable checks — do not keep catalog siblings (e.g. 704.5f).
+                  turnRequiredChecks = uniqueRefs(cited);
+                  for (const ref of cited) {
+                    allowedCitationRefs.add(ref);
+                  }
+                  ambiguity = {
+                    ...ambiguity,
+                    assumptions: [
+                      ...ambiguity.assumptions,
+                      ...overlayAssumptionLines(overlay),
+                    ],
+                  };
+                }
+                yield emit(
+                  endSpan(resolveOpen, {
+                    ok: turnResolutionTrail.outcome === 'answered',
+                    summary: `Hypothesis overlay resolve ${turnResolutionTrail.outcome}`,
+                    detail: {
+                      outcome: turnResolutionTrail.outcome,
+                      answerSummary: turnResolutionTrail.answerSummary ?? null,
+                      citedRuleRefs: cited,
+                      stepCount: turnResolutionTrail.steps.length,
+                      steps: turnResolutionTrail.steps,
+                      trailValidation: trailCheck,
+                      finalObjects: compactFinalObjects(
+                        turnResolutionTrail.finalState,
+                      ),
+                      hypothesisOverlay: overlay.hypotheses,
+                      canonicalCanResolve: false,
+                      canonicalCombat: built.state.combat,
+                      phase: 'hypothesis_overlay',
+                    },
+                  }),
+                );
+              } catch (error) {
+                yield emit(
+                  endSpan(resolveOpen, {
+                    ok: false,
+                    summary: 'Hypothesis overlay resolve failed',
+                    detail: {
+                      error:
+                        error instanceof Error
+                          ? error.message
+                          : 'hypothesis_overlay_resolve',
+                    },
+                  }),
+                );
+                turnHypothesisOverlay = null;
+                turnHypothesisConditional = false;
+              }
+
+              if (
+                !turnResolutionTrail ||
+                turnResolutionTrail.outcome !== 'answered'
+              ) {
+                // Fall through to clarify when overlay sim did not answer.
+                const questions =
+                  gate.decisiveSlots.map((s) => s.question).length > 0
+                    ? gate.decisiveSlots.map((s) => s.question)
+                    : built.state.meta.unknownSlots.map((s) => s.question);
+                yield { type: 'status', phase: 'generating' };
+                answerKind = 'clarify';
+                finishCitationWarning = null;
+                const text = await localizeOrFallback(
+                  this.runtime,
+                  buildClarifyLocalizePrompt(
+                    language,
+                    questions.length
+                      ? questions
+                      : [
+                          'Could you specify the creatures’ power/toughness, abilities, and who is attacking or blocking?',
+                        ],
+                  ),
+                  clarifyFallbackMessage(
+                    language,
+                    questions.length
+                      ? questions
+                      : [
+                          'Could you specify the creatures’ power/toughness, abilities, and who is attacking or blocking?',
+                        ],
+                  ),
+                );
+                answerGenOpen = yield* begin(
+                  'llm_generate_answer',
+                  'generating',
+                  'Structural gap — clarifying…',
+                  { stream: false, purpose: 'answer' },
+                );
+                assistantMessage = text;
+                yield { type: 'token', text };
+                {
+                  const open = answerGenOpen;
+                  answerGenOpen = null;
+                  yield emit(
+                    endSpan(open, {
+                      ok: true,
+                      summary: 'Clarify after failed hypothesis overlay',
+                      phase: 'done',
+                      detail: {
+                        authority: 'structural_gamestate',
+                        canResolve: false,
+                        decisiveSlots: gate.decisiveSlots.map((s) => s.id),
+                        purpose: 'answer',
+                        answerKind: 'clarify',
+                        answerSource: 'markdown_fallback',
+                      },
+                    }),
+                  );
+                }
+                yield* finish();
+                return;
+              }
+              // Overlay answered — continue pipeline with Conditional authority.
+            } else {
+              const questions =
+                gate.decisiveSlots.map((s) => s.question).length > 0
+                  ? gate.decisiveSlots.map((s) => s.question)
+                  : built.state.meta.unknownSlots.map((s) => s.question);
+              yield { type: 'status', phase: 'generating' };
+              answerKind = 'clarify';
+              finishCitationWarning = null;
+              const text = await localizeOrFallback(
+                this.runtime,
+                buildClarifyLocalizePrompt(
+                  language,
+                  questions.length
+                    ? questions
+                    : [
+                        'Could you specify the creatures’ power/toughness, abilities, and who is attacking or blocking?',
+                      ],
+                ),
+                clarifyFallbackMessage(
+                  language,
+                  questions.length
+                    ? questions
+                    : [
+                        'Could you specify the creatures’ power/toughness, abilities, and who is attacking or blocking?',
+                      ],
+                ),
+              );
+              answerGenOpen = yield* begin(
+                'llm_generate_answer',
+                'generating',
+                'Structural gap — clarifying…',
+                { stream: false, purpose: 'answer' },
+              );
+              assistantMessage = text;
+              yield { type: 'token', text };
+              {
+                const open = answerGenOpen;
+                answerGenOpen = null;
+                yield emit(
+                  endSpan(open, {
+                    ok: true,
+                    summary: 'Clarify after structural GameState gate',
+                    phase: 'done',
+                    detail: {
+                      authority: 'structural_gamestate',
+                      canResolve: false,
+                      decisiveSlots: gate.decisiveSlots.map((s) => s.id),
+                      purpose: 'answer',
+                      answerKind: 'clarify',
+                      answerSource: 'markdown_fallback',
+                    },
+                  }),
+                );
+              }
+              yield* finish();
+              return;
+            }
+          }
+        } catch (error) {
+          yield emit(
+            endSpan(gsOpen, {
+              ok: false,
+              summary: 'GameState build failed',
+              detail: {
+                error:
+                  error instanceof Error ? error.message : 'game_state_build',
+              },
+            }),
+          );
+        }
+      }
+
+      // Stage 6 early: engine resolve before explanation retrieval when board is executable.
+      const earlyGate = canResolveGameState(turnGameState);
+      const expectSimulationEarly =
+        turnQuestionKind === 'state_resolution' ||
+        turnGameState?.meta.questionGoal.kind === 'combat_result' ||
+        turnGameState?.meta.questionGoal.kind === 'sba_outcome' ||
+        (turnGameState?.objects.length ?? 0) > 0;
+      if (
+        turnGameState &&
+        earlyGate.canResolve &&
+        expectSimulationEarly &&
+        (turnGameState.meta.questionGoal.kind === 'combat_result' ||
+          turnGameState.meta.questionGoal.kind === 'sba_outcome' ||
+          turnQuestionKind === 'state_resolution')
+      ) {
+        const resolveOpen = yield* begin(
+          'game_state_resolve',
+          'reasoning',
+          'Resolving game-state machine…',
+        );
+        try {
+          turnResolutionTrail = resolveSituational(turnGameState);
+          const cited = turnResolutionTrail.citedRuleRefs.filter(
+            (r) => r !== '500.1',
+          );
+          const trailCheck = validateResolutionTrail(
+            turnGameState,
+            turnResolutionTrail,
+          );
+          turnTrailValidationOk = trailCheck.ok;
+          if (!trailCheck.ok && turnResolutionTrail.outcome === 'answered') {
+            turnResolutionTrail = {
+              ...turnResolutionTrail,
+              outcome: 'no_resolution',
+              answerSummary: `Simulation inconsistent: ${trailCheck.reasons.join('; ')}`,
+            };
+            turnTrailValidationOk = false;
+          }
+          if (turnResolutionTrail.outcome === 'answered') {
+            turnSeeds = uniqueRefs([...turnSeeds, ...cited]);
+            turnGlossarySeeds = uniqueRefs([...turnGlossarySeeds, ...cited]);
+            // Trail cites are SoT for applicable checks — do not keep catalog siblings (e.g. 704.5f).
+            turnRequiredChecks = uniqueRefs(cited);
+            for (const ref of cited) {
+              allowedCitationRefs.add(ref);
+            }
+          }
+          yield emit(
+            endSpan(resolveOpen, {
+              ok: turnResolutionTrail.outcome === 'answered',
+              summary: `Resolve ${turnResolutionTrail.outcome}`,
+              detail: {
+                outcome: turnResolutionTrail.outcome,
+                answerSummary: turnResolutionTrail.answerSummary ?? null,
+                citedRuleRefs: cited,
+                stepCount: turnResolutionTrail.steps.length,
+                steps: turnResolutionTrail.steps,
+                trailValidation: trailCheck,
+                finalObjects: compactFinalObjects(
+                  turnResolutionTrail.finalState,
+                ),
+                phase: 'before_explanation_retrieval',
+              },
+            }),
+          );
+          if (
+            turnResolutionTrail.outcome === 'insufficient_state' ||
+            turnResolutionTrail.outcome === 'no_resolution'
+          ) {
+            const questions =
+              turnGameState.meta.unknownSlots.map((s) => s.question).length > 0
+                ? turnGameState.meta.unknownSlots.map((s) => s.question)
+                : [
+                    'Could you specify the creatures’ power/toughness, abilities, and who is attacking or blocking?',
+                  ];
+            yield { type: 'status', phase: 'generating' };
+            answerKind = 'clarify';
+            finishCitationWarning = null;
+            const text = await localizeOrFallback(
+              this.runtime,
+              buildClarifyLocalizePrompt(language, questions),
+              clarifyFallbackMessage(language, questions),
+            );
+            answerGenOpen = yield* begin(
+              'llm_generate_answer',
+              'generating',
+              'Simulation incomplete — clarifying…',
+              { stream: false, purpose: 'answer' },
+            );
+            assistantMessage = text;
+            yield { type: 'token', text };
+            {
+              const open = answerGenOpen;
+              answerGenOpen = null;
+              yield emit(
+                endSpan(open, {
+                  ok: true,
+                  summary: 'Clarify after incomplete simulation',
+                  phase: 'done',
+                  detail: {
+                    resolveOutcome: turnResolutionTrail.outcome,
+                    purpose: 'answer',
+                    answerKind: 'clarify',
+                    answerSource: 'markdown_fallback',
+                  },
+                }),
+              );
+            }
+            yield* finish();
+            return;
+          }
+        } catch (error) {
+          yield emit(
+            endSpan(resolveOpen, {
+              ok: false,
+              summary: 'Game-state resolve failed',
+              detail: {
+                error:
+                  error instanceof Error
+                    ? error.message
+                    : 'game_state_resolve',
+              },
+            }),
+          );
+        }
+      }
+
       let passages: RagPassage[] = [];
       let ragVersion: string | null = null;
       let closure: GraphExpandResult | null = null;
@@ -999,7 +1490,17 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             lastAudit = pass.audit;
             ruleSetNodes = pass.finalRuleSet;
             turnRuleSetNodes = pass.finalRuleSet;
-            turnRequiredChecks = pass.requiredChecks;
+            // When the engine already answered, applicable checks come from the trail — not the full catalog.
+            if (
+              turnResolutionTrail?.outcome === 'answered' &&
+              turnTrailValidationOk
+            ) {
+              turnRequiredChecks = uniqueRefs(
+                turnResolutionTrail.citedRuleRefs.filter((r) => r !== '500.1'),
+              );
+            } else {
+              turnRequiredChecks = pass.requiredChecks;
+            }
             for (const ref of pass.resurrectedRefs) {
               turnReachByRef = {
                 ...turnReachByRef,
@@ -1027,6 +1528,14 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                         : 'success',
                   decision: lastAudit.decision,
                   coverage: lastAudit.coverage,
+                  /** Explanation-only: retrieved graph dependency closure, not game coverage. */
+                  dependencyClosure:
+                    lastAudit.coverageRegime === 'guaranteed'
+                      ? 'complete'
+                      : lastAudit.coverageRegime === 'insufficient'
+                        ? 'incomplete'
+                        : 'best_effort',
+                  explanationScope: 'retrieved_rule_graph',
                   gaps: lastAudit.gaps,
                   round: lastAudit.round,
                   reason: lastAudit.reason,
@@ -1039,6 +1548,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                   catalogCoverage: lastAudit.catalogCoverage,
                   ruleRefs: pass.finalRuleSet.map((n) => n.ruleRef),
                   requiredChecks: pass.requiredChecks,
+                  requiredChecksRole: 'explanation_pins_only',
                   droppedRefs: [
                     ...closure.droppedRefs,
                     ...pass.auditorDroppedRefs,
@@ -1050,6 +1560,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
 
             turnScope = lastAudit.scope;
             turnCoverageRegime = lastAudit.coverageRegime;
+            turnExplanationCoverage = lastAudit.coverageRegime;
             turnInsufficientReason =
               lastAudit.insufficientReason ?? turnInsufficientReason;
             turnCoverageCause =
@@ -1171,6 +1682,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               assumptions: intent.assumptions,
             });
           }
+          ambiguity = mergeGameStateIntoAmbiguity(ambiguity, turnGameState);
           yield emit(
             endSpan(ambOpen, {
               ok: true,
@@ -1183,6 +1695,8 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 questions: ambiguity.questions,
                 missingSlots: ambiguity.missingSlots ?? [],
                 source: 'llm_vs_plan',
+                gameStateUnknownSlots:
+                  turnGameState?.meta.unknownSlots.map((s) => s.id) ?? [],
               },
             }),
           );
@@ -1196,6 +1710,8 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                   'Can you specify the missing board details for this interaction?',
                 ];
           yield { type: 'status', phase: 'generating' };
+          answerKind = 'clarify';
+          finishCitationWarning = null;
           const text = await localizeOrFallback(
             this.runtime,
             buildClarifyLocalizePrompt(language, questions),
@@ -1221,12 +1737,149 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                   tokenCount: text.length,
                   stream: false,
                   purpose: 'answer',
+                  answerKind: 'clarify',
                 },
               }),
             );
           }
           yield* finish();
           return;
+        }
+
+        // Situational resolver — skip if already resolved before explanation retrieval.
+        if (turnGameState && !turnResolutionTrail) {
+          const resolveOpen = yield* begin(
+            'game_state_resolve',
+            'reasoning',
+            'Resolving game-state machine…',
+          );
+          try {
+            turnResolutionTrail = resolveSituational(turnGameState);
+            if (turnResolutionTrail.outcome === 'unsupported_effect') {
+              turnCoverageRegime = 'best_effort';
+              answerDegraded = true;
+              answerDegradedReason = 'unsupported_game_effect';
+            }
+            // Pin resolver citations into seeds / required checks for prompt + validation.
+            const cited = turnResolutionTrail.citedRuleRefs.filter(
+              (r) => r !== '500.1',
+            );
+            if (turnResolutionTrail.outcome === 'answered') {
+              turnSeeds = uniqueRefs([...turnSeeds, ...cited]);
+              turnGlossarySeeds = uniqueRefs([...turnGlossarySeeds, ...cited]);
+              // Trail cites are SoT for applicable checks — do not keep catalog siblings (e.g. 704.5f).
+              turnRequiredChecks = uniqueRefs(cited);
+              for (const ref of cited) {
+                allowedCitationRefs.add(ref);
+              }
+            }
+            // Stage 7 — trail validation (engine result must stay authoritative).
+            const trailCheck = validateResolutionTrail(
+              turnGameState,
+              turnResolutionTrail,
+            );
+            turnTrailValidationOk = trailCheck.ok;
+            if (!trailCheck.ok && turnResolutionTrail.outcome === 'answered') {
+              turnResolutionTrail = {
+                ...turnResolutionTrail,
+                outcome: 'no_resolution',
+                answerSummary: `Simulation inconsistent: ${trailCheck.reasons.join('; ')}`,
+              };
+              turnTrailValidationOk = false;
+              turnCoverageRegime = 'insufficient';
+              turnExplanationCoverage = 'insufficient';
+              turnCoverageCause = 'catalog_gap';
+              answerDegraded = true;
+              answerDegradedReason = 'citation_warning';
+            }
+            yield emit(
+              endSpan(resolveOpen, {
+                ok: turnResolutionTrail.outcome === 'answered',
+                summary: `Resolve ${turnResolutionTrail.outcome}`,
+                detail: {
+                  outcome: turnResolutionTrail.outcome,
+                  answerSummary: turnResolutionTrail.answerSummary ?? null,
+                  unsupportedReason:
+                    turnResolutionTrail.unsupportedReason ?? null,
+                  citedRuleRefs: cited,
+                  stepCount: turnResolutionTrail.steps.length,
+                  steps: turnResolutionTrail.steps,
+                  trailValidation: trailCheck,
+                  finalObjects: compactFinalObjects(
+                    turnResolutionTrail.finalState,
+                  ),
+                },
+              }),
+            );
+
+            // Gate only when a board simulation was expected (not pure rule Q&A).
+            const expectSimulation =
+              turnQuestionKind === 'state_resolution' ||
+              turnGameState.objects.length > 0 ||
+              turnGameState.meta.questionGoal.kind === 'combat_result' ||
+              turnGameState.meta.questionGoal.kind === 'sba_outcome';
+            if (
+              expectSimulation &&
+              (turnResolutionTrail.outcome === 'insufficient_state' ||
+                turnResolutionTrail.outcome === 'no_resolution')
+            ) {
+              const questions =
+                turnGameState.meta.unknownSlots.map((s) => s.question)
+                  .length > 0
+                  ? turnGameState.meta.unknownSlots.map((s) => s.question)
+                  : [
+                      'Could you specify the creatures’ power/toughness, abilities, and who is attacking or blocking?',
+                    ];
+              yield { type: 'status', phase: 'generating' };
+              answerKind = 'clarify';
+              finishCitationWarning = null;
+              const text = await localizeOrFallback(
+                this.runtime,
+                buildClarifyLocalizePrompt(language, questions),
+                clarifyFallbackMessage(language, questions),
+              );
+              answerGenOpen = yield* begin(
+                'llm_generate_answer',
+                'generating',
+                'Simulation incomplete — clarifying…',
+                { stream: false, purpose: 'answer' },
+              );
+              assistantMessage = text;
+              yield { type: 'token', text };
+              {
+                const open = answerGenOpen;
+                answerGenOpen = null;
+                yield emit(
+                  endSpan(open, {
+                    ok: true,
+                    summary: 'Clarify after incomplete simulation',
+                    phase: 'done',
+                    detail: {
+                      resolveOutcome: turnResolutionTrail.outcome,
+                      purpose: 'answer',
+                      answerKind: 'clarify',
+                      answerSource: 'markdown_fallback',
+                    },
+                  }),
+                );
+              }
+              yield* finish();
+              return;
+            }
+          } catch (error) {
+            yield emit(
+              endSpan(resolveOpen, {
+                ok: false,
+                summary: 'Game-state resolve failed',
+                detail: {
+                  error:
+                    error instanceof Error
+                      ? error.message
+                      : 'game_state_resolve',
+                },
+              }),
+            );
+          }
         }
       }
 
@@ -1240,10 +1893,37 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           !p.ruleRef || !closureRefKeys.has(p.ruleRef.toLowerCase()),
       );
 
+      const engineAnswered =
+        turnResolutionTrail?.outcome === 'answered' && turnTrailValidationOk;
+
+      if (engineAnswered && turnResolutionTrail) {
+        const finalObjects = compactFinalObjects(
+          turnResolutionTrail.finalState,
+        );
+        turnNarrativeBundle = buildNarrativeFromTrail({
+          trail: turnResolutionTrail,
+          finalObjects,
+        });
+      } else {
+        turnNarrativeBundle = null;
+      }
+
       let pinOverflow = false;
       let omittedPinRefs: string[] = [];
       let closureText = '';
       if (ruleSetNodes.length > 0) {
+        // Prefer trail pins when engine answered; avoid forcing the full catalog.
+        const trailPins =
+          turnResolutionTrail?.outcome === 'answered'
+            ? turnResolutionTrail.citedRuleRefs.filter((r) => r !== '500.1')
+            : [];
+        const pinRefs = engineAnswered
+          ? uniqueRefs(
+              trailPins.length > 0
+                ? trailPins
+                : turnRequiredChecks.filter((r) => r !== '500.1'),
+            )
+          : uniqueRefs([...turnRequiredChecks, ...trailPins]);
         const formatted = formatClosurePassagesWithRefs(
           ruleSetNodes,
           PROMPT_CLOSURE_MAX_TOKENS,
@@ -1252,7 +1932,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               ? turnGlossarySeeds
               : turnSeeds,
             reachByRef: turnReachByRef,
-            pinRefs: turnRequiredChecks,
+            pinRefs,
             hintTokens: buildHintTokenSet({
               queryText: req.message,
               englishCanonicals: turnEnglishCanonicals,
@@ -1265,11 +1945,28 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         pinOverflow = formatted.pinOverflow;
         omittedPinRefs = formatted.omittedPinRefs;
         if (pinOverflow) {
-          turnCoverageRegime = 'best_effort';
+          // Explanation pins dropped — never demote engine authority to undecidable.
+          turnExplanationCoverage = 'insufficient';
           turnCoverageCause = 'catalog_gap';
-          turnInsufficientReason = undefined;
+          answerDegraded = true;
+          answerDegradedReason = 'citation_warning';
+          if (engineAnswered) {
+            // Partial explanation only — keep turnCoverageRegime as explanation alias.
+            turnCoverageRegime = 'insufficient';
+            turnInsufficientReason = undefined;
+          } else {
+            turnCoverageRegime = 'insufficient';
+            turnInsufficientReason = 'pathological_state';
+          }
         }
       }
+      turnExplanationCoverage = turnCoverageRegime;
+      turnOmittedPinRefs = omittedPinRefs;
+
+      const authoritativeChronology =
+        engineAnswered && turnNarrativeBundle
+          ? renderChronology(turnNarrativeBundle, language.code)
+          : undefined;
 
       let systemContent = [
         buildJudgeSystemPrompt({
@@ -1282,12 +1979,15 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           insufficientReason: turnInsufficientReason,
           coverageCause: turnCoverageCause,
           interpretationPlan,
+          engineAnswered,
+          authoritativeChronology,
         }),
         researchBlock,
       ]
         .filter(Boolean)
         .join('\n\n');
 
+      // Explanation retrieval runs after engine resolve when trail exists.
       if (passagesOutsideClosure.length > 0) {
         systemContent = mergeSystemWithPassages(
           systemContent,
@@ -1297,10 +1997,55 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       if (closureText) {
         systemContent = mergeSystemWithPassages(systemContent, closureText);
       }
+      if (
+        turnResolutionTrail?.outcome === 'answered' &&
+        turnResolutionTrail.citedRuleRefs.length > 0
+      ) {
+        injectedRuleRefs = uniqueRefs([
+          ...injectedRuleRefs,
+          ...turnResolutionTrail.citedRuleRefs.filter((r) => r !== '500.1'),
+        ]);
+        const trailBlock = [
+          'Resolver trail (authoritative mechanical steps — cite these rule refs):',
+          `outcome=${turnResolutionTrail.outcome}`,
+          turnResolutionTrail.answerSummary
+            ? `summary=${turnResolutionTrail.answerSummary}`
+            : '',
+          ...turnResolutionTrail.steps.map(
+            (s) =>
+              `- [${s.kind}] ${s.summary} refs=${s.ruleRefs.join(',') || '—'}`,
+          ),
+        ]
+          .filter(Boolean)
+          .join('\n');
+        systemContent = mergeSystemWithPassages(systemContent, trailBlock);
+      } else if (
+        turnResolutionTrail &&
+        turnResolutionTrail.outcome === 'unsupported_effect'
+      ) {
+        systemContent = mergeSystemWithPassages(
+          systemContent,
+          `Situational resolver could not fully simulate (${turnResolutionTrail.unsupportedReason ?? 'unsupported'}). Verdict must be Conditional; do not invent combat damage outcomes.`,
+        );
+      }
       if (pinOverflow && omittedPinRefs.length > 0) {
         systemContent = mergeSystemWithPassages(
           systemContent,
-          `Pin overflow: required checks could not fit the prompt budget: ${omittedPinRefs.join(', ')}.`,
+          engineAnswered
+            ? `Explanation pin overflow (omittedPinRefs): ${omittedPinRefs.join(', ')}. Preserve the calculated outcome; mark explanation partial — do not treat this as an undecidable game state.`
+            : `Pin overflow: required checks could not fit the prompt budget: ${omittedPinRefs.join(', ')}.`,
+        );
+      }
+      if (turnHypothesisConditional && turnHypothesisOverlay) {
+        systemContent = mergeSystemWithPassages(
+          systemContent,
+          [
+            'HYPOTHESIS OVERLAY — resolution was simulated under explicit assumptions (not asserted board facts).',
+            ...overlayAssumptionLines(turnHypothesisOverlay).map(
+              (line) => `- ${line}`,
+            ),
+            'You MUST emit verdict Conditional and state these assumptions. Canonical GameState has no affirmed combat map.',
+          ].join('\n'),
         );
       }
 
@@ -1330,15 +2075,26 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               systemCount: 1,
               regime: turnCoverageRegime,
               coverageRegime: turnCoverageRegime,
+              explanationCoverage: turnExplanationCoverage,
+              engineAnswered,
+              resolutionStatus: turnResolutionTrail?.outcome ?? null,
+              trailValidationOk: turnTrailValidationOk,
               insufficientReason: turnInsufficientReason ?? null,
               coverageCause: turnCoverageCause ?? null,
               questionKind: turnQuestionKind,
               scope: turnScope,
-              interpretationSteps: interpretationPlan.steps.length,
-              interpretationPhases: interpretationPlan.phases.length,
-              interpretationPlan: interpretationPlan.phases,
+              interpretationSteps: engineAnswered
+                ? 0
+                : interpretationPlan.steps.length,
+              interpretationPhases: engineAnswered
+                ? 0
+                : interpretationPlan.phases.length,
+              interpretationPlan: engineAnswered
+                ? []
+                : interpretationPlan.phases,
               promptClosureMaxTokens: PROMPT_CLOSURE_MAX_TOKENS,
               injectedRuleRefs,
+              omittedPinRefs: pinOverflow ? omittedPinRefs : [],
             },
           }),
         );
@@ -1437,11 +2193,11 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           answerGenOpen = yield* begin(
             'llm_generate_answer',
             'generating',
-            'Generating structured answer…',
-            { stream: false, purpose: 'answer' },
+            'Streaming judge answer…',
+            { stream: true, purpose: 'answer' },
           );
           try {
-            const produced = await produceStructuredJudgeAnswer({
+            const produced = yield* streamJudgeMarkdownAnswer({
               runtime: this.runtime,
               messages,
               queryText: req.message,
@@ -1455,6 +2211,19 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               scope: turnScope,
               coverageRegime: turnCoverageRegime,
               insufficientReason: turnInsufficientReason,
+              engineAnswered,
+              hypothesisConditional: turnHypothesisConditional,
+              hypothesisAssumptions: turnHypothesisOverlay
+                ? overlayAssumptionLines(turnHypothesisOverlay)
+                : undefined,
+              narrativeBundle: turnNarrativeBundle,
+              languageCode: language.code,
+              injectedRuleRefs,
+              omittedPinRefs: turnOmittedPinRefs,
+              trailCitedRuleRefs: turnResolutionTrail?.citedRuleRefs,
+              resolutionStatus: turnResolutionTrail?.outcome ?? null,
+              trailValidationOk: turnTrailValidationOk,
+              isCancelled: () => this.isCancelled(req.conversationId),
             });
             if (this.isCancelled(req.conversationId)) {
               const open = answerGenOpen;
@@ -1466,7 +2235,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                     summary: 'LLM answer cancelled',
                     phase: 'error',
                     detail: {
-                      stream: false,
+                      stream: true,
                       purpose: 'answer',
                       cancelled: true,
                     },
@@ -1476,21 +2245,20 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               yield* finish(true);
               return;
             }
-            assistantMessage = produced.markdown;
+            assistantMessage = produced.assistantMessage;
+            doneFinalText = produced.assistantMessage;
             answerCitations = produced.citations;
             answerSource = produced.answerSource;
-            structuredAnswerBody =
-              produced.answerSource === 'structured_json'
-                ? produced.payload.answer
-                : null;
+            structuredAnswerBody = produced.payload.answer;
             structuredVerdict = produced.payload.verdict;
             answerDegraded = produced.degraded;
             answerDegradedReason = produced.degradedReason;
             turnCoverageRegime = produced.coverageRegime;
+            turnExplanationCoverage = produced.coverageRegime;
             turnInsufficientReason =
               produced.insufficientReason ?? turnInsufficientReason;
             finishCitationWarning = produced.citationWarning;
-            yield { type: 'token', text: produced.markdown };
+            turnProcessingResult = produced.processingResult;
             {
               const open = answerGenOpen;
               answerGenOpen = null;
@@ -1498,31 +2266,37 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 yield emit(
                   endSpan(open, {
                     ok: true,
-                    summary: 'Structured LLM answer finished',
+                    summary: 'Streamed Markdown answer finished',
                     phase: 'done',
                     detail: {
                       modelId: loadedModelId(this.runtime),
-                      stream: false,
+                      stream: true,
                       purpose: 'answer',
-                      tokenCount: produced.markdown.length,
+                      answerSource: produced.answerSource,
+                      tokenCount: produced.assistantMessage.length,
                       toolCallCount: 0,
                       finishReason: produced.finishReason,
                       regime: turnCoverageRegime,
                       coverageRegime: turnCoverageRegime,
+                      explanationCoverage: turnExplanationCoverage,
+                      engineAnswered,
+                      resolutionStatus: turnResolutionTrail?.outcome ?? null,
                       insufficientReason: turnInsufficientReason ?? null,
                       coverageCause: turnCoverageCause ?? null,
                       questionKind: turnQuestionKind,
                       scope: turnScope,
                       verdict: produced.payload.verdict,
-                      answerSource: produced.answerSource,
-                      answer:
-                        produced.answerSource === 'structured_json'
-                          ? produced.payload.answer
-                          : produced.markdown,
+                      answer: produced.payload.answer,
+                      thinking: produced.thinking,
                       renderedMarkdown: produced.markdown,
+                      rewritten: produced.rewritten,
                       degraded: produced.degraded,
                       degradedReason: produced.degradedReason,
                       citationWarning: produced.citationWarning,
+                      processingResult: produced.processingResult,
+                      integrityOk: produced.integrityOk,
+                      narrativeStepCount: produced.narrativeStepCount,
+                      citations: produced.citations,
                     },
                   }),
                 );
@@ -1697,11 +2471,11 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       answerGenOpen = yield* begin(
         'llm_generate_answer',
         'generating',
-        'Generating structured answer…',
-        { stream: false, purpose: 'answer' },
+        'Streaming judge answer…',
+        { stream: true, purpose: 'answer' },
       );
       try {
-        const produced = await produceStructuredJudgeAnswer({
+        const produced = yield* streamJudgeMarkdownAnswer({
           runtime: this.runtime,
           messages,
           queryText: req.message,
@@ -1715,6 +2489,19 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           scope: turnScope,
           coverageRegime: turnCoverageRegime,
           insufficientReason: turnInsufficientReason,
+          engineAnswered,
+          hypothesisConditional: turnHypothesisConditional,
+          hypothesisAssumptions: turnHypothesisOverlay
+            ? overlayAssumptionLines(turnHypothesisOverlay)
+            : undefined,
+          narrativeBundle: turnNarrativeBundle,
+          languageCode: language.code,
+          injectedRuleRefs,
+          omittedPinRefs: turnOmittedPinRefs,
+          trailCitedRuleRefs: turnResolutionTrail?.citedRuleRefs,
+          resolutionStatus: turnResolutionTrail?.outcome ?? null,
+          trailValidationOk: turnTrailValidationOk,
+          isCancelled: () => this.isCancelled(req.conversationId),
         });
         if (this.isCancelled(req.conversationId)) {
           const open = answerGenOpen;
@@ -1726,7 +2513,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 summary: 'Final LLM answer cancelled',
                 phase: 'error',
                 detail: {
-                  stream: false,
+                  stream: true,
                   purpose: 'answer',
                   cancelled: true,
                 },
@@ -1736,21 +2523,20 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           yield* finish(true);
           return;
         }
-        assistantMessage = produced.markdown;
+        assistantMessage = produced.assistantMessage;
+        doneFinalText = produced.assistantMessage;
         answerCitations = produced.citations;
         answerSource = produced.answerSource;
-        structuredAnswerBody =
-          produced.answerSource === 'structured_json'
-            ? produced.payload.answer
-            : null;
+        structuredAnswerBody = produced.payload.answer;
         structuredVerdict = produced.payload.verdict;
         answerDegraded = produced.degraded;
         answerDegradedReason = produced.degradedReason;
         turnCoverageRegime = produced.coverageRegime;
+        turnExplanationCoverage = produced.coverageRegime;
         turnInsufficientReason =
           produced.insufficientReason ?? turnInsufficientReason;
         finishCitationWarning = produced.citationWarning;
-        yield { type: 'token', text: produced.markdown };
+        turnProcessingResult = produced.processingResult;
         {
           const open = answerGenOpen;
           answerGenOpen = null;
@@ -1758,31 +2544,37 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             yield emit(
               endSpan(open, {
                 ok: true,
-                summary: 'Structured LLM answer finished',
+                summary: 'Streamed Markdown answer finished',
                 phase: 'done',
                 detail: {
                   modelId: loadedModelId(this.runtime),
-                  stream: false,
+                  stream: true,
                   purpose: 'answer',
-                  tokenCount: produced.markdown.length,
+                  answerSource: produced.answerSource,
+                  tokenCount: produced.assistantMessage.length,
                   toolCallCount: 0,
                   finishReason: produced.finishReason,
                   regime: turnCoverageRegime,
                   coverageRegime: turnCoverageRegime,
+                  explanationCoverage: turnExplanationCoverage,
+                  engineAnswered,
+                  resolutionStatus: turnResolutionTrail?.outcome ?? null,
                   insufficientReason: turnInsufficientReason ?? null,
                   coverageCause: turnCoverageCause ?? null,
                   questionKind: turnQuestionKind,
                   scope: turnScope,
                   verdict: produced.payload.verdict,
-                  answerSource: produced.answerSource,
-                  answer:
-                    produced.answerSource === 'structured_json'
-                      ? produced.payload.answer
-                      : produced.markdown,
+                  answer: produced.payload.answer,
+                  thinking: produced.thinking,
                   renderedMarkdown: produced.markdown,
+                  rewritten: produced.rewritten,
                   degraded: produced.degraded,
                   degradedReason: produced.degradedReason,
                   citationWarning: produced.citationWarning,
+                  processingResult: produced.processingResult,
+                  integrityOk: produced.integrityOk,
+                  narrativeStepCount: produced.narrativeStepCount,
+                  citations: produced.citations,
                 },
               }),
             );
@@ -1938,6 +2730,51 @@ function formatResearchContext(
   return lines.join('\n');
 }
 
+/** Collect Scryfall-like card objects from research tool payloads. */
+function extractScryfallCardsFromResearch(
+  results: {
+    name: string;
+    ok: boolean;
+    result?: unknown;
+  }[],
+): ScryfallCardLike[] {
+  const out: ScryfallCardLike[] = [];
+  const cardTools = new Set([
+    'get_card_by_name',
+    'get_card',
+    'search_cards',
+  ]);
+  for (const r of results) {
+    if (!r.ok || !cardTools.has(r.name) || r.result == null) {
+      continue;
+    }
+    const payload = r.result;
+    if (Array.isArray(payload)) {
+      for (const item of payload) {
+        if (item && typeof item === 'object') {
+          out.push(item as ScryfallCardLike);
+        }
+      }
+      continue;
+    }
+    if (typeof payload === 'object') {
+      const obj = payload as Record<string, unknown>;
+      if (Array.isArray(obj['data'])) {
+        for (const item of obj['data']) {
+          if (item && typeof item === 'object') {
+            out.push(item as ScryfallCardLike);
+          }
+        }
+      } else if (typeof obj['name'] === 'string' || typeof obj['id'] === 'string') {
+        out.push(obj as ScryfallCardLike);
+      } else if (obj['card'] && typeof obj['card'] === 'object') {
+        out.push(obj['card'] as ScryfallCardLike);
+      }
+    }
+  }
+  return out;
+}
+
 /** Pull englishCanonical + locales.rule_id from glossary hits for RAG grounding. */
 function collectGlossaryGrounding(
   toolName: string,
@@ -2059,222 +2896,4 @@ async function collectTextWithMeta(
     }
   }
   return { text: parts.join('').trim(), finishReason };
-}
-
-/**
- * Generate a structured judge answer (JSON), validate citations by field,
- * retry once on coverage gaps, degrade verdict when still incomplete, then
- * render Markdown for the chat UI.
- */
-async function produceStructuredJudgeAnswer(input: {
-  runtime: LocalAiRuntimePort;
-  messages: ChatMessage[];
-  queryText: string;
-  englishCanonicals: string[];
-  glossarySeeds: string[];
-  seeds: string[];
-  ruleSetNodes: RulesGraphNode[];
-  reachByRef: Record<string, RuleReachKind>;
-  requiredChecks: string[];
-  allowedCitationRefs: Set<string>;
-  scope: AuditorScope;
-  coverageRegime: CoverageRegime;
-  insufficientReason?: InsufficientReason;
-}): Promise<{
-  markdown: string;
-  payload: JudgeAnswerPayload;
-  citations: string[];
-  citationWarning: string | null;
-  /** Unchanged from auditor input — never rewritten for parse/cite failures. */
-  coverageRegime: CoverageRegime;
-  insufficientReason?: InsufficientReason;
-  degraded: boolean;
-  degradedReason: DegradedReason | null;
-  answerSource: 'structured_json' | 'markdown_fallback';
-  finishReason: string | null;
-}> {
-  const schema = answerJsonSchema();
-  const generateOnce = async (
-    messages: ChatMessage[],
-  ): Promise<{ raw: string; finishReason: string | null }> => {
-    const { text, finishReason } = await collectTextWithMeta(
-      input.runtime.generate({
-        messages,
-        stream: false,
-        temperature: 0,
-        maxTokens: ANSWER_MAX_TOKENS,
-        responseFormat: { type: 'json_object', schema },
-      }),
-    );
-    return { raw: stripThinkTags(text), finishReason };
-  };
-
-  /** Coverage honesty stays auditor-owned; parse/cite only degrade output. */
-  const coverageRegime = input.coverageRegime;
-  const insufficientReason = input.insufficientReason;
-  let degraded = false;
-  let degradedReason: DegradedReason | null = null;
-  let answerSource: 'structured_json' | 'markdown_fallback' = 'structured_json';
-
-  let { raw, finishReason } = await generateOnce(input.messages);
-  let payload: JudgeAnswerPayload;
-  try {
-    payload = parseAnswerResult(raw);
-  } catch (error) {
-    if (!(error instanceof AnswerParseError)) {
-      throw error;
-    }
-    degraded = true;
-    degradedReason = 'parse_failure';
-    answerSource = 'markdown_fallback';
-    payload = {
-      verdict: coverageRegime === 'insufficient' ? 'Insufficient' : 'Conditional',
-      assumptions: [],
-      answer:
-        'The structured answer could not be parsed. Ask again or simplify the question.',
-      citations: [],
-      missingInfo: [`Answer JSON parse failure: ${error.message}`],
-    };
-    return {
-      markdown: renderJudgeAnswerMarkdown(payload),
-      payload,
-      citations: [],
-      citationWarning: 'parse_failure',
-      coverageRegime,
-      insufficientReason,
-      degraded,
-      degradedReason,
-      answerSource,
-      finishReason,
-    };
-  }
-
-  const citeHints = {
-    queryText: input.queryText,
-    englishCanonicals: input.englishCanonicals,
-    preferredRuleRefs: input.glossarySeeds.length
-      ? input.glossarySeeds
-      : input.seeds,
-  };
-
-  const runTier = (citations: string[]) => {
-    const filtered = filterCitationsToAllowed(
-      citations,
-      input.allowedCitationRefs,
-    );
-    if (input.ruleSetNodes.length === 0) {
-      return {
-        citations: filtered,
-        citationWarning:
-          filtered.length === 0 && input.scope === 'local'
-            ? 'no_citations_extracted'
-            : null,
-        coreRefs: [] as string[],
-      };
-    }
-    const tiered = validateCitationsByTier({
-      citations: filtered,
-      seeds: input.glossarySeeds.length ? input.glossarySeeds : input.seeds,
-      ruleSet: input.ruleSetNodes,
-      reachByRef: input.reachByRef,
-      hints: citeHints,
-    });
-    return {
-      citations: tiered.citations,
-      citationWarning: tiered.citationWarning,
-      coreRefs: tiered.coreRefs,
-    };
-  };
-
-  let tier = runTier(payload.citations);
-  const needsRetry =
-    tier.citationWarning === 'missing_requires_check_citations' ||
-    tier.citationWarning === 'no_core_citations';
-
-  if (needsRetry) {
-    const mustCite = [
-      ...input.requiredChecks.map((r) => `CR ${r}`),
-      ...tier.coreRefs.map((r) => `CR ${r}`),
-    ].slice(0, 12);
-    const retryMessages: ChatMessage[] = [
-      ...input.messages,
-      {
-        role: 'user',
-        content: [
-          'Revise the judge answer as JSON with the same schema.',
-          'You MUST explicitly apply and cite:',
-          mustCite.join(', '),
-          'State state-based actions between combat damage steps when those rules apply.',
-          'verdict must be Conditional if any required check cannot be grounded.',
-          '',
-          'Prior JSON:',
-          JSON.stringify(payload),
-        ].join('\n'),
-      },
-    ];
-    const retry = await generateOnce(retryMessages);
-    finishReason = retry.finishReason;
-    try {
-      payload = parseAnswerResult(retry.raw);
-    } catch (error) {
-      if (!(error instanceof AnswerParseError)) {
-        throw error;
-      }
-      degraded = true;
-      degradedReason = 'parse_failure';
-      answerSource = 'markdown_fallback';
-      payload = {
-        verdict:
-          coverageRegime === 'insufficient' ? 'Insufficient' : 'Conditional',
-        assumptions: payload.assumptions,
-        answer: payload.answer,
-        citations: payload.citations,
-        missingInfo: [
-          ...payload.missingInfo,
-          `Answer JSON retry parse failure: ${error.message}`,
-        ],
-      };
-    }
-    tier = runTier(payload.citations);
-  }
-
-  if (tier.citationWarning) {
-    payload = degradeAnswerForCitationWarning(
-      payload,
-      tier.citationWarning,
-      input.requiredChecks,
-    );
-    degraded = true;
-    degradedReason = degradedReason ?? 'citation_warning';
-    tier = runTier(payload.citations);
-  }
-
-  if (payload.verdict === 'Confirmed' && tier.citationWarning) {
-    payload = degradeAnswerForCitationWarning(
-      payload,
-      tier.citationWarning,
-      input.requiredChecks,
-    );
-    degraded = true;
-    degradedReason = degradedReason ?? 'citation_warning';
-  }
-
-  const enforced = enforceVerdictForCoverageRegime(payload, coverageRegime);
-  payload = enforced.payload;
-  if (enforced.degraded) {
-    degraded = true;
-  }
-
-  return {
-    markdown: renderJudgeAnswerMarkdown(payload),
-    payload,
-    citations: tier.citations,
-    citationWarning: tier.citationWarning,
-    coverageRegime,
-    insufficientReason,
-    degraded,
-    degradedReason,
-    answerSource,
-    finishReason,
-  };
 }

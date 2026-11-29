@@ -1,10 +1,6 @@
 import { AsyncPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button } from 'primeng/button';
-import { Card } from 'primeng/card';
-import { ProgressBar } from 'primeng/progressbar';
-import { Tag } from 'primeng/tag';
 import { catchError, map, of, startWith } from 'rxjs';
 
 import { RulesApiService } from '../../core/api';
@@ -23,7 +19,7 @@ import { COMPREHENSIVE_RULES_CORPUS_ID } from '../../core/storage';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [AsyncPipe, Button, Card, ProgressBar, RouterLink, Tag],
+  imports: [AsyncPipe, RouterLink],
   templateUrl: './settings.page.html',
 })
 export class SettingsPage implements OnInit {
@@ -79,12 +75,12 @@ export class SettingsPage implements OnInit {
     await this.models.disposeAll();
   }
 
-  protected webGpuSeverity(): 'success' | 'danger' | 'warn' {
+  protected webGpuTagClass(): string {
     const value = this.models.webGpuOk();
     if (value === null) {
-      return 'warn';
+      return 'app-tag app-tag--warn';
     }
-    return value ? 'success' : 'danger';
+    return value ? 'app-tag app-tag--success' : 'app-tag app-tag--danger';
   }
 
   protected webGpuLabel(): string {
@@ -107,16 +103,16 @@ export class SettingsPage implements OnInit {
     return this.rag.lastIndexError();
   }
 
-  protected bootstrapSeverity(): 'success' | 'danger' | 'warn' | 'info' {
+  protected bootstrapTagClass(): string {
     switch (this.bootstrap.phase()) {
       case 'ready':
-        return 'success';
+        return 'app-tag app-tag--success';
       case 'error':
-        return 'danger';
+        return 'app-tag app-tag--danger';
       case 'running':
-        return 'info';
+        return 'app-tag app-tag--info';
       default:
-        return 'warn';
+        return 'app-tag app-tag--warn';
     }
   }
 

@@ -10,6 +10,16 @@ export type JudgeAnswerPayload = {
   limits?: string;
 };
 
+/** LLM output when Rules Engine already answered — chronology is composed outside. */
+export type JudgeGlossPayload = {
+  verdict: VerdictValue;
+  assumptions: string[];
+  gloss: string;
+  citations: string[];
+  missingInfo: string[];
+  limits?: string;
+};
+
 const VERDICTS: readonly VerdictValue[] = [
   'Confirmed',
   'Conditional',
@@ -32,6 +42,29 @@ export function answerJsonSchema(): string {
       verdict: { type: 'string', enum: [...VERDICTS] },
       assumptions: { type: 'array', items: { type: 'string' } },
       answer: { type: 'string' },
+      citations: { type: 'array', items: { type: 'string' } },
+      missingInfo: { type: 'array', items: { type: 'string' } },
+      limits: { type: 'string' },
+    },
+  });
+}
+
+/** Schema when engineAnswered — LLM explains WHY only (no combat chronology). */
+export function glossJsonSchema(): string {
+  return JSON.stringify({
+    type: 'object',
+    additionalProperties: false,
+    required: [
+      'verdict',
+      'assumptions',
+      'gloss',
+      'citations',
+      'missingInfo',
+    ],
+    properties: {
+      verdict: { type: 'string', enum: [...VERDICTS] },
+      assumptions: { type: 'array', items: { type: 'string' } },
+      gloss: { type: 'string' },
       citations: { type: 'array', items: { type: 'string' } },
       missingInfo: { type: 'array', items: { type: 'string' } },
       limits: { type: 'string' },
@@ -83,6 +116,48 @@ export function parseAnswerResult(raw: string): JudgeAnswerPayload {
   };
 }
 
+/** Parse gloss-only JSON (engineAnswered path). */
+export function parseGlossResult(raw: string): JudgeGlossPayload {
+  const text = extractJsonObject(raw);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new AnswerParseError('Gloss output is not valid JSON.');
+  }
+  if (!isRecord(parsed)) {
+    throw new AnswerParseError('Gloss output must be a JSON object.');
+  }
+  const verdictRaw =
+    typeof parsed['verdict'] === 'string' ? parsed['verdict'].trim() : '';
+  const verdict =
+    VERDICTS.find((v) => v.toLowerCase() === verdictRaw.toLowerCase()) ?? null;
+  if (!verdict) {
+    throw new AnswerParseError(`Invalid verdict: ${verdictRaw || '(empty)'}`);
+  }
+  const glossRaw =
+    typeof parsed['gloss'] === 'string'
+      ? parsed['gloss'].trim()
+      : typeof parsed['answer'] === 'string'
+        ? parsed['answer'].trim()
+        : '';
+  if (!glossRaw) {
+    throw new AnswerParseError('Gloss body is empty.');
+  }
+  const limits =
+    typeof parsed['limits'] === 'string' && parsed['limits'].trim()
+      ? parsed['limits'].trim()
+      : undefined;
+  return {
+    verdict,
+    assumptions: asStringArray(parsed['assumptions']),
+    gloss: glossRaw,
+    citations: asStringArray(parsed['citations']),
+    missingInfo: asStringArray(parsed['missingInfo']),
+    limits,
+  };
+}
+
 /** Apply citation coverage failure on structured fields (not Markdown regex). */
 export function degradeAnswerForCitationWarning(
   payload: JudgeAnswerPayload,
@@ -108,13 +183,51 @@ export function degradeAnswerForCitationWarning(
 }
 
 /**
- * Enforce coverage honesty: Confirmed only when regime is guaranteed.
- * insufficient → Insufficient; best_effort → Conditional.
+ * Enforce explanation-coverage honesty vs engine authority.
+ * When engineAnswered: documentary gaps never demote Confirmed / never Insufficient;
+ * partial explanation is recorded in missingInfo (hypothesis overlay may still force Conditional later).
+ * When not engine-answered: insufficient → Insufficient; best_effort → Conditional.
+ * Confirmed only when regime is guaranteed (unless engineAnswered).
  */
 export function enforceVerdictForCoverageRegime(
   payload: JudgeAnswerPayload,
   coverageRegime: CoverageRegime,
+  opts?: { engineAnswered?: boolean },
 ): { payload: JudgeAnswerPayload; degraded: boolean } {
+  const engineAnswered = opts?.engineAnswered === true;
+  const citationNote =
+    'Explanation citation coverage is incomplete — the calculated resolution still stands; missingInfo lists omitted rule pins.';
+
+  if (engineAnswered) {
+    const withNote = (verdict: JudgeAnswerPayload['verdict']) => {
+      const missingInfo = payload.missingInfo.includes(citationNote)
+        ? payload.missingInfo
+        : [...payload.missingInfo, citationNote];
+      return {
+        payload: { ...payload, verdict, missingInfo },
+        degraded: true as const,
+      };
+    };
+
+    if (payload.verdict === 'Insufficient') {
+      // Mechanics are engine-confirmed; Insufficient is reserved for undecidable/no-trail cases.
+      return withNote('Confirmed');
+    }
+    if (
+      coverageRegime === 'insufficient' ||
+      coverageRegime === 'best_effort'
+    ) {
+      if (payload.verdict === 'Confirmed') {
+        // Keep Confirmed; explanation is partial only.
+        return withNote('Confirmed');
+      }
+      if (payload.verdict === 'Conditional') {
+        return withNote('Conditional');
+      }
+    }
+    return { payload, degraded: false };
+  }
+
   if (payload.verdict !== 'Confirmed') {
     if (
       coverageRegime === 'insufficient' &&
@@ -157,6 +270,126 @@ export function enforceVerdictForCoverageRegime(
   };
 }
 
+const ANSWER_SECTION_HEADING =
+  /^##\s+(Verdict|Assumptions|Answer|Citations|Missing info|Limites da resposta|Response limits)\s*$/im;
+
+/**
+ * Parse streamed judge Markdown (## Verdict …) into a structured payload.
+ * Throws AnswerParseError when Verdict or Answer sections are missing/invalid.
+ */
+export function markdownToJudgePayload(markdown: string): JudgeAnswerPayload {
+  const text = (markdown ?? '').trim();
+  if (!text) {
+    throw new AnswerParseError('Answer Markdown is empty.');
+  }
+
+  const sections = splitMarkdownSections(text);
+  const verdictRaw = (sections['Verdict'] ?? '').trim().split('\n')[0]?.trim() ?? '';
+  const verdict =
+    VERDICTS.find((v) => v.toLowerCase() === verdictRaw.toLowerCase()) ?? null;
+  if (!verdict) {
+    throw new AnswerParseError(`Invalid verdict: ${verdictRaw || '(empty)'}`);
+  }
+  const answer = (sections['Answer'] ?? '').trim();
+  if (!answer) {
+    throw new AnswerParseError('Answer body is empty.');
+  }
+  const limitsRaw =
+    sections['Limites da resposta'] ?? sections['Response limits'] ?? '';
+  const limits = limitsRaw.trim() ? limitsRaw.trim() : undefined;
+  const citations = parseBulletOrCrLines(sections['Citations'] ?? '');
+  return {
+    verdict,
+    assumptions: parseBulletLines(sections['Assumptions'] ?? ''),
+    answer,
+    citations,
+    missingInfo: parseBulletLines(sections['Missing info'] ?? ''),
+    limits,
+  };
+}
+
+/** Split assistant buffer into Thinking preamble vs structured Markdown. */
+export function splitThinkingAndAnswerMarkdown(raw: string): {
+  thinking: string;
+  answerMarkdown: string;
+} {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) {
+    return { thinking: '', answerMarkdown: '' };
+  }
+  const match = trimmed.match(ANSWER_SECTION_HEADING);
+  if (!match || match.index === undefined) {
+    return { thinking: trimmed, answerMarkdown: '' };
+  }
+  return {
+    thinking: trimmed.slice(0, match.index).trim(),
+    answerMarkdown: trimmed.slice(match.index).trim(),
+  };
+}
+
+function splitMarkdownSections(text: string): Record<string, string> {
+  const lines = text.split('\n');
+  const out: Record<string, string> = {};
+  let current: string | null = null;
+  const buf: string[] = [];
+  const flush = (): void => {
+    if (current) {
+      out[current] = buf.join('\n').trim();
+    }
+    buf.length = 0;
+  };
+  for (const line of lines) {
+    const heading = line.match(
+      /^##\s+(Verdict|Assumptions|Answer|Citations|Missing info|Limites da resposta|Response limits)\s*$/i,
+    );
+    if (heading) {
+      flush();
+      current = heading[1]!;
+      // Normalize casing for known keys
+      if (/^verdict$/i.test(current)) current = 'Verdict';
+      else if (/^assumptions$/i.test(current)) current = 'Assumptions';
+      else if (/^answer$/i.test(current)) current = 'Answer';
+      else if (/^citations$/i.test(current)) current = 'Citations';
+      else if (/^missing info$/i.test(current)) current = 'Missing info';
+      else if (/^limites da resposta$/i.test(current))
+        current = 'Limites da resposta';
+      else if (/^response limits$/i.test(current)) current = 'Response limits';
+      continue;
+    }
+    if (current) {
+      buf.push(line);
+    }
+  }
+  flush();
+  return out;
+}
+
+function parseBulletLines(block: string): string[] {
+  const lines = block
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 1 && /^(none|\(none\))$/i.test(lines[0]!)) {
+    return [];
+  }
+  return lines.map((l) => l.replace(/^[-*]\s+/, '').trim()).filter(Boolean);
+}
+
+function parseBulletOrCrLines(block: string): string[] {
+  const items = parseBulletLines(block);
+  const found: string[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const cr = item.match(/\bCR\s+([0-9]+(?:\.[0-9]+[a-z]?)?)\b/i);
+    const normalized = cr ? `CR ${cr[1]}` : item;
+    if (!seen.has(normalized)) {
+      seen.add(normalized);
+      found.push(normalized);
+    }
+  }
+  return found;
+}
+
 /** Render validated JSON into the Markdown section shape the chat UI splits on. */
 export function renderJudgeAnswerMarkdown(payload: JudgeAnswerPayload): string {
   const assumptions =
@@ -187,6 +420,28 @@ export function renderJudgeAnswerMarkdown(payload: JudgeAnswerPayload): string {
     parts.push('## Limites da resposta', payload.limits);
   }
   return parts.join('\n');
+}
+
+/** Replace the ## Citations block so Markdown matches the canonical citation list. */
+export function replaceJudgeCitationsMarkdown(
+  markdown: string,
+  citations: string[],
+): string {
+  const block =
+    citations.length > 0
+      ? citations.map((c) => `- ${c}`).join('\n')
+      : '(none)';
+  const replaced = markdown.replace(
+    /## Citations\n[\s\S]*?(?=\n## |\s*$)/,
+    `## Citations\n${block}\n`,
+  );
+  if (replaced !== markdown) {
+    return replaced.trimEnd();
+  }
+  if (!markdown.includes('## Citations')) {
+    return `${markdown.trimEnd()}\n## Citations\n${block}`;
+  }
+  return markdown;
 }
 
 function extractJsonObject(raw: string): string {

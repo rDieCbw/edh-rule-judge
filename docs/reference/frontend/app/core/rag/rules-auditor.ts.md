@@ -80,12 +80,14 @@ Generated API reference. Symbols: **18**.
 - **File:** `frontend/src/app/core/rag/rules-auditor.ts:43`
 - **Export:** yes
 - **Visibility:** public
-- **Returns:** `'parse_failure' | 'citation_warning'`
+- **Returns:** `| 'parse_failure'
+  | 'citation_warning'
+  | 'unsupported_game_effect'`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `CoverageCause`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:46`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:49`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `'catalog_gap'`
@@ -93,7 +95,7 @@ Generated API reference. Symbols: **18**.
 
 ### `CatalogCoverage`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:48`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:51`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -105,7 +107,7 @@ Generated API reference. Symbols: **18**.
 
 ### `CoverageDerivation`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:54`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:57`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -117,7 +119,7 @@ Generated API reference. Symbols: **18**.
 
 ### `AuditorResult`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:60`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:63`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -140,7 +142,7 @@ Generated API reference. Symbols: **18**.
 
 ### `AuditorPassResult`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:77`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:80`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -154,7 +156,7 @@ Generated API reference. Symbols: **18**.
 
 ### `auditRuleCoverage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:93`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:96`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -177,7 +179,7 @@ Generated API reference. Symbols: **18**.
 
 ### `derive`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:295`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:298`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -188,7 +190,7 @@ Generated API reference. Symbols: **18**.
 
 ### `buildCatalogCoverage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:391`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:394`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -200,7 +202,7 @@ Generated API reference. Symbols: **18**.
 
 ### `deriveCoverageRegime`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:420`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:423`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -215,7 +217,7 @@ Generated API reference. Symbols: **18**.
 
 ### `wrap`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:440`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:443`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -230,7 +232,7 @@ Generated API reference. Symbols: **18**.
 
 ### `isComplexityClass`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:456`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:459`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -245,7 +247,7 @@ Generated API reference. Symbols: **18**.
 
 ### `refCoveredInSet`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:471`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:474`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

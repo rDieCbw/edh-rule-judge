@@ -22,7 +22,7 @@ Isso **não** implica carregar o livro inteiro. A maioria das perguntas de juiz 
 3. `rag_retrieve` (entrada híbrida; **não removido**)
 4. `graph_expand` — BFS com política por tipo de nó/granularidade; poda se `budgetHit`
 5. `auditor` (fase `reasoning`) — cobertura determinística; re-expand só se `coverage === 'gaps'`
-6. Plano de interpretação (ordem de resolução) → `system_prompt` (fecho único) → se auditor `complete`, direto `llm_generate_answer`; senão `llm_decision_reasoning` (cap) / `tool_call`* → `llm_generate_answer`
+6. Plano de interpretação (ordem de resolução) → `system_prompt` (fecho único) → se auditor `complete`, `llm_generate_answer` (`stream: true`, Markdown); senão `llm_decision_reasoning` (cap) / `tool_call`* → `llm_generate_answer`
 
 O LLM **nunca** recebe o CR inteiro: só passages RAG + textos do fecho truncados. `get_card_by_name` só entra em tools de resposta quando há `cardNamesForLookup` (intencional).
 

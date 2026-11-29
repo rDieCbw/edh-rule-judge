@@ -42,12 +42,18 @@ export {
 } from './classify-schema';
 export {
   answerJsonSchema,
+  glossJsonSchema,
   parseAnswerResult,
+  parseGlossResult,
+  markdownToJudgePayload,
+  splitThinkingAndAnswerMarkdown,
   renderJudgeAnswerMarkdown,
+  replaceJudgeCitationsMarkdown,
   degradeAnswerForCitationWarning,
   enforceVerdictForCoverageRegime,
   AnswerParseError,
   type JudgeAnswerPayload,
+  type JudgeGlossPayload,
 } from './answer-schema';
 export {
   entityExtractJsonSchema,

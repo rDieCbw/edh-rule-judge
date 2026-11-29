@@ -1,13 +1,11 @@
 import { Component, inject } from '@angular/core';
-import { Button } from 'primeng/button';
-import { ProgressBar } from 'primeng/progressbar';
 
 import { AppBootstrapService } from './app-bootstrap.service';
 import type { BootstrapStepStatus } from './bootstrap.types';
 
 @Component({
   selector: 'app-bootstrap-overlay',
-  imports: [Button, ProgressBar],
+  imports: [],
   template: `
     @if (!bootstrap.isReady()) {
       <div
@@ -52,11 +50,12 @@ import type { BootstrapStepStatus } from './bootstrap.types';
             }
           </ul>
 
-          <p-progressbar
-            [value]="progressPercent()"
-            [showValue]="true"
-            class="mb-3"
-          />
+          <div class="app-progress mb-3" role="progressbar" [attr.aria-valuenow]="progressPercent()" aria-valuemin="0" aria-valuemax="100">
+            <span [style.width.%]="progressPercent()"></span>
+          </div>
+          <p class="m-0 mb-1 text-right text-xs tabular-nums text-[var(--app-muted)]">
+            {{ progressPercent() }}%
+          </p>
           <p class="m-0 mb-4 text-sm text-[var(--app-muted)]">
             {{ bootstrap.statusText() }}
           </p>
@@ -68,11 +67,14 @@ import type { BootstrapStepStatus } from './bootstrap.types';
                   {{ err }}
                 </p>
               }
-              <p-button
-                label="Retry"
-                (onClick)="onRetry()"
-                [loading]="bootstrap.phase() === 'running'"
-              />
+              <button
+                type="button"
+                class="app-btn"
+                (click)="onRetry()"
+                [disabled]="bootstrap.phase() === 'running'"
+              >
+                Retry
+              </button>
             </div>
           }
         </div>

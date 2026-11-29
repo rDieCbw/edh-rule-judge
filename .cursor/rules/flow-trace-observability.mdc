@@ -43,9 +43,11 @@ Any edit that affects how a user message becomes the on-screen answer, including
 | `rag_retrieve` | Passages + scores |
 | `graph_expand` | Full CR closure under follow policy (`budgetHit` always false; no traversal caps); `crVersion` |
 | `auditor` | Semantic prune + REQUIRES_CHECK coverage (`phase: reasoning`); `detail.scope`; `detail.regime`; `detail.coverageCause`; `detail.insufficientReason`; complexity_class → `pathological_state`; may re-expand |
+| `game_state_build` | Situational GameState snapshot (defaults + Scryfall-enriched objects); `unknownSlots` / assumptions |
+| `game_state_resolve` | Deterministic TBA/SBA/stack resolver; `detail.outcome`; trail steps + `citedRuleRefs` (citation SoT) |
 | `system_prompt` | Prompt size / hash / preview / regime |
 | `llm_decision_reasoning` | Need-more-data only if auditor not `complete` (`stream: false`, capped tokens) |
-| `llm_generate_answer` | Structured JSON answer (`stream: false`, `purpose: answer`); `answerSource: structured_json` \| `markdown_fallback`; rendered Markdown; `detail.regime` (auditor-owned), `detail.coverageCause`, `detail.insufficientReason`, `detail.degraded` / `detail.degradedReason`, `detail.questionKind`, `detail.scope`, citations/verdict + `finish()` |
+| `llm_generate_answer` | Streamed Markdown answer (`stream: true`, no JSON schema); CoT/`<think>` then `## Verdict|Answer|…`; post-process citations/verdict; `answerSource: markdown_stream` \| `markdown_fallback`; `detail.thinking`; `detail.rewritten`; `detail.regime`; citations/verdict + `finish()` / `done.finalText` |
 | `tool_call` | Each tool execution (`detail.name` + ok in UI label) |
 | `error` | Failures |
 

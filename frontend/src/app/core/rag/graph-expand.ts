@@ -280,7 +280,8 @@ function pickSectionChildren(
   preferred: Set<string>,
   limit: number,
 ): string[] {
-  const prefix = `${sectionId.toLowerCase()}.`;
+  const sectionKey = sectionId.toLowerCase().replace(/\.$/, '');
+  const prefix = `${sectionKey}.`;
   const scored: { ref: string; score: number }[] = [];
   for (const [ref, node] of byRef) {
     const key = ref.toLowerCase();
@@ -288,13 +289,29 @@ function pickSectionChildren(
       continue;
     }
     let score = preferred.has(key) ? 100 : 0;
+    // Prefer preferred roots that share the section (e.g. preferred 510.4 when edge→510).
+    for (const pref of preferred) {
+      if (pref.startsWith(prefix) && (key === pref || key.startsWith(`${pref}`))) {
+        score += 80;
+      }
+    }
     score += tokenOverlap(node.text, hintTokens);
+    // Soft baseline for combat-procedure children when hints mention damage/combat/strike.
+    const combatHint =
+      hintTokens.has('damage') ||
+      hintTokens.has('combat') ||
+      hintTokens.has('strike') ||
+      hintTokens.has('blocked') ||
+      hintTokens.has('blocker');
+    if (combatHint && /^510\.(1[a-z]?|2|4)$/i.test(key)) {
+      score += 40;
+    }
     if (score > 0) {
-      scored.push({ ref, score });
+      scored.push({ ref: node.ruleRef, score });
     }
   }
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, limit).map((s) => s.ref);
+  return scored.slice(0, Math.max(limit, 5)).map((s) => s.ref);
 }
 
 /**
@@ -605,7 +622,8 @@ export function formatClosurePassages(
 /**
  * Inject closure into the prompt. Pinned refs (REQUIRES_CHECK) are never truncated.
  * Peripheral is truncated from the end when over maxTokens.
- * If forced pins exceed maxTokens → pinOverflow (caller must mark coverage insufficient).
+ * If forced pins exceed maxTokens → pinOverflow (caller marks explanation coverage;
+ * when the engine already answered, do not treat overflow as undecidable game state).
  */
 export function formatClosurePassagesWithRefs(
   nodes: RulesGraphNode[],
@@ -883,14 +901,39 @@ export function buildPhasedInterpretationPlanFromTrail(
     const anchorNode = byRef.get(anchor.toLowerCase());
     const multi = suggestsRepeatedApplication(anchorNode?.text ?? '');
     const parent = partOfParent.get(anchor.toLowerCase());
+    const consultRefs = refsFrom(anchor);
+    // Prefer procedural 510.x anchors over re-applying keyword ability text.
+    const proceduralConsult = consultRefs.find((s) =>
+      /^510(\.|$)/i.test(s.ruleRefs[0] ?? ''),
+    );
     const applyLabel =
       parent && !seedKeys.has(anchor.toLowerCase())
         ? `Apply ${anchorCanon} in context of ${parent}`
         : `Apply ${anchorCanon}`;
 
+    if (multi && proceduralConsult && room()) {
+      const procRef = proceduralConsult.ruleRefs[0];
+      pushPhase(`Combat damage procedure (${procRef})`, [
+        { label: applyLabel, ruleRefs: [anchorCanon] },
+        proceduralConsult,
+        ...consultRefs.filter((s) => s.ruleRefs[0] !== procRef),
+      ]);
+      const procChecks = [
+        ...checksFrom(procRef),
+        ...checksFrom(anchor),
+      ];
+      pushPhase(
+        `Required checks during ${procRef}`,
+        procChecks,
+        'After each combat damage step: SBAs, then priority (510.3), then the next step. Removed creatures do not deal damage in later steps; survivors with double strike still may.',
+        { allowRepeatRefs: true },
+      );
+      continue;
+    }
+
     const applySteps: PhasedPlanStep[] = [
       { label: applyLabel, ruleRefs: [anchorCanon] },
-      ...refsFrom(anchor),
+      ...consultRefs,
     ];
     pushPhase(`Apply ${anchorCanon}`, applySteps);
 
@@ -901,26 +944,6 @@ export function buildPhasedInterpretationPlanFromTrail(
       'Apply these checks before any subsequent application of the same rule. Objects removed here do not participate later.',
       { allowRepeatRefs: true },
     );
-
-    if (multi && checkSteps.length > 0 && room()) {
-      pushPhase(
-        `Re-apply ${anchorCanon} after checks`,
-        [
-          {
-            label: `Apply ${anchorCanon} (remaining only)`,
-            ruleRefs: [anchorCanon],
-          },
-        ],
-        'Only objects still present / remaining after the previous checks participate.',
-        { allowRepeatRefs: true },
-      );
-      pushPhase(
-        `Required checks after re-application of ${anchorCanon}`,
-        checkSteps.map((s) => ({ ...s, ruleRefs: [...s.ruleRefs] })),
-        'Apply these checks again after the subsequent application.',
-        { allowRepeatRefs: true },
-      );
-    }
   }
 
   // Seeds without REQUIRES_CHECK — short apply phase.

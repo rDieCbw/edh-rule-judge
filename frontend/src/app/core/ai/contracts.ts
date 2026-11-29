@@ -19,7 +19,13 @@ export type TurnEvent =
   | { type: 'tool_end'; name: string; ok: boolean; result?: unknown }
   | { type: 'trace'; span: TraceSpan }
   | { type: 'trace_done'; trace: TurnTrace }
-  | { type: 'done'; turnId: string; cancelled?: boolean }
+  | {
+      type: 'done';
+      turnId: string;
+      cancelled?: boolean;
+      /** Canonical assistant text after post-process (may differ from streamed buffer). */
+      finalText?: string;
+    }
   | { type: 'error'; code: string; message: string };
 
 export type DetectedLanguage = {

@@ -55,15 +55,52 @@ export function normalizeVerdictSection(text: string): {
   return { text: repaired, corrected: true, verdict: chosen };
 }
 
+const THINK_BLOCK_CLOSED = /<think\b[^>]*>([\s\S]*?)<\/think\s*>/gi;
+
+/** Extract `<think>` bodies and return the remainder without those wrappers. */
+export function extractThinkBlocks(text: string): {
+  thinking: string;
+  remainder: string;
+} {
+  const parts: string[] = [];
+  let remainder = (text ?? '').replace(
+    THINK_BLOCK_CLOSED,
+    (_full, body: string) => {
+      const part = (body ?? '').trim();
+      if (part) {
+        parts.push(part);
+      }
+      return '\n';
+    },
+  );
+  // Trailing unclosed think — keep structured headings if present after CoT.
+  remainder = remainder.replace(/<think\b[^>]*>[\s\S]*$/i, (match) => {
+    const heading = match.search(/^##\s+/m);
+    if (heading >= 0) {
+      const body = match
+        .slice(0, heading)
+        .replace(/^<think\b[^>]*>/i, '')
+        .trim();
+      if (body) {
+        parts.push(body);
+      }
+      return match.slice(heading);
+    }
+    const body = match.replace(/^<think\b[^>]*>/i, '').trim();
+    if (body) {
+      parts.push(body);
+    }
+    return '';
+  });
+  return {
+    thinking: parts.join('\n\n').trim(),
+    remainder: remainder.replace(/\n{3,}/g, '\n\n').trim(),
+  };
+}
+
 /** Strip all model CoT wrappers (leading or mid-message). */
 export function stripThinkTags(text: string): string {
-  let out = text.replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, '');
-  // Trailing unclosed think block.
-  out = out.replace(/<think\b[^>]*>[\s\S]*$/i, (match) => {
-    const heading = match.search(/^##\s+/m);
-    return heading >= 0 ? match.slice(heading) : '';
-  });
-  return out.trim();
+  return extractThinkBlocks(text).remainder;
 }
 
 const CITATION_PATTERNS = [

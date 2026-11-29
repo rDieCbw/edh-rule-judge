@@ -77,4 +77,35 @@ describe('AssistantMessageComponent thinking collapse', () => {
       'Searching the library…',
     );
   });
+
+  it('shows Writing the answer wait while Thinking exists but Answer does not', () => {
+    fixture.componentRef.setInput(
+      'text',
+      'Checking first strike and deathtouch interactions.',
+    );
+    fixture.componentRef.setInput('streaming', true);
+    fixture.componentRef.setInput('trace', {
+      turnId: 't1',
+      conversationId: 'c1',
+      spans: [
+        {
+          id: '1',
+          name: 'llm_generate_answer',
+          phase: 'generating',
+          status: 'running',
+          startedAt: new Date().toISOString(),
+          summary: 'Streaming judge answer…',
+          ok: false,
+          detail: { purpose: 'answer', stream: true },
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.parts().thinking).toBeTruthy();
+    expect(fixture.componentInstance.parts().answer).toBe('');
+    expect(fixture.componentInstance.waitLabel()).toBe('Writing the answer…');
+    expect(fixture.nativeElement.textContent).toContain('Writing the answer…');
+    expect(fixture.nativeElement.textContent).toContain('Checking first strike');
+  });
 });

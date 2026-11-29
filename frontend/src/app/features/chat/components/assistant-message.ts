@@ -89,7 +89,7 @@ import { TurnTracePanelComponent } from './turn-trace-panel';
             [class.opacity-80]="streaming()"
             [innerHTML]="parts().answer | markdown"
           ></div>
-        } @else if (streaming() && !parts().thinking) {
+        } @else if (streaming()) {
           <p class="m-0 flex items-center gap-2 text-[var(--app-muted)]">
             <span
               class="inline-block size-3 shrink-0 animate-spin rounded-full border-2 border-[var(--app-muted)] border-t-[var(--app-accent)]"

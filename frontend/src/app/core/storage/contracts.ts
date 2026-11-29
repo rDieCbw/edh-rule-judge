@@ -6,6 +6,7 @@ import type {
   CoverageRegime,
   InsufficientReason,
 } from '../rag/rules-auditor';
+import type { ProcessingResult } from '../engine';
 
 export type StoredConversation = {
   id: string;
@@ -40,6 +41,8 @@ export type StoredTurn = {
   questionKind?: QuestionKind;
   /** Optional Flow Trace for UI inspection / export. */
   trace?: TurnTrace;
+  /** Mechanical resolution vs explanation quality (optional). */
+  processingResult?: ProcessingResult;
 };
 
 export type StoredCorpusMeta = {

@@ -16,6 +16,7 @@ Generated API reference. Symbols: **35**.
 - `entries` ← `partitionRuleTiers`
 - `estimateTokens` ← `append`, `expandRulesClosure`, `formatClosurePassagesWithRefs`
 - `filter` ← `buildFallbackInterpretationPlan`, `buildHintTokens`, `buildPhasedInterpretationPlanFromTrail`, `expandRulesClosure`
+- `find` ← `buildPhasedInterpretationPlanFromTrail`
 - `flatMap` ← `flattenPhases`
 - `flattenPhases` ← `buildPhasedInterpretationPlanFromTrail`
 - `formatClosurePassagesWithRefs` ← `formatClosurePassages`
@@ -28,7 +29,7 @@ Generated API reference. Symbols: **35**.
 - `localeCompare` ← `sortNodesByRelevance`
 - `map` ← `buildFallbackInterpretationPlan`, `buildPhasedInterpretationPlanFromTrail`, `collectRequiresCheckTargets`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `partitionRuleTiers`, `pickSectionChildren`, `scoreNodesForAuditorPrune`, `sortNodesByRelevance`
 - `match` ← `buildHintTokens`, `tokenOverlap`
-- `max` ← `estimateTokens`, `expandRulesClosure`
+- `max` ← `estimateTokens`, `expandRulesClosure`, `pickSectionChildren`
 - `pickSectionChildren` ← `expandRulesClosure`
 - `push` ← `append`, `buildPhasedInterpretationPlanFromTrail`, `checksFrom`, `collectRequiresCheckTargets`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `pickSectionChildren`, `pushPhase`, `refsFrom`, `uniqueRefs`
 - `pushPhase` ← `buildPhasedInterpretationPlanFromTrail`
@@ -36,6 +37,7 @@ Generated API reference. Symbols: **35**.
 - `reachOf` ← `scoreNodesForAuditorPrune`
 - `reduce` ← `expandRulesClosure`
 - `refsFrom` ← `buildPhasedInterpretationPlanFromTrail`
+- `replace` ← `pickSectionChildren`
 - `room` ← `buildPhasedInterpretationPlanFromTrail`, `pushPhase`
 - `set` ← `buildPhasedInterpretationPlanFromTrail`, `expandRulesClosure`
 - `shift` ← `expandRulesClosure`
@@ -47,7 +49,7 @@ Generated API reference. Symbols: **35**.
 - `startsWith` ← `buildPhasedInterpretationPlanFromTrail`, `partitionRuleTiers`, `pickSectionChildren`, `pushPhase`, `scoreNodesForAuditorPrune`
 - `String` ← `buildPhasedInterpretationPlanFromTrail`, `pushPhase`
 - `suggestsRepeatedApplication` ← `buildPhasedInterpretationPlanFromTrail`
-- `test` ← `classifyGranularity`, `inferNodeKind`, `partitionRuleTiers`, `scoreNodesForAuditorPrune`, `suggestsRepeatedApplication`
+- `test` ← `buildPhasedInterpretationPlanFromTrail`, `classifyGranularity`, `inferNodeKind`, `partitionRuleTiers`, `pickSectionChildren`, `scoreNodesForAuditorPrune`, `suggestsRepeatedApplication`
 - `tokenOverlap` ← `pickSectionChildren`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`, `sortNodesByRelevance`
 - `toLowerCase` ← `buildHintTokens`, `buildPhasedInterpretationPlanFromTrail`, `canon`, `checksFrom`, `collectRequiresCheckTargets`, `expandRulesClosure`, `formatClosurePassagesWithRefs`, `partitionRuleTiers`, `pickSectionChildren`, `pushPhase`, `rank`, `refsFrom`, `scoreNodesForAuditorPrune`, `shouldFollowEdge`, `sortNodesByRelevance`, `suggestsRepeatedApplication`, `tokenOverlap`, `uniqueRefs`
 - `trim` ← `classifyGranularity`, `expandRulesClosure`, `inferNodeKind`, `sortNodesByRelevance`, `uniqueRefs`
@@ -135,12 +137,12 @@ Generated API reference. Symbols: **35**.
   - `preferred`: `Set<string>`
   - `limit`: `number`
 - **Returns:** `string[]`
-- **Calls:** `key.startsWith()`, `preferred.has()`, `ref.toLowerCase()`, `scored.push()`, `scored.slice()`, `scored.slice(0, limit).map()`, `scored.sort()`, `sectionId.toLowerCase()`, `tokenOverlap()`
+- **Calls:** `/^510\.(1[a-z]?|2|4)$/i.test()`, `Math.max()`, `hintTokens.has()`, `key.startsWith()`, `pref.startsWith()`, `preferred.has()`, `ref.toLowerCase()`, `scored.push()`, `scored.slice()`, `scored.slice(0, Math.max(limit, 5)).map()`, `scored.sort()`, `sectionId.toLowerCase()`, `sectionId.toLowerCase().replace()`, `tokenOverlap()`
 - **Called by:** `expandRulesClosure`
 
 ### `scoreNodesForAuditorPrune`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:303`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:320`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -156,7 +158,7 @@ Generated API reference. Symbols: **35**.
 
 ### `reachOf`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:312`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:329`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -167,7 +169,7 @@ Generated API reference. Symbols: **35**.
 
 ### `collectRequiresCheckTargets`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:356`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:373`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -179,7 +181,7 @@ Generated API reference. Symbols: **35**.
 
 ### `partitionRuleTiers`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:384`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:401`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -192,7 +194,7 @@ Generated API reference. Symbols: **35**.
 
 ### `sortNodesByRelevance`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:470`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:487`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -209,7 +211,7 @@ Generated API reference. Symbols: **35**.
 
 ### `rank`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:484`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:501`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -220,7 +222,7 @@ Generated API reference. Symbols: **35**.
 
 ### `buildHintTokens`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:515`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:532`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -242,7 +244,7 @@ Generated API reference. Symbols: **35**.
 
 ### `tokenOverlap`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:527`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:544`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -254,7 +256,7 @@ Generated API reference. Symbols: **35**.
 
 ### `buildHintTokenSet`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:541`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:558`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -265,7 +267,7 @@ Generated API reference. Symbols: **35**.
 
 ### `classifyGranularity`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:545`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:562`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -276,7 +278,7 @@ Generated API reference. Symbols: **35**.
 
 ### `inferNodeKind`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:549`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:566`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -287,7 +289,7 @@ Generated API reference. Symbols: **35**.
 
 ### `estimateTokens`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:569`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:586`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -298,7 +300,7 @@ Generated API reference. Symbols: **35**.
 
 ### `uniqueRefs`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:573`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:590`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -309,7 +311,7 @@ Generated API reference. Symbols: **35**.
 
 ### `formatClosurePassages`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:592`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:609`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -327,7 +329,7 @@ Generated API reference. Symbols: **35**.
 
 ### `formatClosurePassagesWithRefs`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:610`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:628`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -350,7 +352,7 @@ Generated API reference. Symbols: **35**.
 
 ### `append`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:642`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:660`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -362,7 +364,7 @@ Generated API reference. Symbols: **35**.
 
 ### `PhasedPlanStep`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:689`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:707`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{ label: string; ruleRefs: string[] }`
@@ -370,7 +372,7 @@ Generated API reference. Symbols: **35**.
 
 ### `PhasedPlanPhase`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:690`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:708`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -383,7 +385,7 @@ Generated API reference. Symbols: **35**.
 
 ### `PhasedInterpretationPlan`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:696`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:714`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
@@ -394,7 +396,7 @@ Generated API reference. Symbols: **35**.
 
 ### `suggestsRepeatedApplication`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:705`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:723`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -405,7 +407,7 @@ Generated API reference. Symbols: **35**.
 
 ### `flattenPhases`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:722`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:740`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -416,7 +418,7 @@ Generated API reference. Symbols: **35**.
 
 ### `buildPhasedInterpretationPlanFromTrail`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:731`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:749`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -424,7 +426,7 @@ Generated API reference. Symbols: **35**.
   - `seeds`: `string[]`
   - `ruleSet`: `RulesGraphNode[]`
 - **Returns:** `PhasedInterpretationPlan`
-- **Calls:** `String()`, `a.toLowerCase()`, `anchor.toLowerCase()`, `anchors.push()`, `anchors.some()`, `byRef.get()`, `canon()`, `capped.push()`, `checkOwners.add()`, `checkOwners.has()`, `checkSteps.map()`, `checksFrom()`, `flattenPhases()`, `fromRef.toLowerCase()`, `n.ruleRef.toLowerCase()`, `out.push()`, `partOfParent.get()`, `partOfParent.set()`, `partSteps.push()`, `phases.push()`, `present.get()`, `present.has()`, `pushPhase()`, `ref.toLowerCase()`, `refsFrom()`, `room()`, `ruleSet.map()`, `s.label.startsWith()`, `s.toLowerCase()`, `seed.toLowerCase()`, `seedCanon.toLowerCase()`, `seedKeys.has()`, `seedList.map()`, `seen.add()`, `seen.has()`, `seenInPhase.add()`, `seenInPhase.has()`, `suggestsRepeatedApplication()`, `t.from.toLowerCase()`, `t.to.toLowerCase()`, `to.toLowerCase()`, `trail
+- **Calls:** `/^510(\.|$)/i.test()`, `String()`, `a.toLowerCase()`, `anchor.toLowerCase()`, `anchors.push()`, `anchors.some()`, `byRef.get()`, `canon()`, `capped.push()`, `checkOwners.add()`, `checkOwners.has()`, `checksFrom()`, `consultRefs.filter()`, `consultRefs.find()`, `flattenPhases()`, `fromRef.toLowerCase()`, `n.ruleRef.toLowerCase()`, `out.push()`, `partOfParent.get()`, `partOfParent.set()`, `partSteps.push()`, `phases.push()`, `present.get()`, `present.has()`, `pushPhase()`, `ref.toLowerCase()`, `refsFrom()`, `room()`, `ruleSet.map()`, `s.label.startsWith()`, `s.toLowerCase()`, `seed.toLowerCase()`, `seedCanon.toLowerCase()`, `seedKeys.has()`, `seedList.map()`, `seen.add()`, `seen.has()`, `seenInPhase.add()`, `seenInPhase.has()`, `suggestsRepeatedApplication()`, `t.from.toLowerCase()`, `t.to.toLowerCase()`, `to.toLowerCase()`, `trail
       .filter((t) => !t.skipped && t.type === 'PART_OF')
       .slice()`, `trail
       .filter((t) => !t.skipped && t.type === 'PART_OF')
@@ -435,7 +437,7 @@ Generated API reference. Symbols: **35**.
 
 ### `room`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:747`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:765`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -445,7 +447,7 @@ Generated API reference. Symbols: **35**.
 
 ### `canon`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:749`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:767`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -456,7 +458,7 @@ Generated API reference. Symbols: **35**.
 
 ### `pushPhase`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:752`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:770`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -470,7 +472,7 @@ Generated API reference. Symbols: **35**.
 
 ### `checksFrom`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:801`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:819`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -481,7 +483,7 @@ Generated API reference. Symbols: **35**.
 
 ### `refsFrom`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:825`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:843`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -492,7 +494,7 @@ Generated API reference. Symbols: **35**.
 
 ### `buildInterpretationPlanFromTrail`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:970`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:993`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -505,7 +507,7 @@ Generated API reference. Symbols: **35**.
 
 ### `buildFallbackInterpretationPlan`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/graph-expand.ts:978`
+- **File:** `frontend/src/app/core/rag/graph-expand.ts:1001`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

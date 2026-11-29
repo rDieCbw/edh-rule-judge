@@ -60,6 +60,17 @@ describe('assistantWaitLabel', () => {
     ).toBe('Searching the library…');
   });
 
+  it('uses Writing the answer for llm_generate_answer', () => {
+    expect(
+      assistantWaitLabel(
+        trace(
+          span('system_prompt', 'completed'),
+          span('llm_generate_answer', 'running'),
+        ),
+      ),
+    ).toBe('Writing the answer…');
+  });
+
   it('prefers the running span over a later completed sibling', () => {
     expect(
       assistantWaitLabel(

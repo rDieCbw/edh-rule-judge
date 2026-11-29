@@ -10,12 +10,12 @@ Generated API reference. Symbols: **1**.
 
 ### `ChatSidebarComponent`
 - **Kind:** class
-- **File:** `frontend/src/app/features/chat/components/chat-sidebar.ts:9`
+- **File:** `frontend/src/app/features/chat/components/chat-sidebar.ts:8`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `@Component({
   selector: 'app-chat-sidebar',
-  imports: [Button, DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink],
   template: `
     <aside
       class="flex h-full flex-col border-r border-[var(--app-border)] bg-[var(--app-sidebar)] text-[var(--app-fg)]"
@@ -24,28 +24,31 @@ Generated API reference. Symbols: **1**.
     >
       <div class="flex items-center gap-2 p-3">
         @if (!collapsed()) {
-          <p-button
-            label="New chat"
-            icon="pi pi-plus"
-            class="flex-1"
-            (onClick)="newChat.emit()"
-            styleClass="w-full"
-          />
+          <button
+            type="button"
+            class="app-btn flex-1"
+            (click)="newChat.emit()"
+          >
+            + New chat
+          </button>
         } @else {
-          <p-button
-            icon="pi pi-plus"
-            [rounded]="true"
-            (onClick)="newChat.emit()"
+          <button
+            type="button"
+            class="app-btn app-btn--round"
+            (click)="newChat.emit()"
             aria-label="New chat"
-          />
+          >
+            +
+          </button>
         }
-        <p-button
-          [icon]="collapsed() ? 'pi pi-angle-right' : 'pi pi-angle-left'"
-          [rounded]="true"
-          [text]="true"
-          (onClick)="toggleCollapse.emit()"
+        <button
+          type="button"
+          class="app-btn app-btn--ghost app-btn--round"
+          (click)="toggleCollapse.emit()"
           [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-        />
+        >
+          {{ collapsed() ? '›' : '‹' }}
+        </button>
       </div>
 
       <nav class="flex-1 overflow-y-auto px-2 pb-2" aria-label="Conversations">
@@ -74,19 +77,19 @@ Generated API reference. Symbols: **1**.
         class="flex flex-col gap-1 border-t border-[var(--app-border)] p-3"
         [class.items-center]="collapsed()"
       >
-        <p-button
-          [icon]="theme.theme() === 'dark' ? 'pi pi-sun' : 'pi pi-moon'"
-          [label]="collapsed() ? undefined : theme.theme() === 'dark' ? 'Light' : 'Dark'"
-          [text]="true"
-          (onClick)="theme.toggle()"
+        <button
+          type="button"
+          class="app-btn app-btn--ghost"
+          [class.app-btn--round]="collapsed()"
+          (click)="theme.toggle()"
           [attr.aria-label]="'Toggle theme'"
-        />
+        >
+          {{ theme.theme() === 'dark' ? 'Light' : 'Dark' }}
+        </button>
         <a routerLink="/settings" class="no-underline">
-          <p-button
-            icon="pi pi-cog"
-            [label]="collapsed() ? undefined : 'Settings'"
-            [text]="true"
-          />
+          <button type="button" class="app-btn app-btn--ghost" [class.app-btn--round]="collapsed()">
+            {{ collapsed() ? '⚙' : 'Settings' }}
+          </button>
         </a>
       </div>
     </aside>

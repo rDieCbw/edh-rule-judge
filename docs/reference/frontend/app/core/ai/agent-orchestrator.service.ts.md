@@ -1,12 +1,12 @@
 # `frontend/src/app/core/ai/agent-orchestrator.service.ts`
 
-Generated API reference. Symbols: **19**.
+Generated API reference. Symbols: **17**.
 
 ## Reverse call index (same-file)
 
 - `add` ← `AgentOrchestratorService.cancelTurn`, `AgentOrchestratorService.submitTurn`, `pickGlossaryRuleId`
 - `ambiguityFromClassify` ← `AgentOrchestratorService.submitTurn`
-- `answerJsonSchema` ← `produceStructuredJudgeAnswer`
+- `applyOverlay` ← `AgentOrchestratorService.submitTurn`
 - `auditRuleCoverage` ← `AgentOrchestratorService.submitTurn`
 - `begin` ← `AgentOrchestratorService.submitTurn`
 - `bind` ← `AgentOrchestratorService.submitTurn`
@@ -14,92 +14,99 @@ Generated API reference. Symbols: **19**.
 - `buildAmbiguityVsPlanPrompt` ← `AgentOrchestratorService.submitTurn`
 - `buildClarifyLocalizePrompt` ← `AgentOrchestratorService.submitTurn`
 - `buildFallbackInterpretationPlan` ← `AgentOrchestratorService.submitTurn`
+- `buildGameStateFromBoardExtract` ← `AgentOrchestratorService.submitTurn`
 - `buildHintTokenSet` ← `AgentOrchestratorService.submitTurn`
 - `buildJudgeSystemPrompt` ← `AgentOrchestratorService.submitTurn`
+- `buildNarrativeFromTrail` ← `AgentOrchestratorService.submitTurn`
 - `buildOutOfScopeLocalizePrompt` ← `AgentOrchestratorService.submitTurn`
 - `buildPhasedInterpretationPlanFromTrail` ← `AgentOrchestratorService.submitTurn`
+- `canResolveGameState` ← `AgentOrchestratorService.submitTurn`
 - `clarifyFallbackMessage` ← `AgentOrchestratorService.submitTurn`
 - `classify` ← `AgentOrchestratorService.submitTurn`
 - `collectGenerate` ← `AgentOrchestratorService.submitTurn`, `localizeOrFallback`
 - `collectGlossaryGrounding` ← `AgentOrchestratorService.submitTurn`
 - `collectText` ← `AgentOrchestratorService.submitTurn`
-- `collectTextWithMeta` ← `generateOnce`, `produceStructuredJudgeAnswer`
-- `degradeAnswerForCitationWarning` ← `produceStructuredJudgeAnswer`
+- `compactFinalObjects` ← `AgentOrchestratorService.submitTurn`
+- `decisiveHypotheses` ← `AgentOrchestratorService.submitTurn`
 - `delete` ← `AgentOrchestratorService.submitTurn`
 - `emit` ← `AgentOrchestratorService.submitTurn`, `begin`
 - `endSpan` ← `AgentOrchestratorService.submitTurn`
-- `enforceVerdictForCoverageRegime` ← `produceStructuredJudgeAnswer`
 - `ensureLoaded` ← `AgentOrchestratorService.submitTurn`
 - `ensureRemoteTools` ← `AgentOrchestratorService.submitTurn`
 - `execute` ← `AgentOrchestratorService.submitTurn`
 - `expandRulesClosure` ← `AgentOrchestratorService.submitTurn`
 - `extract` ← `AgentOrchestratorService.submitTurn`
 - `extractCitationsFromText` ← `AgentOrchestratorService.submitTurn`
+- `extractScryfallCardsFromResearch` ← `AgentOrchestratorService.submitTurn`
+- `extractThinkBlocks` ← `AgentOrchestratorService.submitTurn`
 - `filter` ← `AgentOrchestratorService.submitTurn`, `localizeOrFallback`, `pickGlossaryRuleId`
-- `filterCitationsToAllowed` ← `AgentOrchestratorService.submitTurn`, `produceStructuredJudgeAnswer`, `runTier`
+- `filterCitationsToAllowed` ← `AgentOrchestratorService.submitTurn`
+- `finalizeAuthoritativeCitations` ← `AgentOrchestratorService.submitTurn`
 - `find` ← `AgentOrchestratorService.submitTurn`
 - `finish` ← `AgentOrchestratorService.submitTurn`
 - `formatClosurePassagesWithRefs` ← `AgentOrchestratorService.submitTurn`
 - `formatResearchContext` ← `AgentOrchestratorService.submitTurn`
-- `generate` ← `AgentOrchestratorService.submitTurn`, `generateOnce`, `localizeOrFallback`, `produceStructuredJudgeAnswer`
-- `generateOnce` ← `produceStructuredJudgeAnswer`
+- `generate` ← `AgentOrchestratorService.submitTurn`, `localizeOrFallback`
 - `getLoadedModelId` ← `loadedModelId`
 - `glossaryLookupFound` ← `AgentOrchestratorService.submitTurn`
-- `has` ← `AgentOrchestratorService.isCancelled`, `AgentOrchestratorService.submitTurn`, `pickGlossaryRuleId`
+- `has` ← `AgentOrchestratorService.isCancelled`, `AgentOrchestratorService.submitTurn`, `extractScryfallCardsFromResearch`, `pickGlossaryRuleId`
 - `hashText` ← `AgentOrchestratorService.submitTurn`
 - `includes` ← `AgentOrchestratorService.submitTurn`, `collectGlossaryGrounding`
 - `indexStatus` ← `AgentOrchestratorService.submitTurn`
 - `isAllowedToolName` ← `AgentOrchestratorService.submitTurn`
-- `isArray` ← `parseArgsJson`
+- `isArray` ← `extractScryfallCardsFromResearch`, `parseArgsJson`
 - `isCancelled` ← `AgentOrchestratorService.submitTurn`
 - `isReady` ← `AgentOrchestratorService.submitTurn`
-- `join` ← `AgentOrchestratorService.submitTurn`, `collectText`, `collectTextWithMeta`, `formatResearchContext`, `localizeOrFallback`, `produceStructuredJudgeAnswer`
+- `join` ← `AgentOrchestratorService.submitTurn`, `collectText`, `collectTextWithMeta`, `formatResearchContext`, `localizeOrFallback`
 - `keys` ← `pickGlossaryRuleId`
 - `list` ← `AgentOrchestratorService.submitTurn`
 - `loadedModelId` ← `AgentOrchestratorService.submitTurn`
 - `localizeOrFallback` ← `AgentOrchestratorService.submitTurn`
-- `map` ← `AgentOrchestratorService.submitTurn`, `formatResearchContext`, `localizeOrFallback`, `pickGlossaryRuleId`, `produceStructuredJudgeAnswer`
+- `map` ← `AgentOrchestratorService.submitTurn`, `formatResearchContext`, `localizeOrFallback`, `pickGlossaryRuleId`
+- `mergeGameStateIntoAmbiguity` ← `AgentOrchestratorService.submitTurn`
 - `mergeSystemWithPassages` ← `AgentOrchestratorService.submitTurn`
 - `min` ← `AgentOrchestratorService.submitTurn`
 - `outOfScopeFallbackMessage` ← `AgentOrchestratorService.submitTurn`
+- `overlayAssumptionLines` ← `AgentOrchestratorService.submitTurn`
 - `parse` ← `parseArgsJson`
 - `parseAmbiguityVsPlanResult` ← `AgentOrchestratorService.submitTurn`
 - `parseAndValidateInterpretationPlan` ← `AgentOrchestratorService.submitTurn`
-- `parseAnswerResult` ← `produceStructuredJudgeAnswer`
 - `parseArgsJson` ← `AgentOrchestratorService.submitTurn`
 - `passagesToSystemMessage` ← `AgentOrchestratorService.submitTurn`
 - `pickGlossaryRuleId` ← `collectGlossaryGrounding`
 - `previewJson` ← `formatResearchContext`
-- `produceStructuredJudgeAnswer` ← `AgentOrchestratorService.submitTurn`
-- `push` ← `AgentOrchestratorService.submitTurn`, `collectGenerate`, `collectGlossaryGrounding`, `collectText`, `collectTextWithMeta`
+- `proposeCombatRolesHypothesis` ← `AgentOrchestratorService.submitTurn`
+- `push` ← `AgentOrchestratorService.submitTurn`, `collectGenerate`, `collectGlossaryGrounding`, `collectText`, `collectTextWithMeta`, `extractScryfallCardsFromResearch`
 - `putTurn` ← `AgentOrchestratorService.submitTurn`
 - `randomUUID` ← `AgentOrchestratorService.submitTurn`
 - `rejectImpossibleCombatRoleAssumptions` ← `AgentOrchestratorService.submitTurn`
-- `renderJudgeAnswerMarkdown` ← `produceStructuredJudgeAnswer`
+- `renderChronology` ← `AgentOrchestratorService.submitTurn`
+- `replaceJudgeCitationsMarkdown` ← `AgentOrchestratorService.submitTurn`
 - `resolveEntityBuckets` ← `AgentOrchestratorService.submitTurn`
+- `resolveSituational` ← `AgentOrchestratorService.submitTurn`
 - `retrieve` ← `AgentOrchestratorService.submitTurn`
 - `reverse` ← `AgentOrchestratorService.submitTurn`
 - `runningSpan` ← `AgentOrchestratorService.submitTurn`, `begin`
 - `runResearchCall` ← `AgentOrchestratorService.submitTurn`
-- `runTier` ← `produceStructuredJudgeAnswer`
-- `slice` ← `AgentOrchestratorService.submitTurn`, `produceStructuredJudgeAnswer`
+- `slice` ← `AgentOrchestratorService.submitTurn`
 - `some` ← `AgentOrchestratorService.submitTurn`, `collectGlossaryGrounding`
 - `startSpan` ← `AgentOrchestratorService.submitTurn`, `begin`
-- `stringify` ← `AgentOrchestratorService.submitTurn`, `produceStructuredJudgeAnswer`
-- `stripThinkTags` ← `AgentOrchestratorService.submitTurn`, `generateOnce`, `produceStructuredJudgeAnswer`
+- `startsWith` ← `AgentOrchestratorService.submitTurn`
+- `streamJudgeMarkdownAnswer` ← `AgentOrchestratorService.submitTurn`
+- `stringify` ← `AgentOrchestratorService.submitTurn`
 - `toFixed` ← `AgentOrchestratorService.submitTurn`
 - `toISOString` ← `AgentOrchestratorService.submitTurn`
 - `toLowerCase` ← `AgentOrchestratorService.submitTurn`, `collectGlossaryGrounding`, `pickGlossaryRuleId`
 - `trim` ← `AgentOrchestratorService.submitTurn`, `collectGlossaryGrounding`, `collectText`, `collectTextWithMeta`, `localizeOrFallback`, `pickGlossaryRuleId`
 - `uniqueRefs` ← `AgentOrchestratorService.submitTurn`
 - `upsert` ← `AgentOrchestratorService.submitTurn`, `emit`
-- `validateCitationsByTier` ← `produceStructuredJudgeAnswer`, `runTier`
+- `validateResolutionTrail` ← `AgentOrchestratorService.submitTurn`
 
 ## Symbols
 
 ### `AgentOrchestratorService`
 - **Kind:** class
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:103`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:123`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `@Injectable()`
@@ -107,7 +114,7 @@ Generated API reference. Symbols: **19**.
 
 ### `AgentOrchestratorService.submitTurn`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:117`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:137`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -121,6 +128,35 @@ Generated API reference. Symbols: **19**.
                 'get_card_rulings',
                 'search_cards',
               ].includes()`, `[
+            'HYPOTHESIS OVERLAY — resolution was simulated under explicit assumptions (not asserted board facts).',
+            ...overlayAssumptionLines(turnHypothesisOverlay).map(
+              (line) => `- ${line}`,
+            ),
+            'You MUST emit verdict Conditional and state these assumptions. Canonical GameState has no affirmed combat map.',
+          ].join()`, `[
+          'Resolver trail (authoritative mechanical steps — cite these rule refs):',
+          `outcome=${turnResolutionTrail.outcome}`,
+          turnResolutionTrail.answerSummary
+            ? `summary=${turnResolutionTrail.answerSummary}`
+            : '',
+          ...turnResolutionTrail.steps.map(
+            (s) =>
+              `- [${s.kind}] ${s.summary} refs=${s.ruleRefs.join(',') || '—'}`,
+          ),
+        ]
+          .filter()`, `[
+          'Resolver trail (authoritative mechanical steps — cite these rule refs):',
+          `outcome=${turnResolutionTrail.outcome}`,
+          turnResolutionTrail.answerSummary
+            ? `summary=${turnResolutionTrail.answerSummary}`
+            : '',
+          ...turnResolutionTrail.steps.map(
+            (s) =>
+              `- [${s.kind}] ${s.summary} refs=${s.ruleRefs.join(',') || '—'}`,
+          ),
+        ]
+          .filter(Boolean)
+          .join()`, `[
         buildJudgeSystemPrompt({
           language,
           tools,
@@ -131,6 +167,8 @@ Generated API reference. Symbols: **19**.
           insufficientReason: turnInsufficientReason,
           coverageCause: turnCoverageCause,
           interpretationPlan,
+          engineAnswered,
+          authoritativeChronology,
         }),
         researchBlock,
       ]
@@ -145,6 +183,8 @@ Generated API reference. Symbols: **19**.
           insufficientReason: turnInsufficientReason,
           coverageCause: turnCoverageCause,
           interpretationPlan,
+          engineAnswered,
+          authoritativeChronology,
         }),
         researchBlock,
       ]
@@ -152,7 +192,7 @@ Generated API reference. Symbols: **19**.
         .join()`, `[...trace.spans]
           .reverse()`, `[...trace.spans]
           .reverse()
-          .find()`, `[req.message, ...englishCanonicals].join()`, `allowedTools.has()`, `ambiguityFromClassify()`, `answerToolNames.add()`, `answerToolNames.has()`, `assistantMessage.trim()`, `async function* (
+          .find()`, `[req.message, ...englishCanonicals].join()`, `allowedCitationRefs.add()`, `allowedTools.has()`, `ambiguityFromClassify()`, `answerToolNames.add()`, `answerToolNames.has()`, `applyOverlay()`, `assistantMessage.trim()`, `async function* (
         this: AgentOrchestratorService,
         call: { name: string; args: Record<string, unknown> },
         phase: 'glossary' | 'cards' | 'other',
@@ -284,19 +324,59 @@ Generated API reference. Symbols: **19**.
           }),
         );
       } else if (assistantMessage.trim()) {
-        const finalAnswerBody = stripThinkTags(assistantMessage);
-        if (answerCitations.length === 0) {
-          answerCitations = extractCitationsFromText(finalAnswerBody);
+        if (!doneFinalText) {
+          const splitBody = extractThinkBlocks(assistantMessage).remainder;
+          let finalAnswerBody = splitBody || assistantMessage;
+          if (answerCitations.length === 0) {
+            answerCitations = extractCitationsFromText(finalAnswerBody);
+          }
+          // Trail ∩ injected − omitted is citation SoT when engine answered.
+          if (turnResolutionTrail?.citedRuleRefs.length) {
+            for (const ref of turnResolutionTrail.citedRuleRefs) {
+              allowedCitationRefs.add(ref);
+              allowedCitationRefs.add(`CR ${ref}`);
+            }
+            if (injectedRuleRefs.length > 0) {
+              answerCitations = finalizeAuthoritativeCitations({
+                trailCitedRuleRefs: turnResolutionTrail.citedRuleRefs.filter(
+                  (r) => r !== '500.1',
+                ),
+                llmCitations: answerCitations,
+                injectedRuleRefs,
+                omittedPinRefs: turnOmittedPinRefs,
+              });
+            } else {
+              answerCitations = uniqueRefs([
+                ...turnResolutionTrail.citedRuleRefs.map((r) =>
+                  r.startsWith('CR') ? r : `CR ${r}`,
+                ),
+                ...answerCitations,
+              ]);
+              answerCitations = filterCitationsToAllowed(
+                answerCitations,
+                allowedCitationRefs,
+              );
+            }
+          } else {
+            answerCitations = filterCitationsToAllowed(
+              answerCitations,
+              allowedCitationRefs,
+            );
+          }
+          finalAnswerBody = replaceJudgeCitationsMarkdown(
+            finalAnswerBody,
+            answerCitations,
+          );
+          assistantMessage = finalAnswerBody;
         }
-        answerCitations = filterCitationsToAllowed(
-          answerCitations,
-          allowedCitationRefs,
-        );
+        doneFinalText = assistantMessage;
         const citationWarning =
-          finishCitationWarning ??
-          (answerCitations.length === 0 && turnScope === 'local'
-            ? 'no_citations_extracted'
-            : null);
+          answerKind === 'clarify'
+            ? null
+            : (finishCitationWarning ??
+              (answerCitations.length === 0 && turnScope === 'local'
+                ? 'no_citations_extracted'
+                : null));
 
         const existingGen = [...trace.spans]
           .reverse()
@@ -305,10 +385,11 @@ Generated API reference. Symbols: **19**.
               s.name === 'llm_generate_answer' && s.status === 'completed',
           );
         const detailExtra = {
-          length: finalAnswerBody.length,
+          length: assistantMessage.length,
           citations: answerCitations,
           cancelled,
           source: 'llm',
+          stream: true,
           regime: turnCoverageRegime,
           coverageRegime: turnCoverageRegime,
           insufficientReason: turnInsufficientReason ?? null,
@@ -316,22 +397,19 @@ Generated API reference. Symbols: **19**.
           questionKind: turnQuestionKind,
           scope: turnScope,
           citationWarning,
+          answerKind,
           purpose: 'answer',
           verdict: structuredVerdict,
-          answerSource: answerSource ?? 'markdown_fallback',
-          // Plain JSON answer field when structured; not ## Verdict Markdown.
-          answer:
-            answerSource === 'structured_json' && structuredAnswerBody
-              ? structuredAnswerBody
-              : finalAnswerBody || assistantMessage,
-          renderedMarkdown: finalAnswerBody || assistantMessage,
+          answerSource: answerSource ?? 'markdown_stream',
+          answer: structuredAnswerBody ?? assistantMessage,
+          renderedMarkdown: assistantMessage,
           degraded: answerDegraded,
           degradedReason: answerDegradedReason,
         };
         if (existingGen) {
           yield emit({
             ...existingGen,
-            summary: `Answer ${finalAnswerBody.length} chars, ${answerCitations.length} citations`,
+            summary: `Answer ${assistantMessage.length} chars, ${answerCitations.length} citations`,
             detail: {
               ...existingGen.detail,
               ...detailExtra,
@@ -342,13 +420,13 @@ Generated API reference. Symbols: **19**.
           const open = yield* begin(
             'llm_generate_answer',
             'done',
-            `Answer ${finalAnswerBody.length} chars, ${answerCitations.length} citations`,
+            `Answer ${assistantMessage.length} chars, ${answerCitations.length} citations`,
             { purpose: 'answer' },
           );
           yield emit(
             endSpan(open, {
               ok: true,
-              summary: `Answer ${finalAnswerBody.length} chars, ${answerCitations.length} citations`,
+              summary: `Answer ${assistantMessage.length} chars, ${answerCitations.length} citations`,
               detail: detailExtra,
             }),
           );
@@ -372,6 +450,7 @@ Generated API reference. Symbols: **19**.
           coverageCause: turnCoverageCause,
           questionKind: turnQuestionKind,
           trace: finished,
+          processingResult: turnProcessingResult ?? undefined,
         });
       } catch {
         // Persistence must not break the turn stream.
@@ -385,8 +464,13 @@ Generated API reference. Symbols: **19**.
         };
         return;
       }
-      yield { type: 'done', turnId, cancelled };
-    }.bind()`, `auditRuleCoverage()`, `begin()`, `buildAmbiguityVsPlanPrompt()`, `buildClarifyLocalizePrompt()`, `buildFallbackInterpretationPlan()`, `buildHintTokenSet()`, `buildJudgeSystemPrompt()`, `buildOutOfScopeLocalizePrompt()`, `buildPhasedInterpretationPlanFromTrail()`, `calls.map()`, `cardCalls.map()`, `cardCalls.push()`, `cardName.trim()`, `cardName.trim().toLowerCase()`, `clarifyFallbackMessage()`, `closure.expansionTrail.slice()`, `closure.ruleSet.map()`, `closureRefKeys.has()`, `collectGenerate()`, `collectGlossaryGrounding()`, `collectText()`, `crypto.randomUUID()`, `emit()`, `endSpan()`, `englishCanonicals.includes()`, `entities.researchCalls.map()`, `entities.researchCalls.some()`, `events
+      yield {
+        type: 'done',
+        turnId,
+        cancelled,
+        ...(doneFinalText ? { finalText: doneFinalText } : {}),
+      };
+    }.bind()`, `auditRuleCoverage()`, `begin()`, `buildAmbiguityVsPlanPrompt()`, `buildClarifyLocalizePrompt()`, `buildFallbackInterpretationPlan()`, `buildGameStateFromBoardExtract()`, `buildHintTokenSet()`, `buildJudgeSystemPrompt()`, `buildNarrativeFromTrail()`, `buildOutOfScopeLocalizePrompt()`, `buildPhasedInterpretationPlanFromTrail()`, `built.state.meta.unknownSlots.map()`, `calls.map()`, `canResolveGameState()`, `cardCalls.map()`, `cardCalls.push()`, `cardName.trim()`, `cardName.trim().toLowerCase()`, `clarifyFallbackMessage()`, `closure.expansionTrail.slice()`, `closure.ruleSet.map()`, `closureRefKeys.has()`, `collectGenerate()`, `collectGlossaryGrounding()`, `collectText()`, `compactFinalObjects()`, `crypto.randomUUID()`, `decisiveHypotheses()`, `emit()`, `endSpan()`, `englishCanonicals.includes()`, `entities.researchCalls.map()`, `entities.researchCalls.some()`, `events
           .filter(
             (e): e is Extract<GenerateEvent, { type: 'token' }> =>
               e.type === 'token',
@@ -398,7 +482,7 @@ Generated API reference. Symbols: **19**.
               e.type === 'token',
           )
           .map()`, `events
-          .filter()`, `events.filter()`, `events.find()`, `expandRulesClosure()`, `extractCitationsFromText()`, `filterCitationsToAllowed()`, `finish()`, `formatClosurePassagesWithRefs()`, `formatResearchContext()`, `glossaryHits.add()`, `glossaryHits.has()`, `glossaryLookupFound()`, `glossaryRuleIds.slice()`, `hashText()`, `intent.confidence.toFixed()`, `inventoryDescriptors.filter()`, `inventoryDescriptors.map()`, `inventoryNames.filter()`, `inventoryNames.includes()`, `isAllowedToolName()`, `kw.trim()`, `kw.trim().toLowerCase()`, `loadedModelId()`, `localizeOrFallback()`, `mergeSystemWithPassages()`, `messages.push()`, `n.ruleRef.toLowerCase()`, `new Date().toISOString()`, `omittedPinRefs.join()`, `outOfScopeFallbackMessage()`, `p.ruleRef.toLowerCase()`, `parseAmbiguityVsPlanResult()`, `parseAndValidateInterpretationPlan()`, `parseArgsJson()`, `pass.finalRuleSet.map()`, `passageIds.push()`, `passages
+          .filter()`, `events.filter()`, `events.find()`, `expandRulesClosure()`, `extractCitationsFromText()`, `extractScryfallCardsFromResearch()`, `extractThinkBlocks()`, `filterCitationsToAllowed()`, `finalizeAuthoritativeCitations()`, `finish()`, `formatClosurePassagesWithRefs()`, `formatResearchContext()`, `gate.decisiveSlots.map()`, `glossaryHits.add()`, `glossaryHits.has()`, `glossaryLookupFound()`, `glossaryRuleIds.slice()`, `hashText()`, `intent.confidence.toFixed()`, `inventoryDescriptors.filter()`, `inventoryDescriptors.map()`, `inventoryNames.filter()`, `inventoryNames.includes()`, `isAllowedToolName()`, `kw.trim()`, `kw.trim().toLowerCase()`, `loadedModelId()`, `localizeOrFallback()`, `mergeGameStateIntoAmbiguity()`, `mergeSystemWithPassages()`, `messages.push()`, `n.ruleRef.toLowerCase()`, `new Date().toISOString()`, `omittedPinRefs.join()`, `outOfScopeFallbackMessage()`, `overlayAssumptionLines()`, `overlayAssumptionLines(turnHypothesisOverlay).map()`, `p.ruleRef.toLowerCase()`, `parseAmbiguityVsPlanResult()`, `parseAndValidateInterpretationPlan()`, `parseArgsJson()`, `pass.finalRuleSet.map()`, `passageIds.push()`, `passages
                       .map((p) => p.ruleRef)
                       .filter()`, `passages
                       .map((p) => p.ruleRef)
@@ -410,15 +494,15 @@ Generated API reference. Symbols: **19**.
                     .map()`, `passages
               .map((p) => p.ruleRef)
               .filter()`, `passages
-              .map()`, `passages.filter()`, `passages.map()`, `passagesToSystemMessage()`, `produceStructuredJudgeAnswer()`, `rejectImpossibleCombatRoleAssumptions()`, `researchResults.push()`, `resolution.keywordsToEnsure.filter()`, `resolveEntityBuckets()`, `ruleSetNodes.map()`, `runResearchCall()`, `runningSpan()`, `startSpan()`, `stripThinkTags()`, `term.trim()`, `term.trim().toLowerCase()`, `this.cancelled.delete()`, `this.db.putTurn()`, `this.discovery.ensureRemoteTools()`, `this.entityExtract.extract()`, `this.executor.execute()`, `this.intent.classify()`, `this.isCancelled()`, `this.rag.indexStatus()`, `this.rag.retrieve()`, `this.registry
+              .map()`, `passages.filter()`, `passages.map()`, `passagesToSystemMessage()`, `proposeCombatRolesHypothesis()`, `r.startsWith()`, `rejectImpossibleCombatRoleAssumptions()`, `renderChronology()`, `replaceJudgeCitationsMarkdown()`, `researchResults.push()`, `resolution.keywordsToEnsure.filter()`, `resolveEntityBuckets()`, `resolveSituational()`, `ruleSetNodes.map()`, `runResearchCall()`, `runningSpan()`, `s.ruleRefs.join()`, `startSpan()`, `streamJudgeMarkdownAnswer()`, `term.trim()`, `term.trim().toLowerCase()`, `this.cancelled.delete()`, `this.db.putTurn()`, `this.discovery.ensureRemoteTools()`, `this.entityExtract.extract()`, `this.executor.execute()`, `this.intent.classify()`, `this.isCancelled()`, `this.rag.indexStatus()`, `this.rag.retrieve()`, `this.registry
         .list()`, `this.registry
         .list()
-        .filter()`, `this.registry.list()`, `this.registry.list().map()`, `this.rulesGraph.ensureLoaded()`, `this.runtime.generate()`, `this.runtime.isReady()`, `toolTrace.push()`, `tools.map()`, `tools.some()`, `toolsListed.map()`, `trace.finish()`, `trace.upsert()`, `uniqueRefs()`
+        .filter()`, `this.registry.list()`, `this.registry.list().map()`, `this.rulesGraph.ensureLoaded()`, `this.runtime.generate()`, `this.runtime.isReady()`, `toolTrace.push()`, `tools.map()`, `tools.some()`, `toolsListed.map()`, `trace.finish()`, `trace.upsert()`, `trailCheck.reasons.join()`, `turnGameState.meta.unknownSlots.map()`, `turnGameState?.meta.unknownSlots.map()`, `turnRequiredChecks.filter()`, `turnResolutionTrail.citedRuleRefs.filter()`, `turnResolutionTrail.citedRuleRefs.map()`, `turnResolutionTrail.steps.map()`, `uniqueRefs()`, `validateResolutionTrail()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `AgentOrchestratorService.cancelTurn`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1864`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2656`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -429,7 +513,7 @@ Generated API reference. Symbols: **19**.
 
 ### `AgentOrchestratorService.isCancelled`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1868`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2660`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -440,7 +524,7 @@ Generated API reference. Symbols: **19**.
 
 ### `emit`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:122`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:142`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -451,7 +535,7 @@ Generated API reference. Symbols: **19**.
 
 ### `begin`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:128`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:148`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -465,7 +549,7 @@ Generated API reference. Symbols: **19**.
 
 ### `loadedModelId`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1873`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2665`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -476,7 +560,7 @@ Generated API reference. Symbols: **19**.
 
 ### `localizeOrFallback`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1882`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2674`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -508,7 +592,7 @@ Generated API reference. Symbols: **19**.
 
 ### `parseArgsJson`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1908`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2700`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -519,7 +603,7 @@ Generated API reference. Symbols: **19**.
 
 ### `formatResearchContext`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1920`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2712`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -533,9 +617,24 @@ Generated API reference. Symbols: **19**.
 - **Calls:** `lines.join()`, `previewJson()`, `results.map()`
 - **Called by:** `AgentOrchestratorService.submitTurn`
 
+### `extractScryfallCardsFromResearch`
+- **Kind:** function
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2734`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `results`: `{
+    name: string;
+    ok: boolean;
+    result?: unknown;
+  }[]`
+- **Returns:** `ScryfallCardLike[]`
+- **Calls:** `Array.isArray()`, `cardTools.has()`, `out.push()`
+- **Called by:** `AgentOrchestratorService.submitTurn`
+
 ### `collectGlossaryGrounding`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1942`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2779`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -552,7 +651,7 @@ Generated API reference. Symbols: **19**.
 
 ### `pickGlossaryRuleId`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:1984`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2821`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -578,7 +677,7 @@ Generated API reference. Symbols: **19**.
 
 ### `glossaryLookupFound`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2019`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2856`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -589,7 +688,7 @@ Generated API reference. Symbols: **19**.
 
 ### `collectGenerate`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2026`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2863`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -600,7 +699,7 @@ Generated API reference. Symbols: **19**.
 
 ### `collectText`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2036`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2873`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -611,82 +710,11 @@ Generated API reference. Symbols: **19**.
 
 ### `collectTextWithMeta`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2048`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2885`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
   - `iterable`: `AsyncIterable<GenerateEvent>`
 - **Returns:** `Promise<{ text: string; finishReason: string | null }>`
 - **Calls:** `parts.join('').trim()`, `parts.join()`, `parts.push()`
-- **Called by:** `produceStructuredJudgeAnswer`, `generateOnce`
-
-### `produceStructuredJudgeAnswer`
-- **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2069`
-- **Export:** no
-- **Visibility:** public
-- **Parameters:**
-  - `input`: `{
-  runtime: LocalAiRuntimePort;
-  messages: ChatMessage[];
-  queryText: string;
-  englishCanonicals: string[];
-  glossarySeeds: string[];
-  seeds: string[];
-  ruleSetNodes: RulesGraphNode[];
-  reachByRef: Record<string, RuleReachKind>;
-  requiredChecks: string[];
-  allowedCitationRefs: Set<string>;
-  scope: AuditorScope;
-  coverageRegime: CoverageRegime;
-  insufficientReason?: InsufficientReason;
-}`
-- **Returns:** `Promise<{
-  markdown: string;
-  payload: JudgeAnswerPayload;
-  citations: string[];
-  citationWarning: string | null;
-  /** Unchanged from auditor input — never rewritten for parse/cite failures. */
-  coverageRegime: CoverageRegime;
-  insufficientReason?: InsufficientReason;
-  degraded: boolean;
-  degradedReason: DegradedReason | null;
-  answerSource: 'structured_json' | 'markdown_fallback';
-  finishReason: string | null;
-}>`
-- **Calls:** `JSON.stringify()`, `[
-          'Revise the judge answer as JSON with the same schema.',
-          'You MUST explicitly apply and cite:',
-          mustCite.join(', '),
-          'State state-based actions between combat damage steps when those rules apply.',
-          'verdict must be Conditional if any required check cannot be grounded.',
-          '',
-          'Prior JSON:',
-          JSON.stringify(payload),
-        ].join()`, `[
-      ...input.requiredChecks.map((r) => `CR ${r}`),
-      ...tier.coreRefs.map((r) => `CR ${r}`),
-    ].slice()`, `answerJsonSchema()`, `collectTextWithMeta()`, `degradeAnswerForCitationWarning()`, `enforceVerdictForCoverageRegime()`, `filterCitationsToAllowed()`, `generateOnce()`, `input.requiredChecks.map()`, `input.runtime.generate()`, `mustCite.join()`, `parseAnswerResult()`, `renderJudgeAnswerMarkdown()`, `runTier()`, `stripThinkTags()`, `tier.coreRefs.map()`, `validateCitationsByTier()`
-- **Called by:** `AgentOrchestratorService.submitTurn`
-
-### `generateOnce`
-- **Kind:** const-fn
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2097`
-- **Export:** no
-- **Visibility:** public
-- **Parameters:**
-  - `messages`: `ChatMessage[]`
-- **Returns:** `Promise<{ raw: string; finishReason: string | null }>`
-- **Calls:** `collectTextWithMeta()`, `input.runtime.generate()`, `stripThinkTags()`
-- **Called by:** `produceStructuredJudgeAnswer`
-
-### `runTier`
-- **Kind:** const-fn
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2160`
-- **Export:** no
-- **Visibility:** public
-- **Parameters:**
-  - `citations`: `string[]`
-- **Returns:** `unknown`
-- **Calls:** `filterCitationsToAllowed()`, `validateCitationsByTier()`
-- **Called by:** `produceStructuredJudgeAnswer`
+- **Called by:** see module reverse index / flow diagrams

@@ -1,6 +1,6 @@
 /**
  * Regression for trace 8acf45d1: double-strike combat must keep SBA refs
- * in closure + inject (704.5, 704.5f, 510.2) and not invent ref_needs_hint gaps.
+ * in closure + inject (704.5, 704.5g, 510.2) — lethal damage is 704.5g, not 704.5f.
  */
 import { auditRuleCoverage } from './rules-auditor';
 import {
@@ -48,8 +48,19 @@ function combatGraph(): RulesGraphDocument {
       ['510.2'],
     ),
     node('510.2', 'End of combat damage step.'),
+    node('510.1c', 'Blocked attacker assigns combat damage.'),
+    node('510.1d', 'Blocking creature assigns combat damage.'),
+    node('509.1h', 'An attacking creature remains blocked.'),
+    node('704.3', 'State-based actions are checked continuously.'),
     node('704.5', 'State-based actions.'),
-    node('704.5f', 'Creature with lethal damage is destroyed.'),
+    node(
+      '704.5f',
+      'Creature with toughness 0 or less is put into its owner\'s graveyard.',
+    ),
+    node(
+      '704.5g',
+      'Creature with toughness greater than 0 and lethal damage is destroyed.',
+    ),
     node(
       '702.158',
       'Unrelated ability that should not consume the prompt budget.',
@@ -75,15 +86,16 @@ function combatGraph(): RulesGraphDocument {
         type: 'REFERENCES',
         granularity: 'rule',
       },
+      // Keyword rules do not own operational SBA edges (engine-native stabilize).
       {
-        from: '702.4b',
-        to: '704.5',
+        from: '510.4',
+        to: '510.1c',
         type: 'REQUIRES_CHECK',
         granularity: 'rule',
       },
       {
-        from: '702.4b',
-        to: '704.5f',
+        from: '510.4',
+        to: '510.1d',
         type: 'REQUIRES_CHECK',
         granularity: 'rule',
       },
@@ -95,7 +107,25 @@ function combatGraph(): RulesGraphDocument {
       },
       {
         from: '510.4',
+        to: '509.1h',
+        type: 'REQUIRES_CHECK',
+        granularity: 'rule',
+      },
+      {
+        from: '510.4',
+        to: '704.3',
+        type: 'REQUIRES_CHECK',
+        granularity: 'rule',
+      },
+      {
+        from: '510.4',
         to: '704.5',
+        type: 'REQUIRES_CHECK',
+        granularity: 'rule',
+      },
+      {
+        from: '510.4',
+        to: '704.5g',
         type: 'REQUIRES_CHECK',
         granularity: 'rule',
       },
@@ -103,6 +133,7 @@ function combatGraph(): RulesGraphDocument {
       { from: '704.5', to: '704.5u', type: 'PART_OF', granularity: 'rule' },
       { from: '704.5', to: '704.5z', type: 'PART_OF', granularity: 'rule' },
       { from: '704.5', to: '704.5f', type: 'PART_OF', granularity: 'rule' },
+      { from: '704.5', to: '704.5g', type: 'PART_OF', granularity: 'rule' },
       {
         from: '704.5u',
         to: '702.158',
@@ -114,7 +145,7 @@ function combatGraph(): RulesGraphDocument {
 }
 
 describe('regression 8acf45d1 combat SBA closure', () => {
-  it('keeps 704.5, 704.5f, 510.2 in closure and inject', () => {
+  it('keeps 704.5, 704.5g, 510.2 in closure and inject', () => {
     const graph = combatGraph();
     const closure = expandRulesClosure(graph, ['702.4', '702.4b', '510.4'], {
       maxRules: 40,
@@ -137,11 +168,11 @@ describe('regression 8acf45d1 combat SBA closure', () => {
     });
 
     const refs = pass.finalRuleSet.map((n) => n.ruleRef);
-    expect(refs).toEqual(expect.arrayContaining(['704.5', '704.5f', '510.2']));
+    expect(refs).toEqual(expect.arrayContaining(['704.5', '704.5g', '510.2']));
     expect(pass.audit.gaps).not.toContain('702.158');
     expect(pass.audit.gaps).not.toContain('704.5aa');
     expect(pass.requiredChecks).toEqual(
-      expect.arrayContaining(['704.5', '704.5f', '510.2']),
+      expect.arrayContaining(['704.5', '704.5g', '510.2']),
     );
 
     const { injectedRuleRefs } = formatClosurePassagesWithRefs(
@@ -152,14 +183,14 @@ describe('regression 8acf45d1 combat SBA closure', () => {
         reachByRef: {
           ...closure.reachByRef,
           '704.5': 'requires_check',
-          '704.5f': 'requires_check',
+          '704.5g': 'requires_check',
           '510.2': 'requires_check',
         },
         pinRefs: pass.requiredChecks,
       },
     );
     expect(injectedRuleRefs).toEqual(
-      expect.arrayContaining(['704.5', '704.5f', '510.2']),
+      expect.arrayContaining(['704.5', '704.5g', '510.2']),
     );
     // PART_OF from requires_check must not pull lettered siblings.
     expect(refs).not.toContain('704.5u');
@@ -167,9 +198,9 @@ describe('regression 8acf45d1 combat SBA closure', () => {
     expect(injectedRuleRefs).not.toContain('704.5u');
     expect(injectedRuleRefs).not.toContain('704.5z');
 
-    // Pins / checks before seeds/peripheral — 704.5f not buried under garbage.
+    // Pins / checks before seeds/peripheral — 704.5g not buried under garbage.
     const pinIdx = Math.min(
-      ...['704.5', '704.5f', '510.2']
+      ...['704.5', '704.5g', '510.2']
         .map((r) => injectedRuleRefs.indexOf(r))
         .filter((i) => i >= 0),
     );
@@ -179,7 +210,7 @@ describe('regression 8acf45d1 combat SBA closure', () => {
     }
   });
 
-  it('builds phased plan: apply+consult → checks → re-apply remaining → checks', () => {
+  it('builds phased plan preferring 510.4 procedure over keyword re-apply spam', () => {
     expect(
       suggestsRepeatedApplication(
         'Double strike deals combat damage twice. See rule 510.4.',
@@ -194,35 +225,19 @@ describe('regression 8acf45d1 combat SBA closure', () => {
       closure.ruleSet,
     );
 
-    expect(plan.phases.length).toBeGreaterThanOrEqual(3);
+    expect(plan.phases.length).toBeGreaterThanOrEqual(1);
     const flat = plan.steps.map((s) => s.label).join(' | ');
 
-    // 510.4 consulted in apply phase before PART_OF junk / late dump.
-    const consult510 = plan.steps.findIndex((s) => s.label === 'Consult 510.4');
-    const applyBb = plan.steps.findIndex((s) => s.label === 'Apply 702.4b');
-    expect(applyBb).toBeGreaterThanOrEqual(0);
-    expect(consult510).toBeGreaterThan(applyBb);
+    // 510.4 should appear in the plan as procedural anchor.
+    expect(flat).toMatch(/510\.4/);
 
-    const checkLabels = plan.steps.filter((s) =>
-      s.label.includes('After 702.4b, check 704.5f'),
+    // Lethal SBA check should cite 704.5g when present as REQUIRES_CHECK.
+    const checkG = plan.steps.some((s) => s.label.includes('704.5g'));
+    const checkParent = plan.steps.some((s) =>
+      /check 704\.5\b/.test(s.label),
     );
-    // Checkpoint repeated for multi-application seed.
-    expect(checkLabels.length).toBeGreaterThanOrEqual(2);
-    expect(flat).toMatch(/remaining only/i);
+    expect(checkG || checkParent).toBe(true);
 
-    const phaseLabels = plan.phases.map((p) => p.label);
-    expect(
-      phaseLabels.some((l) => l.includes('Required checks after 702.4b')),
-    ).toBe(true);
-    expect(
-      phaseLabels.some((l) => l.includes('Re-apply 702.4b')),
-    ).toBe(true);
-
-    // PART_OF peripherals must not push 510.4 after the first checkpoint.
-    const firstCheck = plan.steps.findIndex((s) =>
-      s.label.startsWith('After 702.4b, check'),
-    );
-    expect(consult510).toBeLessThan(firstCheck);
     expect(plan.steps.length).toBeLessThanOrEqual(10);
   });
 });

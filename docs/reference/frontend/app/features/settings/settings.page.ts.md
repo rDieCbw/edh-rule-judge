@@ -12,31 +12,31 @@ Generated API reference. Symbols: **13**.
 - `lastIndexError` ← `SettingsPage.ragError`
 - `list` ← `SettingsPage.ngOnInit`, `SettingsPage.retrySetup`
 - `loadDefaultEmbeddingModel` ← `SettingsPage.forceReindex`
-- `phase` ← `SettingsPage.bootstrapLabel`, `SettingsPage.bootstrapSeverity`
+- `phase` ← `SettingsPage.bootstrapLabel`, `SettingsPage.bootstrapTagClass`
 - `refreshRagStatus` ← `SettingsPage.forceReindex`, `SettingsPage.ngOnInit`, `SettingsPage.retrySetup`
 - `refreshWebGpu` ← `SettingsPage.ngOnInit`
 - `retry` ← `SettingsPage.retrySetup`
 - `round` ← `SettingsPage.bootstrapProgressPercent`, `SettingsPage.ragProgressPercent`
 - `set` ← `SettingsPage.forceReindex`, `SettingsPage.ngOnInit`, `SettingsPage.refreshRagStatus`, `SettingsPage.retrySetup`
-- `webGpuOk` ← `SettingsPage.webGpuLabel`, `SettingsPage.webGpuSeverity`
+- `webGpuOk` ← `SettingsPage.webGpuLabel`, `SettingsPage.webGpuTagClass`
 
 ## Symbols
 
 ### `SettingsPage`
 - **Kind:** class
-- **File:** `frontend/src/app/features/settings/settings.page.ts:24`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:20`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `@Component({
   selector: 'app-settings-page',
-  imports: [AsyncPipe, Button, Card, ProgressBar, RouterLink, Tag],
+  imports: [AsyncPipe, RouterLink],
   templateUrl: './settings.page.html',
 })`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `SettingsPage.ngOnInit`
 - **Kind:** method
-- **File:** `frontend/src/app/features/settings/settings.page.ts:53`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:49`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -46,7 +46,7 @@ Generated API reference. Symbols: **13**.
 
 ### `SettingsPage.retrySetup`
 - **Kind:** method
-- **File:** `frontend/src/app/features/settings/settings.page.ts:59`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:55`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
@@ -56,7 +56,7 @@ Generated API reference. Symbols: **13**.
 
 ### `SettingsPage.forceReindex`
 - **Kind:** method
-- **File:** `frontend/src/app/features/settings/settings.page.ts:65`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:61`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
@@ -66,7 +66,7 @@ Generated API reference. Symbols: **13**.
 
 ### `SettingsPage.unload`
 - **Kind:** method
-- **File:** `frontend/src/app/features/settings/settings.page.ts:78`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:74`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
@@ -74,19 +74,19 @@ Generated API reference. Symbols: **13**.
 - **Calls:** `this.models.disposeAll()`
 - **Called by:** see module reverse index / flow diagrams
 
-### `SettingsPage.webGpuSeverity`
+### `SettingsPage.webGpuTagClass`
 - **Kind:** method
-- **File:** `frontend/src/app/features/settings/settings.page.ts:82`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:78`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
-- **Returns:** `'success' | 'danger' | 'warn'`
+- **Returns:** `string`
 - **Calls:** `this.models.webGpuOk()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `SettingsPage.webGpuLabel`
 - **Kind:** method
-- **File:** `frontend/src/app/features/settings/settings.page.ts:90`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:86`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
@@ -96,7 +96,7 @@ Generated API reference. Symbols: **13**.
 
 ### `SettingsPage.bootstrapProgressPercent`
 - **Kind:** method
-- **File:** `frontend/src/app/features/settings/settings.page.ts:98`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:94`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
@@ -106,7 +106,7 @@ Generated API reference. Symbols: **13**.
 
 ### `SettingsPage.ragProgressPercent`
 - **Kind:** method
-- **File:** `frontend/src/app/features/settings/settings.page.ts:102`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:98`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
@@ -116,7 +116,7 @@ Generated API reference. Symbols: **13**.
 
 ### `SettingsPage.ragError`
 - **Kind:** method
-- **File:** `frontend/src/app/features/settings/settings.page.ts:106`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:102`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
@@ -124,19 +124,19 @@ Generated API reference. Symbols: **13**.
 - **Calls:** `this.rag.lastIndexError()`
 - **Called by:** see module reverse index / flow diagrams
 
-### `SettingsPage.bootstrapSeverity`
+### `SettingsPage.bootstrapTagClass`
 - **Kind:** method
-- **File:** `frontend/src/app/features/settings/settings.page.ts:110`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:106`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
-- **Returns:** `'success' | 'danger' | 'warn' | 'info'`
+- **Returns:** `string`
 - **Calls:** `this.bootstrap.phase()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `SettingsPage.bootstrapLabel`
 - **Kind:** method
-- **File:** `frontend/src/app/features/settings/settings.page.ts:123`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:119`
 - **Export:** no
 - **Visibility:** protected
 - **Parameters:** *(none)*
@@ -146,7 +146,7 @@ Generated API reference. Symbols: **13**.
 
 ### `SettingsPage.refreshRagStatus`
 - **Kind:** method
-- **File:** `frontend/src/app/features/settings/settings.page.ts:136`
+- **File:** `frontend/src/app/features/settings/settings.page.ts:132`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:** *(none)*

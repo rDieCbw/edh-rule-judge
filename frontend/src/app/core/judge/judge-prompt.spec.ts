@@ -29,8 +29,10 @@ describe('judge-prompt', () => {
     expect(prompt).toContain('detected: es — Spanish');
     expect(prompt).toContain(SOURCE_PRIORITY.join(' > '));
     expect(prompt).toContain('Never invent');
+    expect(prompt).toContain('Output format (streamed Markdown — no JSON)');
+    expect(prompt).toContain('## Verdict');
     expect(prompt).toContain(
-      'Write exactly one of: Confirmed, Conditional, Insufficient.',
+      'exactly one of Confirmed, Conditional, Insufficient',
     );
     expect(prompt).toContain('Do not use Commander Spellbook');
   });
@@ -59,5 +61,47 @@ describe('judge-prompt', () => {
     const prompt = buildCitationsExtractPrompt('## Citations\n- CR 100.1a\n');
     expect(prompt).toContain('CR 100.1a');
     expect(prompt).toContain('Return ONLY JSON');
+  });
+
+  it('injects AUTHORITATIVE RESOLUTION and omits interpretation plan when engineAnswered', () => {
+    const prompt = buildJudgeSystemPrompt({
+      language: { code: 'en', displayName: 'English', confidence: 1 },
+      tools: [],
+      assumptions: [],
+      includeSpellbook: false,
+      coverageRegime: 'insufficient',
+      insufficientReason: 'pathological_state',
+      engineAnswered: true,
+      interpretationPlan: {
+        steps: [
+          { label: 'Apply 702.4', ruleRefs: ['702.4'] },
+          { label: 'Check 704.5g', ruleRefs: ['704.5g'] },
+        ],
+        phases: [
+          {
+            id: 'combat',
+            label: 'Combat',
+            steps: [{ label: 'Apply 702.4', ruleRefs: ['702.4'] }],
+          },
+        ],
+      },
+    });
+    expect(prompt).toContain('AUTHORITATIVE RESOLUTION RESULT');
+    expect(prompt).toContain('Never treat citation incompleteness');
+    expect(prompt).toContain('MAY emit verdict Confirmed');
+    expect(prompt).toContain('Zero damage assignments');
+    expect(prompt).toContain('CR 509.1h');
+    expect(prompt).toContain('CR 510.1c');
+    expect(prompt).toContain('## Answer: explain WHY');
+    expect(prompt).toContain('Do NOT list damage amounts');
+    expect(prompt).not.toContain('MUST emit verdict Insufficient');
+    expect(prompt).not.toContain(
+      'MUST emit verdict Conditional (not Insufficient)',
+    );
+    expect(prompt).not.toContain('Apply 702.4');
+    expect(prompt).not.toContain('Phased interpretation plan');
+    expect(prompt).not.toContain(
+      'answer: ordered resolution steps (what happens when)',
+    );
   });
 });

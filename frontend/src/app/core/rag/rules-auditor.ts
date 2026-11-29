@@ -40,7 +40,10 @@ export type InsufficientReason = 'pathological_state';
  * Why the answer was degraded without changing coverageRegime.
  * Parse/citation failures must not rewrite guaranteed → insufficient.
  */
-export type DegradedReason = 'parse_failure' | 'citation_warning';
+export type DegradedReason =
+  | 'parse_failure'
+  | 'citation_warning'
+  | 'unsupported_game_effect';
 
 /** Soft honesty cause when regime is best_effort (curation incomplete). */
 export type CoverageCause = 'catalog_gap';

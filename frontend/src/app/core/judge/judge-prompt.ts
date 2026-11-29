@@ -21,13 +21,21 @@ export type JudgePromptInput = {
   includeSpellbook: boolean;
   /** Complexity scope (local finite vs global/undecidable). */
   scope?: 'local' | 'global';
-  /** Catalog honesty — drives Confirmed vs Conditional vs Insufficient. */
+  /** Explanation-only coverage (not game resolution validity). */
   coverageRegime?: CoverageRegime;
   /** Why coverage is insufficient (pathology vs parse). */
   insufficientReason?: InsufficientReason;
   /** Soft cause when best_effort (catalog incompleteness). */
   coverageCause?: CoverageCause;
   interpretationPlan?: InterpretationPlan;
+  /**
+   * When true, Rules Engine trail answered + validated — LLM must not override.
+   * Interpretation plan is omitted; authoritative block is injected instead.
+   * LLM returns gloss only; chronology is composed deterministically.
+   */
+  engineAnswered?: boolean;
+  /** Deterministic chronology markdown injected when engineAnswered. */
+  authoritativeChronology?: string;
 };
 
 export type InterpretationPlanStep = {
@@ -96,26 +104,61 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
     input.coverageCause === 'catalog_gap'
       ? 'Coverage: BEST_EFFORT (catalog_gap — missing REQUIRES_CHECK / pin overflow). Explain the missing procedural edge in missingInfo.'
       : 'Coverage: BEST_EFFORT (answerable; catalog may be incomplete for this path).';
-  const coverageLines =
-    coverageRegime === 'guaranteed'
+  const engineAnswered = input.engineAnswered === true;
+  const engineNarrationRules = engineAnswered
+    ? [
+        'Trail narration rules (do not contradict the resolver trail):',
+        '- If the trail records two combat damage steps, the second step OCCURS (e.g. CR 702.4b). Zero damage assignments ≠ the step did not happen.',
+        '- A blocked attacker that still has wasBlocked, empty current blockers, and no trample assigns no damage in that step (CR 509.1h, CR 510.1c) — say so explicitly.',
+        '- After each combat damage step the trail may show a priority window (CR 510.3) before the next step; do not invent spells unless the trail records them.',
+      ]
+    : [];
+  const coverageLines = engineAnswered
+    ? coverageRegime === 'guaranteed'
       ? [
-          'Coverage: GUARANTEED (finite CR closure; question class is decidable).',
-          'You MAY emit verdict Confirmed if there is no residual ambiguity.',
+          'AUTHORITATIVE RESOLUTION RESULT — calculated by the Rules Engine; trailValidation ok.',
+          'Do not recalculate, reinterpret, or override the result.',
+          'Explain recorded trail events using supplied CR references.',
+          'Retrieved-graph dependency closure: COMPLETE for explanation.',
+          'You MAY emit verdict Confirmed if the trail and passages agree.',
+          ...engineNarrationRules,
+        ]
+      : [
+          'AUTHORITATIVE RESOLUTION RESULT — calculated by the Rules Engine; trailValidation ok.',
+          'Do not recalculate, reinterpret, or override the result.',
+          'Explain recorded trail events using supplied CR references.',
+          'Retrieved-graph dependency closure: PARTIAL / incomplete for explanation (pin overflow or catalog gap).',
+          'Preserve the calculated outcome. Mark explanation partial in missingInfo/limits.',
+          'Never treat citation incompleteness as an impossible or undecidable game state.',
+          'Mechanical resolution is confirmed by the engine — you MAY emit verdict Confirmed.',
+          'Do not use Conditional solely because explanation pins/citations are incomplete; put documentary gaps in missingInfo/limits.',
+          'Never emit Insufficient for a validated engine result.',
+          ...engineNarrationRules,
+        ]
+    : coverageRegime === 'guaranteed'
+      ? [
+          'Retrieved-graph dependency closure: COMPLETE (explanation only — not proof the game simulation is correct).',
+          'Scope of this claim: retrieved_rule_graph / local CR DAG for narration.',
+          'You MAY emit verdict Confirmed if the resolver trail (when present) and passages agree and there is no residual ambiguity.',
         ]
       : coverageRegime === 'insufficient'
         ? [
-            'Coverage: INSUFFICIENT.',
+            'Retrieved-graph dependency closure: INCOMPLETE / INSUFFICIENT for explanation.',
             insufficientReasonLine,
             'You MUST emit verdict Insufficient.',
           ]
         : [
-            bestEffortLine,
+            bestEffortLine.replace(
+              'Coverage: BEST_EFFORT',
+              'Retrieved-graph dependency closure: BEST_EFFORT (explanation only)',
+            ),
             'You MUST emit verdict Conditional.',
           ];
 
   const plan = input.interpretationPlan;
   const planLines: string[] = [];
-  if (plan && plan.phases.length > 0) {
+  // Operational Apply/Check plans belong to the engine — omit when trail answered.
+  if (!engineAnswered && plan && plan.phases.length > 0) {
     planLines.push(
       'Phased interpretation plan (follow phase order; cite these ruleRefs; do not invent others):',
       'Checkpoints run BETWEEN applications of the same rule. After a checkpoint, objects removed do not participate in later phases.',
@@ -132,7 +175,7 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
         );
       });
     }
-  } else if (plan && plan.steps.length > 0) {
+  } else if (!engineAnswered && plan && plan.steps.length > 0) {
     planLines.push(
       'Ordered interpretation steps (cite these ruleRefs; do not invent others):',
       ...plan.steps.map((step, index) => {
@@ -141,6 +184,46 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
       }),
     );
   }
+
+  const chronologyBlock =
+    engineAnswered && input.authoritativeChronology
+      ? [
+          'AUTHORITATIVE CHRONOLOGY (do not rewrite, reorder, or contradict):',
+          input.authoritativeChronology,
+        ]
+      : [];
+
+  const outputLines = engineAnswered
+    ? [
+        'Output format (streamed Markdown — no JSON):',
+        '1) Optional private reasoning as plain prose or a <think>…</think> block BEFORE any ## heading.',
+        '2) Then ONLY these Markdown sections in order:',
+        '## Verdict',
+        '## Assumptions',
+        '## Answer',
+        '## Citations',
+        '## Missing info',
+        '## Limites da resposta (optional; global/undecidable only)',
+        'Verdict line: exactly one of Confirmed, Conditional, Insufficient — obey Coverage lines above.',
+        '## Answer: explain WHY the recorded chronology events happen, in the user language. Do NOT list damage amounts, invent combat steps, recreate the sequence, or change the final state. Chronology above is authoritative.',
+        '## Citations: bullet list of CR {id} strings only from the provided graph closure / passages.',
+        '## Missing info: documentary gaps / honesty notes only — never treat missing citations as an undecidable game state.',
+      ]
+    : [
+        'Output format (streamed Markdown — no JSON):',
+        '1) Optional private reasoning as plain prose or a <think>…</think> block BEFORE any ## heading.',
+        '2) Then ONLY these Markdown sections in order:',
+        '## Verdict',
+        '## Assumptions',
+        '## Answer',
+        '## Citations',
+        '## Missing info',
+        '## Limites da resposta (optional; global/undecidable only)',
+        'Verdict line: exactly one of Confirmed, Conditional, Insufficient — obey Coverage lines above.',
+        '## Answer: ordered resolution steps (what happens when) in the user language; one claim per step; follow plan phases; not "Apply {rule}" per ref.',
+        '## Citations: bullet list of CR {id} strings only from the provided graph closure / passages.',
+        '## Missing info: mechanical slots still unknown, or coverage honesty notes when required.',
+      ];
 
   return [
     'You are a Magic: The Gathering rules judge running fully in the browser.',
@@ -155,14 +238,9 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
     ...scopeLines,
     ...coverageLines,
     ...planLines,
+    ...chronologyBlock,
     assumptions,
-    'Return ONLY one JSON object (no Markdown headings):',
-    '{"verdict":"Confirmed|Conditional|Insufficient","assumptions":[],"answer":"...","citations":["CR 100.1a"],"missingInfo":[],"limits":"..."}',
-    'verdict: exactly one of Confirmed, Conditional, Insufficient — obey Coverage lines above.',
-    'answer: ordered resolution steps (what happens when) in the user language; one claim per step; follow plan phases; not "Apply {rule}" per ref.',
-    'citations: CR {id} strings only from the provided graph closure / passages.',
-    'missingInfo: mechanical slots still unknown, or coverage honesty notes when required.',
-    'limits: optional; include only for global/undecidable scope (Portuguese or user language).',
+    ...outputLines,
     'Available tools:',
     toolLines || '(none)',
   ]
@@ -243,6 +321,7 @@ export function buildClassifyPrompt(input: {
     'If the user already named cards, do not ask which cards they mean; set needsClarify=false.',
     'questions must be empty when needsClarify=false.',
     'questions and assumptions must be English canonical strings (localized later).',
+    'assumptions are interpretive hypotheses only — never confirmed combat roles or board facts (GameState validation is authoritative).',
     'Do not translate localized keyword names in assumptions (e.g. never invent that iniciativa means haste).',
     'corpusId: one of availableCorpora for judge turns, or null for out_of_scope.',
     '',

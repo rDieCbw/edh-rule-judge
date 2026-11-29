@@ -1,0 +1,147 @@
+name: Claude-Style Dual-Model Local (M4 Max)
+version: 1.0.1
+schema: v1
+
+models:
+  - name: Plan - Qwen3.5-27B-Claude-4.6-Opus-Distilled
+    provider: openai
+    model: mlx-community/Qwen3.5-27B-Claude-4.6-Opus-Distilled-MLX-4bit
+    apiBase: http://127.0.0.1:8080/v1
+    apiKey: local-mlx
+    roles:
+      - chat
+      - edit
+      - apply
+      - summarize
+    capabilities:
+      - tool_use
+    defaultCompletionOptions:
+      contextLength: 32768
+      maxTokens: 8192
+      temperature: 0.2
+    requestOptions:
+      timeout: 600000
+
+  - name: Exec - Qwen3.8-27B-4bit
+    provider: openai
+    model: mlx-community/Qwen3.8-27B-4bit
+    apiBase: http://127.0.0.1:8080/v1
+    apiKey: local-mlx
+    roles:
+      - chat
+      - edit
+      - apply
+      - summarize
+    capabilities:
+      - tool_use
+    defaultCompletionOptions:
+      contextLength: 32768
+      maxTokens: 8192
+      temperature: 0.1
+    requestOptions:
+      timeout: 600000
+
+  - name: Tab - Qwen2.5-Coder-3B
+    provider: openai
+    model: mlx-community/Qwen2.5-3B-Instruct-4bit
+    apiBase: http://127.0.0.1:8081/v1
+    apiKey: local-mlx
+    roles:
+      - autocomplete
+    defaultCompletionOptions:
+      maxTokens: 128
+      temperature: 0.0
+
+  - name: Local Embeddings
+    provider: ollama
+    model: nomic-embed-text
+    roles:
+      - embed
+
+# Continue expects a LIST of servers with `name` (not a Cursor-style map).
+mcpServers:
+  - name: context7
+    type: streamable-http
+    url: https://mcp.context7.com/mcp
+
+  - name: toolradar
+    command: npx
+    args:
+      - -y
+      - toolradar-mcp
+    env:
+      TOOLRADAR_API_KEY: tr_live_ec8582c0042243bfd4927ff86f02da0e13013525232e3f172572abe588e9c52f
+
+  - name: playwright
+    command: npx
+    args:
+      - -y
+      - "@playwright/mcp"
+
+  - name: docker
+    command: npx
+    args:
+      - -y
+      - mcp-server-docker
+
+  - name: duckduckgo
+    command: /Users/raulbw/.local/bin/uvx
+    args:
+      - --with
+      - duckduckgo-mcp-server[browser]
+      - duckduckgo-mcp-server
+    env:
+      DDG_REGION: br-pt
+
+  - name: shadcn
+    command: npx
+    args:
+      - shadcn@latest
+      - mcp
+
+  - name: filesystem
+    command: npx
+    args:
+      - -y
+      - "@modelcontextprotocol/server-filesystem"
+      - /Users/raulbw/Projects/edh-builder
+
+rules:
+  - "Claude Mode: Be concise, direct, and technical. Prioritize accuracy and low token waste."
+  - "Inspect before edit: Read relevant files, types, signatures, and contracts before proposing or applying changes."
+  - "Exact contracts & specs: Preserve existing interfaces, conventions, and explicit specs/signatures; do not invent requirements or visual defaults."
+  - "No lazy omissions: Never use placeholders ('// rest of code', '...') or omit critical code in edits."
+  - "Stop on ambiguity: If requirements, architecture, or multi-file impacts are ambiguous or risky, pause and ask before editing."
+
+prompts:
+  - name: claude-mode
+    description: Token-efficient Claude workflow for structured planning and staged execution
+    prompt: |
+      Active mode: Claude workflow. Be concise, direct, and technical.
+
+      If planning (Plan):
+      - Do NOT edit files or write final implementation code.
+      - Inspect relevant files, contracts, and dependencies first.
+      - Output a numbered plan with: target file(s), exact signature/interface/state changes, edge cases, and execution order.
+      - Ask for confirmation to start Step 1.
+
+      If executing (Exec):
+      - Execute only the approved step(s) in order.
+      - Apply complete, clean changes following existing conventions and explicit specs.
+      - Report any errors, blockers, or side effects at the end.
+
+  - name: plan
+    description: Strict read-only architectural plan before code execution
+    prompt: |
+      PLAN mode active (read-only). Do NOT modify files or output final implementation code.
+      Inspect relevant files, contracts, and dependencies, list risks/edge cases, present a numbered plan (files, signatures/contracts, order), and ask to confirm Step 1.
+
+context:
+  - provider: codebase
+  - provider: code
+  - provider: file
+  - provider: diff
+  - provider: terminal
+  - provider: problems
+  - provider: folder
+  - provider: open
