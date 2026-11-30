@@ -23,9 +23,19 @@ describe('enrichEngineExplanation', () => {
       injectedRuleRefs: trail.citedRuleRefs,
       omittedPinRefs: [],
       scope: 'local',
+      assumptions: [
+        'Player A is attacking with a 2/2 with double strike',
+        'Neither creature has trample',
+      ],
     });
     expect(early.markdown).toContain('## Verdict');
     expect(early.markdown).toContain('Confirmed');
+    expect(early.markdown).toContain('Neither creature has trample');
+    expect(early.markdown).not.toMatch(/## Assumptions\n\(none\)/);
+    expect(early.payload.answer).toContain(
+      '**Chronology (authoritative — Rules Engine)**',
+    );
+    expect(early.payload.answer).not.toContain('## Chronology');
     expect(early.payload.answer.length).toBeGreaterThan(20);
     expect(early.markdown).not.toContain('<think>');
   });

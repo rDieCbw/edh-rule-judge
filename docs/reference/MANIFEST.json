@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T17:02:39.350228+00:00",
+  "generatedAt": "2026-11-29T17:22:49.735270+00:00",
   "files": [
     {
       "path": "backend/app/main.py",
@@ -483,7 +483,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/agent-orchestrator.service.ts",
-      "sha256": "b665efab8e503cb6aeba1472b5fb764d31682d21e82df69b73cd3ad6c1f4c9f6",
+      "sha256": "1e1f1d8d33efbf453cd636d6dc7015775f9c519ebcc8d81b990c8ee4d6b33fb4",
       "side": "frontend"
     },
     {
@@ -523,7 +523,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/enrich-engine-explanation.ts",
-      "sha256": "0d5d48ff212ae8218f46fe59f4cf7430d0bb000a50aa570303ddb3cf7ec02336",
+      "sha256": "cbb15295c97b4c945965af1f8cb9e18772d2373c682306f198dab0ad239ef78e",
       "side": "frontend"
     },
     {
@@ -628,12 +628,12 @@
     },
     {
       "path": "frontend/src/app/core/engine/answer-integrity/chronology-render.ts",
-      "sha256": "173dd0dfe3b72056e84decc731cec8237362bee0ae10638cf3486a22d5235148",
+      "sha256": "0e28ef400de9ebf566a5998935895defe561cc19d9cafe879c25ac170af85fdd",
       "side": "frontend"
     },
     {
       "path": "frontend/src/app/core/engine/answer-integrity/compose-answer.ts",
-      "sha256": "4655b52fb65714bf1951c693e03e556fb8361614a7da6a1e3bf45c6a7b36cac0",
+      "sha256": "d9cd1bbad2c2e3da91fa17c5f3e28dac72e62d82b8a08da4f43009490c8a4450",
       "side": "frontend"
     },
     {
@@ -643,7 +643,7 @@
     },
     {
       "path": "frontend/src/app/core/engine/answer-integrity/index.ts",
-      "sha256": "4912d9d638019b401724741129d7fcf6cfda4787408b89437a048169ee4e2a82",
+      "sha256": "d3b86037e14f075b1c5826aaed9894884132e27cee6147314e57eabdb64a25ae",
       "side": "frontend"
     },
     {
@@ -668,7 +668,7 @@
     },
     {
       "path": "frontend/src/app/core/engine/index.ts",
-      "sha256": "bf947231d4e73833d19dbd93910b20204ba02f90c18f744c746b9b74ead08c22",
+      "sha256": "855219d3c3761632d686a73c4d7b6c000e8b1e730e25baaac0411066a002d017",
       "side": "frontend"
     },
     {
@@ -878,7 +878,7 @@
     },
     {
       "path": "frontend/src/app/core/rag/index.ts",
-      "sha256": "49a79e69451704fcd4d76067167ab391b46f9e7182bc8fe93a4bc7cac4610a45",
+      "sha256": "069c6c07e942057fde89e29b29bf0f1a337ad3fac8808f4e9af50892300013c8",
       "side": "frontend"
     },
     {
@@ -898,7 +898,7 @@
     },
     {
       "path": "frontend/src/app/core/rag/rules-auditor.ts",
-      "sha256": "9614f13133d8fd5b1e91a04da442e07a161d52b262ad25f29df1cb98bb632e18",
+      "sha256": "636b9b4bcbe612aa84bfe58899cb1db7c7f3418be4841bb9f665cb11851a37e1",
       "side": "frontend"
     },
     {

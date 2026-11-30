@@ -1,6 +1,6 @@
 # `frontend/src/app/core/rag/rules-auditor.ts`
 
-Generated API reference. Symbols: **18**.
+Generated API reference. Symbols: **19**.
 
 ## Reverse call index (same-file)
 
@@ -23,7 +23,7 @@ Generated API reference. Symbols: **18**.
 - `scoreNodesForAuditorPrune` ← `auditRuleCoverage`
 - `set` ← `auditRuleCoverage`
 - `slice` ← `auditRuleCoverage`, `isComplexityClass`
-- `some` ← `auditRuleCoverage`, `isComplexityClass`, `refCoveredInSet`
+- `some` ← `auditRuleCoverage`, `isComplexityClass`, `refCoveredInSet`, `structuralContrastKeepRefs`
 - `startsWith` ← `isComplexityClass`, `refCoveredInSet`
 - `test` ← `refCoveredInSet`
 - `toLowerCase` ← `auditRuleCoverage`, `buildCatalogCoverage`, `isComplexityClass`, `refCoveredInSet`
@@ -155,9 +155,25 @@ Generated API reference. Symbols: **18**.
 }`
 - **Called by:** see module reverse index / flow diagrams
 
+### `structuralContrastKeepRefs`
+- **Kind:** function
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:102`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `combat`: `{
+  attackers?: Array<{
+    wasBlocked?: boolean;
+    currentBlockerIds?: string[];
+  }>;
+} | null | undefined`
+- **Returns:** `string[]`
+- **Calls:** `attackers.some()`
+- **Called by:** see module reverse index / flow diagrams
+
 ### `auditRuleCoverage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:97`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:116`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -173,14 +189,19 @@ Generated API reference. Symbols: **18**.
   hints?: GraphExpandHints;
   reachByRef?: Record<string, RuleReachKind>;
   maxRelevantRules?: number;
+  /**
+   * Refs that must survive relevance prune (trail/board structural contrast).
+   * Example: 510.1b + 510.1c when wasBlocked && no current blockers.
+   */
+  structuralKeepRefs?: string[];
 }`
 - **Returns:** `AuditorPassResult`
-- **Calls:** `(input.hints?.preferredRuleRefs ?? []).map()`, `auditorDroppedRefs.push()`, `buildCatalogCoverage()`, `buildHintTokenSet()`, `byRef.get()`, `byRef.set()`, `candidateKeys.has()`, `candidateKeysForSources.has()`, `candidates.map()`, `check.toLowerCase()`, `checkSourceKeys.add()`, `checkSourceKeys.has()`, `classifyGranularity()`, `collectRequiresCheckTargets()`, `derive()`, `deriveCoverageRegime()`, `drop.ref.toLowerCase()`, `edge.from.toLowerCase()`, `edge.to.toLowerCase()`, `g.trim()`, `gaps.map((g) => g.trim()).filter()`, `gaps.map()`, `gaps.push()`, `graphByRef.has()`, `graphByRef.set()`, `input.glossaryRuleIds.some()`, `input.unmappedKeywords?.join()`, `isComplexityClass()`, `item.node.ruleRef.toLowerCase()`, `kept.push()`, `keptKeys.add()`, `keptKeys.has()`, `n.ruleRef.toLowerCase()`, `r.toLowerCase()`, `r.trim()`, `r.trim().toLowerCase()`, `refCoveredInSet()`, `requiredChecks.map()`, `requiredKeys.has()`, `resurrectedRefs.push()`, `resurrectedRefs.some()`, `s.toLowerCase()`, `scoreNodesForAuditorPrune()`, `uniqueGaps.slice()`, `uniqueGaps.slice(0, 12).join()`, `working.map()`, `working.push()`, `workingKeys.add()`, `workingKeys.has()`, `wouldFollowEdge()`, `wrap()`
+- **Calls:** `(input.hints?.preferredRuleRefs ?? []).map()`, `(input.structuralKeepRefs ?? []).map()`, `auditorDroppedRefs.push()`, `buildCatalogCoverage()`, `buildHintTokenSet()`, `byRef.get()`, `byRef.set()`, `candidateKeys.has()`, `candidateKeysForSources.has()`, `candidates.map()`, `check.toLowerCase()`, `checkSourceKeys.add()`, `checkSourceKeys.has()`, `classifyGranularity()`, `collectRequiresCheckTargets()`, `derive()`, `deriveCoverageRegime()`, `drop.ref.toLowerCase()`, `edge.from.toLowerCase()`, `edge.to.toLowerCase()`, `g.trim()`, `gaps.map((g) => g.trim()).filter()`, `gaps.map()`, `gaps.push()`, `graphByRef.has()`, `graphByRef.set()`, `input.glossaryRuleIds.some()`, `input.unmappedKeywords?.join()`, `isComplexityClass()`, `item.node.ruleRef.toLowerCase()`, `kept.push()`, `keptKeys.add()`, `keptKeys.has()`, `n.ruleRef.toLowerCase()`, `r.toLowerCase()`, `r.trim()`, `r.trim().toLowerCase()`, `refCoveredInSet()`, `requiredChecks.map()`, `requiredKeys.has()`, `resurrectedRefs.push()`, `resurrectedRefs.some()`, `s.toLowerCase()`, `scoreNodesForAuditorPrune()`, `structuralKeys.has()`, `uniqueGaps.slice()`, `uniqueGaps.slice(0, 12).join()`, `working.map()`, `working.push()`, `workingKeys.add()`, `workingKeys.has()`, `wouldFollowEdge()`, `wrap()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `derive`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:299`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:354`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -191,7 +212,7 @@ Generated API reference. Symbols: **18**.
 
 ### `buildCatalogCoverage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:395`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:450`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -203,7 +224,7 @@ Generated API reference. Symbols: **18**.
 
 ### `deriveCoverageRegime`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:424`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:479`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -218,7 +239,7 @@ Generated API reference. Symbols: **18**.
 
 ### `wrap`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:444`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:499`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -233,7 +254,7 @@ Generated API reference. Symbols: **18**.
 
 ### `isComplexityClass`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:460`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:515`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -248,7 +269,7 @@ Generated API reference. Symbols: **18**.
 
 ### `refCoveredInSet`
 - **Kind:** function
-- **File:** `frontend/src/app/core/rag/rules-auditor.ts:475`
+- **File:** `frontend/src/app/core/rag/rules-auditor.ts:530`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**

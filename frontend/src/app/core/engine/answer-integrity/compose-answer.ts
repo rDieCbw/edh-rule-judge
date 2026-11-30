@@ -124,7 +124,6 @@ export function finalizeAuthoritativeCitations(input: {
 export function buildProcessingResult(
   input: BuildProcessingResultInput,
 ): ProcessingResult {
-  const finalKeys = new Set(input.finalCitations.map(normRef));
   const available = new Set(
     input.availableTextRefs
       .map(normRef)
@@ -132,8 +131,11 @@ export function buildProcessingResult(
   );
   const requiredAvailable = input.requiredTrailRefs
     .map((r) => r.replace(/^CR\s+/i, '').trim())
-    .filter((r) => available.has(normRef(r)));
-  const missing = requiredAvailable.filter((r) => !finalKeys.has(normRef(r)));
+    .filter((r) => available.has(normRef(r)) && !isChapterHeaderRef(r));
+  const missing = filterUnsatisfiedRequiredRefs(
+    requiredAvailable,
+    input.finalCitations,
+  );
 
   let citationStatus: ProcessingResult['explanation']['citationStatus'] =
     'complete';
@@ -179,6 +181,65 @@ export function buildProcessingResult(
   };
 }
 
+/**
+ * Non-leaf CR paths (e.g. 704, 704.5) — numeric only, no letter suffix.
+ * Leaf rules end with a letter (704.5g, 510.1c).
+ */
+export function isChapterHeaderRef(ref: string): boolean {
+  const r = normRef(ref).replace(/^cr\s+/i, '');
+  return /^\d{3}(\.\d+)*$/.test(r);
+}
+
+/**
+ * True when `required` is satisfied by `citations`:
+ * - exact match, or
+ * - required is a chapter header covered by any citation under that chapter, or
+ * - required is a 704.5.x sibling and any 704.5.x (except bare 704.5) is cited.
+ */
+export function citationSatisfiesRequired(
+  required: string,
+  citationKeys: Set<string>,
+): boolean {
+  const req = normRef(required);
+  if (!req) {
+    return true;
+  }
+  if (citationKeys.has(req)) {
+    return true;
+  }
+  // Bare chapter header (704.5): any 704.5* subrule counts.
+  if (isChapterHeaderRef(req)) {
+    const prefix = `${req}.`;
+    for (const c of citationKeys) {
+      if (c === req || c.startsWith(prefix)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  // Creature-death SBA family: any applied 704.5 letter satisfies sibling checks.
+  const deathFamily = /^704\.5[a-z]$/i;
+  if (deathFamily.test(req)) {
+    for (const c of citationKeys) {
+      if (deathFamily.test(c)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** Drop chapter headers and refs already satisfied by family/sibling citations. */
+export function filterUnsatisfiedRequiredRefs(
+  requiredTrailRefs: string[],
+  citations: string[],
+): string[] {
+  const keys = new Set(citations.map(normRef));
+  return requiredTrailRefs.filter(
+    (r) => !isChapterHeaderRef(r) && !citationSatisfiesRequired(r, keys),
+  );
+}
+
 /** Recompute citation warning from the final citation list. */
 export function citationWarningFromFinalList(
   citations: string[],
@@ -187,12 +248,28 @@ export function citationWarningFromFinalList(
   if (citations.length === 0 && opts.scope === 'local') {
     return 'no_citations_extracted';
   }
-  const keys = new Set(citations.map(normRef));
-  const missingRequired = opts.requiredTrailRefs.filter(
-    (r) => !keys.has(normRef(r)),
+  const missingRequired = filterUnsatisfiedRequiredRefs(
+    opts.requiredTrailRefs,
+    citations,
   );
   if (missingRequired.length > 0) {
     return 'missing_requires_check_citations';
   }
   return null;
+}
+
+/** Human note when citationWarning is set — keep Missing info honest. */
+export function missingInfoNoteForCitationWarning(
+  warning: string | null,
+): string | null {
+  if (!warning) {
+    return null;
+  }
+  if (warning === 'missing_requires_check_citations') {
+    return 'Citation coverage incomplete: some required procedural checks are not listed in Citations.';
+  }
+  if (warning === 'no_citations_extracted') {
+    return 'No CR citations were extracted for this answer.';
+  }
+  return `Citation coverage incomplete (${warning}).`;
 }

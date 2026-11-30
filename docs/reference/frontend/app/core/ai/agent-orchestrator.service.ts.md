@@ -97,6 +97,7 @@ Generated API reference. Symbols: **18**.
 - `startsWith` ← `AgentOrchestratorService.submitTurn`
 - `streamJudgeMarkdownAnswer` ← `AgentOrchestratorService.submitTurn`, `runStreamingJudgeAnswer`
 - `stringify` ← `AgentOrchestratorService.submitTurn`
+- `structuralContrastKeepRefs` ← `AgentOrchestratorService.submitTurn`
 - `toFixed` ← `AgentOrchestratorService.submitTurn`
 - `toISOString` ← `AgentOrchestratorService.submitTurn`
 - `toLowerCase` ← `AgentOrchestratorService.submitTurn`, `collectGlossaryGrounding`, `pickGlossaryRuleId`
@@ -109,7 +110,7 @@ Generated API reference. Symbols: **18**.
 
 ### `AgentOrchestratorService`
 - **Kind:** class
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:125`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:126`
 - **Export:** yes
 - **Visibility:** public
 - **Decorators:** `@Injectable()`
@@ -117,7 +118,7 @@ Generated API reference. Symbols: **18**.
 
 ### `AgentOrchestratorService.submitTurn`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:139`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:140`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -166,7 +167,7 @@ Generated API reference. Symbols: **18**.
           assumptions: ambiguity.assumptions,
           includeSpellbook,
           scope: turnScope,
-          coverageRegime: turnCoverageRegime,
+          coverageRegime: promptCoverageRegime,
           insufficientReason: turnInsufficientReason,
           coverageCause: turnCoverageCause,
           interpretationPlan,
@@ -182,7 +183,7 @@ Generated API reference. Symbols: **18**.
           assumptions: ambiguity.assumptions,
           includeSpellbook,
           scope: turnScope,
-          coverageRegime: turnCoverageRegime,
+          coverageRegime: promptCoverageRegime,
           insufficientReason: turnInsufficientReason,
           coverageCause: turnCoverageCause,
           interpretationPlan,
@@ -393,8 +394,15 @@ Generated API reference. Symbols: **18**.
           cancelled,
           source: 'llm',
           stream: true,
-          regime: turnCoverageRegime,
-          coverageRegime: turnCoverageRegime,
+          explanationRegime: turnExplanationCoverage,
+          explanationCoverage: turnExplanationCoverage,
+          ...((turnResolutionTrail?.outcome === 'answered' &&
+          turnTrailValidationOk)
+            ? {}
+            : {
+                regime: turnCoverageRegime,
+                coverageRegime: turnCoverageRegime,
+              }),
           insufficientReason: turnInsufficientReason ?? null,
           coverageCause: turnCoverageCause ?? null,
           questionKind: turnQuestionKind,
@@ -408,6 +416,7 @@ Generated API reference. Symbols: **18**.
           renderedMarkdown: assistantMessage,
           degraded: answerDegraded,
           degradedReason: answerDegradedReason,
+          resolutionStatus: turnResolutionTrail?.outcome ?? null,
         };
         if (existingGen) {
           yield emit({
@@ -448,7 +457,7 @@ Generated API reference. Symbols: **18**.
           toolTrace,
           passageIds,
           citations: answerCitations,
-          coverageRegime: turnCoverageRegime,
+          coverageRegime: turnExplanationCoverage,
           insufficientReason: turnInsufficientReason,
           coverageCause: turnCoverageCause,
           questionKind: turnQuestionKind,
@@ -497,7 +506,7 @@ Generated API reference. Symbols: **18**.
                     .map()`, `passages
               .map((p) => p.ruleRef)
               .filter()`, `passages
-              .map()`, `passages.filter()`, `passages.map()`, `passagesToSystemMessage()`, `produced.payload.answer.trim()`, `proposeCombatRolesHypothesis()`, `r.startsWith()`, `rejectImpossibleCombatRoleAssumptions()`, `renderChronology()`, `replaceJudgeCitationsMarkdown()`, `researchResults.push()`, `resolution.keywordsToEnsure.filter()`, `resolveEntityBuckets()`, `resolveSituational()`, `ruleSetNodes.map()`, `runResearchCall()`, `runStreamingJudgeAnswer()`, `runningSpan()`, `s.ruleRefs.join()`, `self.isCancelled()`, `startSpan()`, `streamJudgeMarkdownAnswer()`, `term.trim()`, `term.trim().toLowerCase()`, `this.cancelled.delete()`, `this.db.putTurn()`, `this.discovery.ensureRemoteTools()`, `this.entityExtract.extract()`, `this.executor.execute()`, `this.intent.classify()`, `this.isCancelled()`, `this.rag.indexStatus()`, `this.rag.retrieve()`, `this.registry
+              .map()`, `passages.filter()`, `passages.map()`, `passagesToSystemMessage()`, `produced.payload.answer.trim()`, `proposeCombatRolesHypothesis()`, `r.startsWith()`, `rejectImpossibleCombatRoleAssumptions()`, `renderChronology()`, `replaceJudgeCitationsMarkdown()`, `researchResults.push()`, `resolution.keywordsToEnsure.filter()`, `resolveEntityBuckets()`, `resolveSituational()`, `ruleSetNodes.map()`, `runResearchCall()`, `runStreamingJudgeAnswer()`, `runningSpan()`, `s.ruleRefs.join()`, `self.isCancelled()`, `startSpan()`, `streamJudgeMarkdownAnswer()`, `structuralContrastKeepRefs()`, `term.trim()`, `term.trim().toLowerCase()`, `this.cancelled.delete()`, `this.db.putTurn()`, `this.discovery.ensureRemoteTools()`, `this.entityExtract.extract()`, `this.executor.execute()`, `this.intent.classify()`, `this.isCancelled()`, `this.rag.indexStatus()`, `this.rag.retrieve()`, `this.registry
         .list()`, `this.registry
         .list()
         .filter()`, `this.registry.list()`, `this.registry.list().map()`, `this.rulesGraph.ensureLoaded()`, `this.runtime.generate()`, `this.runtime.isReady()`, `toolTrace.push()`, `tools.map()`, `tools.some()`, `toolsListed.map()`, `trace.finish()`, `trace.upsert()`, `trailCheck.reasons.join()`, `turnGameState.meta.unknownSlots.map()`, `turnGameState?.meta.unknownSlots.map()`, `turnRequiredChecks.filter()`, `turnResolutionTrail.citedRuleRefs.filter()`, `turnResolutionTrail.citedRuleRefs.map()`, `turnResolutionTrail.steps.map()`, `uniqueRefs()`, `validateResolutionTrail()`
@@ -505,7 +514,7 @@ Generated API reference. Symbols: **18**.
 
 ### `AgentOrchestratorService.cancelTurn`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2733`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2772`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -516,7 +525,7 @@ Generated API reference. Symbols: **18**.
 
 ### `AgentOrchestratorService.isCancelled`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2737`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2776`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -527,7 +536,7 @@ Generated API reference. Symbols: **18**.
 
 ### `emit`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:144`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:145`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -538,7 +547,7 @@ Generated API reference. Symbols: **18**.
 
 ### `begin`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:150`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:151`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -552,7 +561,7 @@ Generated API reference. Symbols: **18**.
 
 ### `runStreamingJudgeAnswer`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2130`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2156`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -568,7 +577,7 @@ Generated API reference. Symbols: **18**.
 
 ### `loadedModelId`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2742`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2781`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -579,7 +588,7 @@ Generated API reference. Symbols: **18**.
 
 ### `localizeOrFallback`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2751`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2790`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -611,7 +620,7 @@ Generated API reference. Symbols: **18**.
 
 ### `parseArgsJson`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2777`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2816`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -622,7 +631,7 @@ Generated API reference. Symbols: **18**.
 
 ### `formatResearchContext`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2789`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2828`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -638,7 +647,7 @@ Generated API reference. Symbols: **18**.
 
 ### `extractScryfallCardsFromResearch`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2811`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2850`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -653,7 +662,7 @@ Generated API reference. Symbols: **18**.
 
 ### `collectGlossaryGrounding`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2856`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2895`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -670,7 +679,7 @@ Generated API reference. Symbols: **18**.
 
 ### `pickGlossaryRuleId`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2898`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2937`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -696,7 +705,7 @@ Generated API reference. Symbols: **18**.
 
 ### `glossaryLookupFound`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2933`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2972`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -707,7 +716,7 @@ Generated API reference. Symbols: **18**.
 
 ### `collectGenerate`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2940`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2979`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -718,7 +727,7 @@ Generated API reference. Symbols: **18**.
 
 ### `collectText`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2950`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2989`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -729,7 +738,7 @@ Generated API reference. Symbols: **18**.
 
 ### `collectTextWithMeta`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2962`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:3001`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

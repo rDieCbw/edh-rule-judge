@@ -117,10 +117,11 @@ export function renderChronology(
   languageCode?: string,
 ): string {
   const lang = langOf(languageCode);
+  // Plain title (not ##) so this nests under ## Answer without stacked H2s.
   const header =
     lang === 'pt'
-      ? '## Cronologia (autoritativa — Rules Engine)'
-      : '## Chronology (authoritative — Rules Engine)';
+      ? '**Cronologia (autoritativa — Rules Engine)**'
+      : '**Chronology (authoritative — Rules Engine)**';
   const bullets = bundle.steps.map((s, i) => `${i + 1}. ${renderStep(s, lang)}`);
   const finalHeader =
     lang === 'pt' ? '### Estado final' : '### Final state';

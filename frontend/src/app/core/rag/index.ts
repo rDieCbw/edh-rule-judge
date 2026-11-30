@@ -45,6 +45,7 @@ export {
   buildCatalogCoverage,
   deriveCoverageRegime,
   refCoveredInSet,
+  structuralContrastKeepRefs,
 } from './rules-auditor';
 export type {
   AuditorCoverage,

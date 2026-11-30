@@ -1,4 +1,8 @@
-import { auditRuleCoverage, deriveCoverageRegime } from './rules-auditor';
+import {
+  auditRuleCoverage,
+  deriveCoverageRegime,
+  structuralContrastKeepRefs,
+} from './rules-auditor';
 import type { RulesGraphDocument, RulesGraphNode } from './rules-graph.types';
 
 const nodes = (refs: string[]): RulesGraphNode[] =>
@@ -253,5 +257,67 @@ describe('auditRuleCoverage', () => {
     });
     expect(derived.coverageRegime).toBe('insufficient');
     expect(derived.insufficientReason).toBe('pathological_state');
+  });
+});
+
+describe('structuralContrastKeepRefs', () => {
+  it('keeps 510.1b and 510.1c when wasBlocked with no current blockers', () => {
+    expect(
+      structuralContrastKeepRefs({
+        attackers: [
+          { wasBlocked: true, currentBlockerIds: [] },
+        ],
+      }),
+    ).toEqual(['510.1b', '510.1c']);
+  });
+
+  it('returns empty when blockers remain', () => {
+    expect(
+      structuralContrastKeepRefs({
+        attackers: [
+          { wasBlocked: true, currentBlockerIds: ['blk1'] },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it('mustKeep prevents relevance drop of 510.1b', () => {
+    const many = nodes([
+      '702.4b',
+      '510.1a',
+      '510.1c',
+      '510.1d',
+      '510.2',
+      '509.1h',
+      '704.5g',
+      '704.3',
+      '100.1',
+      '100.2',
+      '101.1',
+      '102.1',
+      '103.1',
+      '104.1',
+      '105.1',
+      '510.1b',
+    ]);
+    const graph = graphWith(many, []);
+    const pass = auditRuleCoverage({
+      ruleSet: many,
+      glossaryRuleIds: ['702.4b'],
+      round: 1,
+      graph,
+      maxRelevantRules: 8,
+      structuralKeepRefs: structuralContrastKeepRefs({
+        attackers: [{ wasBlocked: true, currentBlockerIds: [] }],
+      }),
+    });
+    const refs = pass.finalRuleSet.map((n) => n.ruleRef.toLowerCase());
+    expect(refs).toContain('510.1b');
+    expect(refs).toContain('510.1c');
+    expect(
+      pass.auditorDroppedRefs.some(
+        (d) => d.ref.toLowerCase() === '510.1b' && d.reason === 'relevance',
+      ),
+    ).toBe(false);
   });
 });

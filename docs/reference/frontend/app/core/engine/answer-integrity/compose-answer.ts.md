@@ -1,20 +1,24 @@
 # `frontend/src/app/core/engine/answer-integrity/compose-answer.ts`
 
-Generated API reference. Symbols: **8**.
+Generated API reference. Symbols: **12**.
 
 ## Reverse call index (same-file)
 
 - `add` ← `finalizeAuthoritativeCitations`
-- `filter` ← `buildProcessingResult`, `citationWarningFromFinalList`, `finalizeAuthoritativeCitations`
-- `has` ← `buildProcessingResult`, `citationWarningFromFinalList`, `finalizeAuthoritativeCitations`
+- `citationSatisfiesRequired` ← `filterUnsatisfiedRequiredRefs`
+- `filter` ← `buildProcessingResult`, `filterUnsatisfiedRequiredRefs`, `finalizeAuthoritativeCitations`
+- `filterUnsatisfiedRequiredRefs` ← `buildProcessingResult`, `citationWarningFromFinalList`
+- `has` ← `buildProcessingResult`, `citationSatisfiesRequired`, `finalizeAuthoritativeCitations`
 - `includes` ← `buildProcessingResult`, `composeAnswerFromChronologyAndGloss`
+- `isChapterHeaderRef` ← `buildProcessingResult`, `citationSatisfiesRequired`, `filterUnsatisfiedRequiredRefs`
 - `join` ← `composeAnswerFromChronologyAndGloss`
-- `map` ← `buildProcessingResult`, `citationWarningFromFinalList`, `composeAnswerFromChronologyAndGloss`, `finalizeAuthoritativeCitations`
-- `normRef` ← `buildProcessingResult`, `citationWarningFromFinalList`, `finalizeAuthoritativeCitations`
+- `map` ← `buildProcessingResult`, `composeAnswerFromChronologyAndGloss`, `filterUnsatisfiedRequiredRefs`, `finalizeAuthoritativeCitations`
+- `normRef` ← `buildProcessingResult`, `citationSatisfiesRequired`, `finalizeAuthoritativeCitations`, `isChapterHeaderRef`
 - `push` ← `composeAnswerFromChronologyAndGloss`, `finalizeAuthoritativeCitations`
 - `renderChronology` ← `composeAnswerFromChronologyAndGloss`
-- `replace` ← `buildProcessingResult`, `finalizeAuthoritativeCitations`, `normRef`
-- `startsWith` ← `buildProcessingResult`, `finalizeAuthoritativeCitations`
+- `replace` ← `buildProcessingResult`, `finalizeAuthoritativeCitations`, `isChapterHeaderRef`, `normRef`
+- `startsWith` ← `buildProcessingResult`, `citationSatisfiesRequired`, `finalizeAuthoritativeCitations`
+- `test` ← `citationSatisfiesRequired`, `isChapterHeaderRef`
 - `toLowerCase` ← `normRef`
 - `trim` ← `buildProcessingResult`, `composeAnswerFromChronologyAndGloss`, `finalizeAuthoritativeCitations`, `normRef`
 
@@ -95,7 +99,7 @@ Generated API reference. Symbols: **8**.
   - `r`: `string`
 - **Returns:** `string`
 - **Calls:** `r.replace()`, `r.replace(/^CR\s+/i, '').trim()`, `r.replace(/^CR\s+/i, '').trim().toLowerCase()`
-- **Called by:** `finalizeAuthoritativeCitations`, `buildProcessingResult`, `citationWarningFromFinalList`
+- **Called by:** `finalizeAuthoritativeCitations`, `buildProcessingResult`, `isChapterHeaderRef`, `citationSatisfiesRequired`
 
 ### `finalizeAuthoritativeCitations`
 - **Kind:** function
@@ -130,23 +134,69 @@ Generated API reference. Symbols: **8**.
 - **Parameters:**
   - `input`: `BuildProcessingResultInput`
 - **Returns:** `ProcessingResult`
-- **Calls:** `available.has()`, `finalKeys.has()`, `input.availableTextRefs
+- **Calls:** `available.has()`, `filterUnsatisfiedRequiredRefs()`, `input.availableTextRefs
       .map()`, `input.availableTextRefs
       .map(normRef)
-      .filter()`, `input.finalCitations.map()`, `input.omittedPinRefs.map()`, `input.omittedPinRefs.map(normRef).includes()`, `input.requiredTrailRefs
+      .filter()`, `input.omittedPinRefs.map()`, `input.omittedPinRefs.map(normRef).includes()`, `input.requiredTrailRefs
     .map((r) => r.replace(/^CR\s+/i, '').trim())
     .filter()`, `input.requiredTrailRefs
-    .map()`, `missing.map()`, `normRef()`, `r.replace()`, `r.replace(/^CR\s+/i, '').trim()`, `r.startsWith()`, `requiredAvailable.filter()`
+    .map()`, `isChapterHeaderRef()`, `missing.map()`, `normRef()`, `r.replace()`, `r.replace(/^CR\s+/i, '').trim()`, `r.startsWith()`
 - **Called by:** see module reverse index / flow diagrams
+
+### `isChapterHeaderRef`
+- **Kind:** function
+- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:188`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `ref`: `string`
+- **Returns:** `boolean`
+- **Calls:** `/^\d{3}(\.\d+)*$/.test()`, `normRef()`, `normRef(ref).replace()`
+- **Called by:** `buildProcessingResult`, `citationSatisfiesRequired`, `filterUnsatisfiedRequiredRefs`
+
+### `citationSatisfiesRequired`
+- **Kind:** function
+- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:199`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `required`: `string`
+  - `citationKeys`: `Set<string>`
+- **Returns:** `boolean`
+- **Calls:** `c.startsWith()`, `citationKeys.has()`, `deathFamily.test()`, `isChapterHeaderRef()`, `normRef()`
+- **Called by:** `filterUnsatisfiedRequiredRefs`
+
+### `filterUnsatisfiedRequiredRefs`
+- **Kind:** function
+- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:233`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `requiredTrailRefs`: `string[]`
+  - `citations`: `string[]`
+- **Returns:** `string[]`
+- **Calls:** `citationSatisfiesRequired()`, `citations.map()`, `isChapterHeaderRef()`, `requiredTrailRefs.filter()`
+- **Called by:** `buildProcessingResult`, `citationWarningFromFinalList`
 
 ### `citationWarningFromFinalList`
 - **Kind:** function
-- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:183`
+- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:244`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `citations`: `string[]`
   - `opts`: `{ scope: 'local' | 'global'; requiredTrailRefs: string[] }`
 - **Returns:** `string | null`
-- **Calls:** `citations.map()`, `keys.has()`, `normRef()`, `opts.requiredTrailRefs.filter()`
+- **Calls:** `filterUnsatisfiedRequiredRefs()`
+- **Called by:** see module reverse index / flow diagrams
+
+### `missingInfoNoteForCitationWarning`
+- **Kind:** function
+- **File:** `frontend/src/app/core/engine/answer-integrity/compose-answer.ts:262`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `warning`: `string | null`
+- **Returns:** `string | null`
+- **Calls:** *(none in body)*
 - **Called by:** see module reverse index / flow diagrams

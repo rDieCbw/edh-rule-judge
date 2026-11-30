@@ -15,7 +15,7 @@ Production TypeScript modules under `frontend/src` (specs excluded). **124** fil
 | [frontend/src/app/core/ai/contracts.ts](./app/core/ai/contracts.ts.md) | 23 |
 | [frontend/src/app/core/ai/device-capability.ts](./app/core/ai/device-capability.ts.md) | 6 |
 | [frontend/src/app/core/ai/embedding-engine.service.ts](./app/core/ai/embedding-engine.service.ts.md) | 12 |
-| [frontend/src/app/core/ai/enrich-engine-explanation.ts](./app/core/ai/enrich-engine-explanation.ts.md) | 4 |
+| [frontend/src/app/core/ai/enrich-engine-explanation.ts](./app/core/ai/enrich-engine-explanation.ts.md) | 5 |
 | [frontend/src/app/core/ai/entity-extract.service.ts](./app/core/ai/entity-extract.service.ts.md) | 3 |
 | [frontend/src/app/core/ai/index.ts](./app/core/ai/index.ts.md) | 0 |
 | [frontend/src/app/core/ai/intent-router.service.ts](./app/core/ai/intent-router.service.ts.md) | 3 |
@@ -37,7 +37,7 @@ Production TypeScript modules under `frontend/src` (specs excluded). **124** fil
 | [frontend/src/app/core/chat/conversation.service.ts](./app/core/chat/conversation.service.ts.md) | 10 |
 | [frontend/src/app/core/chat/index.ts](./app/core/chat/index.ts.md) | 0 |
 | [frontend/src/app/core/engine/answer-integrity/chronology-render.ts](./app/core/engine/answer-integrity/chronology-render.ts.md) | 8 |
-| [frontend/src/app/core/engine/answer-integrity/compose-answer.ts](./app/core/engine/answer-integrity/compose-answer.ts.md) | 8 |
+| [frontend/src/app/core/engine/answer-integrity/compose-answer.ts](./app/core/engine/answer-integrity/compose-answer.ts.md) | 12 |
 | [frontend/src/app/core/engine/answer-integrity/event-integrity.ts](./app/core/engine/answer-integrity/event-integrity.ts.md) | 4 |
 | [frontend/src/app/core/engine/answer-integrity/index.ts](./app/core/engine/answer-integrity/index.ts.md) | 0 |
 | [frontend/src/app/core/engine/answer-integrity/narrative-builder.ts](./app/core/engine/answer-integrity/narrative-builder.ts.md) | 6 |
@@ -90,7 +90,7 @@ Production TypeScript modules under `frontend/src` (specs excluded). **124** fil
 | [frontend/src/app/core/rag/lexical-search.ts](./app/core/rag/lexical-search.ts.md) | 6 |
 | [frontend/src/app/core/rag/local-rag-engine.service.ts](./app/core/rag/local-rag-engine.service.ts.md) | 7 |
 | [frontend/src/app/core/rag/passages-prompt.ts](./app/core/rag/passages-prompt.ts.md) | 2 |
-| [frontend/src/app/core/rag/rules-auditor.ts](./app/core/rag/rules-auditor.ts.md) | 18 |
+| [frontend/src/app/core/rag/rules-auditor.ts](./app/core/rag/rules-auditor.ts.md) | 19 |
 | [frontend/src/app/core/rag/rules-chunker.ts](./app/core/rag/rules-chunker.ts.md) | 3 |
 | [frontend/src/app/core/rag/rules-graph.service.ts](./app/core/rag/rules-graph.service.ts.md) | 4 |
 | [frontend/src/app/core/rag/rules-graph.types.ts](./app/core/rag/rules-graph.types.ts.md) | 13 |

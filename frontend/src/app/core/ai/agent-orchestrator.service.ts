@@ -33,6 +33,7 @@ import {
   passagesToSystemMessage,
   resolveEntityBuckets,
   RulesGraphService,
+  structuralContrastKeepRefs,
   uniqueRefs,
   type AuditorCoverage,
   type AuditorResult,
@@ -331,8 +332,15 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           cancelled,
           source: 'llm',
           stream: true,
-          regime: turnCoverageRegime,
-          coverageRegime: turnCoverageRegime,
+          explanationRegime: turnExplanationCoverage,
+          explanationCoverage: turnExplanationCoverage,
+          ...((turnResolutionTrail?.outcome === 'answered' &&
+          turnTrailValidationOk)
+            ? {}
+            : {
+                regime: turnCoverageRegime,
+                coverageRegime: turnCoverageRegime,
+              }),
           insufficientReason: turnInsufficientReason ?? null,
           coverageCause: turnCoverageCause ?? null,
           questionKind: turnQuestionKind,
@@ -346,6 +354,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           renderedMarkdown: assistantMessage,
           degraded: answerDegraded,
           degradedReason: answerDegradedReason,
+          resolutionStatus: turnResolutionTrail?.outcome ?? null,
         };
         if (existingGen) {
           yield emit({
@@ -386,7 +395,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           toolTrace,
           passageIds,
           citations: answerCitations,
-          coverageRegime: turnCoverageRegime,
+          coverageRegime: turnExplanationCoverage,
           insufficientReason: turnInsufficientReason,
           coverageCause: turnCoverageCause,
           questionKind: turnQuestionKind,
@@ -1476,6 +1485,10 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               'reasoning',
               `Auditing coverage (round ${auditorRound})…`,
             );
+            const structuralCombat =
+              turnResolutionTrail?.finalState?.combat ??
+              turnGameState?.combat ??
+              null;
             const pass = auditRuleCoverage({
               ruleSet: closure.ruleSet,
               glossaryRuleIds,
@@ -1494,6 +1507,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 ],
               },
               reachByRef: closure.reachByRef,
+              structuralKeepRefs: structuralContrastKeepRefs(structuralCombat),
             });
             lastAudit = pass.audit;
             ruleSetNodes = pass.finalRuleSet;
@@ -1959,22 +1973,29 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           answerDegraded = true;
           answerDegradedReason = 'citation_warning';
           if (engineAnswered) {
-            // Partial explanation only — keep turnCoverageRegime as explanation alias.
-            turnCoverageRegime = 'insufficient';
+            // Documentary demotion only — leave auditor/mechanical regime alone.
             turnInsufficientReason = undefined;
           } else {
             turnCoverageRegime = 'insufficient';
             turnInsufficientReason = 'pathological_state';
+            turnExplanationCoverage = 'insufficient';
           }
+        } else {
+          turnExplanationCoverage = turnCoverageRegime;
         }
+      } else if (!pinOverflow) {
+        turnExplanationCoverage = turnCoverageRegime;
       }
-      turnExplanationCoverage = turnCoverageRegime;
       turnOmittedPinRefs = omittedPinRefs;
 
       const authoritativeChronology =
         engineAnswered && turnNarrativeBundle
           ? renderChronology(turnNarrativeBundle, language.code)
           : undefined;
+
+      const promptCoverageRegime = engineAnswered
+        ? turnExplanationCoverage
+        : turnCoverageRegime;
 
       let systemContent = [
         buildJudgeSystemPrompt({
@@ -1983,7 +2004,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
           assumptions: ambiguity.assumptions,
           includeSpellbook,
           scope: turnScope,
-          coverageRegime: turnCoverageRegime,
+          coverageRegime: promptCoverageRegime,
           insufficientReason: turnInsufficientReason,
           coverageCause: turnCoverageCause,
           interpretationPlan,
@@ -2081,9 +2102,14 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               content: systemContent,
               toolNames: tools.map((t) => t.name),
               systemCount: 1,
-              regime: turnCoverageRegime,
-              coverageRegime: turnCoverageRegime,
+              explanationRegime: turnExplanationCoverage,
               explanationCoverage: turnExplanationCoverage,
+              ...(engineAnswered
+                ? {}
+                : {
+                    regime: turnCoverageRegime,
+                    coverageRegime: turnCoverageRegime,
+                  }),
               engineAnswered,
               resolutionStatus: turnResolutionTrail?.outcome ?? null,
               trailValidationOk: turnTrailValidationOk,
@@ -2152,6 +2178,10 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               hypothesisAssumptions: turnHypothesisOverlay
                 ? overlayAssumptionLines(turnHypothesisOverlay)
                 : undefined,
+              assumptions: [
+                ...ambiguity.assumptions,
+                ...(turnGameState?.meta.assumptions ?? []),
+              ],
               trailCitedRuleRefs: turnResolutionTrail?.citedRuleRefs,
               injectedRuleRefs,
               omittedPinRefs: turnOmittedPinRefs,
@@ -2164,6 +2194,11 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             structuredAnswerBody = early.payload.answer;
             structuredVerdict = early.payload.verdict;
             finishCitationWarning = early.citationWarning;
+            if (early.citationWarning) {
+              answerDegraded = true;
+              answerDegradedReason =
+                answerDegradedReason ?? 'citation_warning';
+            }
             yield { type: 'token', text: early.markdown };
 
             if (self.isCancelled(req.conversationId)) {
@@ -2196,11 +2231,15 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               hypothesisAssumptions: turnHypothesisOverlay
                 ? overlayAssumptionLines(turnHypothesisOverlay)
                 : undefined,
+              assumptions: [
+                ...ambiguity.assumptions,
+                ...(turnGameState?.meta.assumptions ?? []),
+              ],
               trailCitedRuleRefs: turnResolutionTrail?.citedRuleRefs,
               injectedRuleRefs,
               omittedPinRefs: turnOmittedPinRefs,
               scope: turnScope,
-              coverageRegime: turnCoverageRegime,
+              coverageRegime: turnExplanationCoverage,
               insufficientReason: turnInsufficientReason,
               resolutionStatus: turnResolutionTrail?.outcome ?? null,
               trailValidationOk: turnTrailValidationOk,
@@ -2262,8 +2301,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                     generatedChars: produced.generatedChars,
                     toolCallCount: 0,
                     finishReason: produced.finishReason,
-                    regime: turnCoverageRegime,
-                    coverageRegime: turnCoverageRegime,
+                    explanationRegime: turnExplanationCoverage,
                     explanationCoverage: turnExplanationCoverage,
                     engineAnswered: true,
                     resolutionStatus: turnResolutionTrail?.outcome ?? null,
@@ -2423,6 +2461,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                   finishReason: produced.finishReason,
                   regime: turnCoverageRegime,
                   coverageRegime: turnCoverageRegime,
+                  explanationRegime: turnExplanationCoverage,
                   explanationCoverage: turnExplanationCoverage,
                   engineAnswered: false,
                   resolutionStatus: turnResolutionTrail?.outcome ?? null,

@@ -94,6 +94,25 @@ const COMPLEXITY_PREFIXES = ['706.', '613.', '614.'] as const;
  * Gaps ONLY from: missing glossary seed, missing REQUIRES_CHECK target,
  * or followable rule-granularity REFERENCES (never ref_needs_hint / phantoms).
  */
+/**
+ * Structural contrast refs from board/trail combat shape (not a domain keyword map).
+ * When a blocked attacker has no current blockers, keep both 510.1b (unblocked→player)
+ * and 510.1c (blocked, no current blockers→no assignment) for explanation contrast.
+ */
+export function structuralContrastKeepRefs(combat: {
+  attackers?: Array<{
+    wasBlocked?: boolean;
+    currentBlockerIds?: string[];
+  }>;
+} | null | undefined): string[] {
+  const attackers = combat?.attackers ?? [];
+  const needsContrast = attackers.some(
+    (a) =>
+      a.wasBlocked === true && (a.currentBlockerIds?.length ?? 0) === 0,
+  );
+  return needsContrast ? ['510.1b', '510.1c'] : [];
+}
+
 export function auditRuleCoverage(input: {
   ruleSet: RulesGraphNode[];
   glossaryRuleIds: string[];
@@ -106,6 +125,11 @@ export function auditRuleCoverage(input: {
   hints?: GraphExpandHints;
   reachByRef?: Record<string, RuleReachKind>;
   maxRelevantRules?: number;
+  /**
+   * Refs that must survive relevance prune (trail/board structural contrast).
+   * Example: 510.1b + 510.1c when wasBlocked && no current blockers.
+   */
+  structuralKeepRefs?: string[];
 }): AuditorPassResult {
   const candidates = input.ruleSet;
   const mechanicalDropped = input.droppedRefs ?? [];
@@ -116,6 +140,9 @@ export function auditRuleCoverage(input: {
       )
     : [];
   const requiredKeys = new Set(requiredChecks.map((r) => r.toLowerCase()));
+  const structuralKeys = new Set(
+    (input.structuralKeepRefs ?? []).map((r) => r.toLowerCase()),
+  );
 
   // Sources of applicable REQUIRES_CHECK edges (e.g. 510.4) must survive prune.
   const checkSourceKeys = new Set<string>();
@@ -166,6 +193,18 @@ export function auditRuleCoverage(input: {
     }
   }
 
+  for (const ref of structuralKeys) {
+    if (workingKeys.has(ref)) {
+      continue;
+    }
+    const node = byRef.get(ref);
+    if (node) {
+      working.push(node);
+      workingKeys.add(ref);
+      resurrectedRefs.push(node.ruleRef);
+    }
+  }
+
   const hintTokens = buildHintTokenSet(input.hints ?? {});
   const preferred = new Set(
     (input.hints?.preferredRuleRefs ?? []).map((r) => r.trim().toLowerCase()),
@@ -191,6 +230,7 @@ export function auditRuleCoverage(input: {
     const mustKeep =
       requiredKeys.has(key) ||
       checkSourceKeys.has(key) ||
+      structuralKeys.has(key) ||
       input.glossaryRuleIds.some((s) => s.toLowerCase() === key);
     if (kept.length >= maxRelevant && !mustKeep) {
       auditorDroppedRefs.push({ ref: item.node.ruleRef, reason: 'relevance' });
@@ -215,6 +255,21 @@ export function auditRuleCoverage(input: {
     kept.push(node);
     keptKeys.add(key);
     if (!resurrectedRefs.some((r) => r.toLowerCase() === key)) {
+      resurrectedRefs.push(node.ruleRef);
+    }
+  }
+
+  for (const ref of structuralKeys) {
+    if (keptKeys.has(ref)) {
+      continue;
+    }
+    const node = byRef.get(ref);
+    if (!node) {
+      continue;
+    }
+    kept.push(node);
+    keptKeys.add(ref);
+    if (!resurrectedRefs.some((r) => r.toLowerCase() === ref)) {
       resurrectedRefs.push(node.ruleRef);
     }
   }

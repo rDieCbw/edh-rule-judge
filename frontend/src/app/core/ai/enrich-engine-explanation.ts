@@ -11,6 +11,7 @@ import {
   citationWarningFromFinalList,
   composeAnswerFromChronologyAndGloss,
   finalizeAuthoritativeCitations,
+  missingInfoNoteForCitationWarning,
   renderChronology,
   validateExplanationAgainstTrail,
   type FinalAnswerSource,
@@ -55,6 +56,8 @@ export function buildDeterministicEnginePayload(input: {
   languageCode?: string;
   hypothesisConditional?: boolean;
   hypothesisAssumptions?: string[];
+  /** Ambiguity / GameState assumptions shown in ## Assumptions. */
+  assumptions?: string[];
   trailCitedRuleRefs?: string[];
   injectedRuleRefs?: string[];
   omittedPinRefs?: string[];
@@ -81,13 +84,21 @@ export function buildDeterministicEnginePayload(input: {
     ),
   });
   const verdict = input.hypothesisConditional ? 'Conditional' : 'Confirmed';
-  const assumptions = input.hypothesisAssumptions ?? [];
+  const assumptions = uniqueAssumptionLines([
+    ...(input.assumptions ?? []),
+    ...(input.hypothesisAssumptions ?? []),
+  ]);
+  const missingInfo: string[] = [];
+  const warnNote = missingInfoNoteForCitationWarning(citationWarning);
+  if (warnNote) {
+    missingInfo.push(warnNote);
+  }
   const payload: JudgeAnswerPayload = {
     verdict,
     assumptions,
     answer: chronology,
     citations,
-    missingInfo: [],
+    missingInfo,
   };
   return {
     payload,
@@ -95,6 +106,20 @@ export function buildDeterministicEnginePayload(input: {
     citations,
     citationWarning,
   };
+}
+
+function uniqueAssumptionLines(lines: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const line of lines) {
+    const t = line.trim();
+    if (!t || seen.has(t)) {
+      continue;
+    }
+    seen.add(t);
+    out.push(t);
+  }
+  return out;
 }
 
 /**
@@ -108,6 +133,7 @@ export async function enrichEngineExplanation(input: {
   languageCode?: string;
   hypothesisConditional?: boolean;
   hypothesisAssumptions?: string[];
+  assumptions?: string[];
   trailCitedRuleRefs?: string[];
   injectedRuleRefs?: string[];
   omittedPinRefs?: string[];
@@ -344,6 +370,13 @@ export async function enrichEngineExplanation(input: {
   if (citationWarning) {
     degraded = true;
     degradedReason = degradedReason ?? 'citation_warning';
+    const note = missingInfoNoteForCitationWarning(citationWarning);
+    if (note && !payload.missingInfo.includes(note)) {
+      payload = {
+        ...payload,
+        missingInfo: [...payload.missingInfo, note],
+      };
+    }
   }
   if (!integrity.ok) {
     degraded = true;

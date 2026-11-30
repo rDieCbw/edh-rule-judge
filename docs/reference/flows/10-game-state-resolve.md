@@ -30,7 +30,7 @@ Gap closed by `core/engine/answer-integrity`:
 | `trailBlock` listed kind/summary/refs only (no mutations) | `buildNarrativeFromTrail` + deterministic chronology from mutations |
 | LLM `answer` field rebuilt the full combat sequence | Chronology is template-rendered and shown first; LLM optional `{ explanation, citations, limitations }` only |
 | No check that prose matches trail events | `validateExplanationAgainstTrail` rejects inventing damage / denying steps |
-| Single `regime` blurred mechanics vs docs | `ProcessingResult.resolution` vs `generation` vs `explanation` vs `output.finalAnswerSource` |
+| Single `regime` blurred mechanics vs docs | `ProcessingResult.resolution` vs `generation` vs `explanation` vs `output.finalAnswerSource`; spans use `explanationRegime` + `resolutionStatus` (no ambiguous Answer `regime` when engine answered) |
 
 ## Authority boundary
 
