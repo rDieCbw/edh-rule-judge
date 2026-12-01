@@ -62,6 +62,7 @@ Vague “enfrentando” keeps canonical `combat == null` / `canResolve false`. A
 ## Build
 
 - Anonymous N/N = abstract creatures (not assumed tokens).
+- Keywords from local P/T windows + scoped `keywordPhrases`: a phrase merges onto an anon only if that anon’s extract window mentions it (EN/PT aliases). No global broadcast onto every object.
 - Explicit attack/block language → `CombatAttacker` with `wasBlocked`, `declaredBlockerIds`, `currentBlockerIds`; fact `combat.roles` is `known` / `source: user` (mention-order is binding only — not an assumption).
 - Vague “enfrentando” → `unknownSlots` / no invented blockers on the canonical GS (Hypothesis Overlay may still assume roles on a copy).
 - Trace `game_state_build.detail` includes `facts` + `combat`.
@@ -72,10 +73,12 @@ When simulation expected without a plausible overlay: `insufficient_state` / `no
 
 ## Combat damage sequence (trail)
 
-1. TBA combat damage (`damage_dealt` includes `objectDamageAfter`)
+1. TBA combat damage (`damage_dealt` includes `objectDamageAfter`); dealers filtered by first/double strike per step (`eligibleCombatDamageDealers`); cites `702.7b` (and `702.4b` when double strike is present) alongside `510.*`
 2. SBA loop (`704.3`) / zone_change destroy
 3. Priority window stub (`kind: 'priority'`, `510.3`, players pass — no instants yet)
 4. Advance to next step / second damage TBA
+
+`validateResolutionTrail` also checks dealer eligibility vs **initial** keywords: first-strike step dealers must have first/double strike; after a FS step, normal combat-damage dealers must not be first-strike-only.
 
 `game_state_resolve.detail.finalObjects` = `{ objectId, zone, damageMarked }[]` from `trail.finalState`.
 
@@ -85,6 +88,8 @@ Lethal / zero-toughness / zero-loyalty SBAs record `mutation.type: 'zone_change'
 
 ## Aceite (vertical combate)
 
-Blocked 2/2 vs 1/1 double strike: creature↔creature damage; `704.5g` zone_change destroy; priority `510.3`; second step **occurs** with 0 assignments (not “step skipped”); `wasBlocked` true + empty `currentBlockerIds`; trail cites `510.1*`, `510.2`, `510.3`, `509.1h`, `704.3`, `704.5g`; finalObjects shows attacker BF/`damageMarked: 1`, blocker GY.
+Blocked 2/2 vs 1/1 double strike: creature↔creature damage; `704.5g` zone_change destroy; priority `510.3`; second step **occurs** with 0 assignments (not “step skipped”); `wasBlocked` true + empty `currentBlockerIds`; trail cites `510.1*`, `510.2`, `510.3`, `509.1h`, `702.4b`, `702.7b`, `704.3`, `704.5g`; finalObjects shows attacker BF/`damageMarked: 1`, blocker GY.
+
+FS 1/1 vs DT 1/1 (PT or EN): attribution keeps FS on attacker / DT on blocker; first-strike TBA dealers = attacker only; blocker GY after SBA; attacker BF with 0 marked damage; trail cites `702.7b`.
 
 Integrity regression (`answer-integrity/double-strike-integrity.spec.ts`): gloss claiming both creatures deal damage in the second step is **rejected**; chronology remains authoritative.

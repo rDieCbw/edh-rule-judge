@@ -480,7 +480,9 @@ Generated API reference. Symbols: **18**.
         type: 'done',
         turnId,
         cancelled,
-        ...(doneFinalText ? { finalText: doneFinalText } : {}),
+        ...(doneFinalText && applyLiveFinalText
+          ? { finalText: doneFinalText }
+          : {}),
       };
     }.bind()`, `auditRuleCoverage()`, `begin()`, `buildAmbiguityVsPlanPrompt()`, `buildClarifyLocalizePrompt()`, `buildDeterministicEnginePayload()`, `buildFallbackInterpretationPlan()`, `buildGameStateFromBoardExtract()`, `buildHintTokenSet()`, `buildJudgeSystemPrompt()`, `buildNarrativeFromTrail()`, `buildOutOfScopeLocalizePrompt()`, `buildPhasedInterpretationPlanFromTrail()`, `built.state.meta.unknownSlots.map()`, `calls.map()`, `canResolveGameState()`, `cardCalls.map()`, `cardCalls.push()`, `cardName.trim()`, `cardName.trim().toLowerCase()`, `clarifyFallbackMessage()`, `closure.expansionTrail.slice()`, `closure.ruleSet.map()`, `closureRefKeys.has()`, `collectGenerate()`, `collectGlossaryGrounding()`, `collectText()`, `compactFinalObjects()`, `crypto.randomUUID()`, `decisiveHypotheses()`, `emit()`, `endSpan()`, `englishCanonicals.includes()`, `enrichEngineExplanation()`, `entities.researchCalls.map()`, `entities.researchCalls.some()`, `events
           .filter(
@@ -514,7 +516,7 @@ Generated API reference. Symbols: **18**.
 
 ### `AgentOrchestratorService.cancelTurn`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2772`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2784`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -525,7 +527,7 @@ Generated API reference. Symbols: **18**.
 
 ### `AgentOrchestratorService.isCancelled`
 - **Kind:** method
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2776`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2788`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -561,7 +563,7 @@ Generated API reference. Symbols: **18**.
 
 ### `runStreamingJudgeAnswer`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2156`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2161`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:** *(none)*
@@ -577,7 +579,7 @@ Generated API reference. Symbols: **18**.
 
 ### `loadedModelId`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2781`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2793`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -588,7 +590,7 @@ Generated API reference. Symbols: **18**.
 
 ### `localizeOrFallback`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2790`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2802`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -620,7 +622,7 @@ Generated API reference. Symbols: **18**.
 
 ### `parseArgsJson`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2816`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2828`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -631,7 +633,7 @@ Generated API reference. Symbols: **18**.
 
 ### `formatResearchContext`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2828`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2840`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -647,7 +649,7 @@ Generated API reference. Symbols: **18**.
 
 ### `extractScryfallCardsFromResearch`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2850`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2862`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -662,7 +664,7 @@ Generated API reference. Symbols: **18**.
 
 ### `collectGlossaryGrounding`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2895`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2907`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -679,7 +681,7 @@ Generated API reference. Symbols: **18**.
 
 ### `pickGlossaryRuleId`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2937`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2949`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -705,7 +707,7 @@ Generated API reference. Symbols: **18**.
 
 ### `glossaryLookupFound`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2972`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2984`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -716,7 +718,7 @@ Generated API reference. Symbols: **18**.
 
 ### `collectGenerate`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2979`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2991`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -727,7 +729,7 @@ Generated API reference. Symbols: **18**.
 
 ### `collectText`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:2989`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:3001`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -738,7 +740,7 @@ Generated API reference. Symbols: **18**.
 
 ### `collectTextWithMeta`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:3001`
+- **File:** `frontend/src/app/core/ai/agent-orchestrator.service.ts:3013`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

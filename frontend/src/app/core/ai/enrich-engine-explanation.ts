@@ -1,8 +1,5 @@
 import type { ChatMessage } from '../../shared';
 import {
-  AnswerParseError,
-  explanationJsonSchema,
-  parseExplanationOutput,
   renderJudgeAnswerMarkdown,
   type JudgeAnswerPayload,
 } from '../judge';
@@ -26,14 +23,29 @@ import type {
 } from '../rag';
 import type { ResolveOutcome } from '../game-state';
 import { extractThinkBlocks } from './answer-postprocess';
-import type { LocalAiRuntimePort } from './contracts';
+import type { LocalAiRuntimePort, TurnEvent } from './contracts';
 
-/** Hard cap for optional engine enrichment (and non-engine answers until measured). */
-export const EXPLANATION_MAX_TOKENS = 256;
+/**
+ * Hard cap for optional engine enrichment (and non-engine answers until measured).
+ * Qwen often spends many tokens in think-tags before prose; 256 cut mid-think and
+ * wiped the UI Thinking panel when finalText fell back to chronology-only.
+ */
+export const EXPLANATION_MAX_TOKENS = 768;
+
+/** Keep streamed CoT visible after done.finalText replaces the bubble. */
+function wrapPreservedThinking(raw: string): string {
+  const thinking = extractThinkBlocks(raw).thinking.trim();
+  if (!thinking) {
+    return '';
+  }
+  return `<think>\n${thinking}\n</think>\n\n`;
+}
 
 export type EnrichEngineExplanationResult = {
   assistantMessage: string;
   markdown: string;
+  /** Exact model stream — use as live/persisted bubble on successful enrich. */
+  streamedRaw: string;
   payload: JudgeAnswerPayload;
   citations: string[];
   citationWarning: string | null;
@@ -123,10 +135,10 @@ function uniqueAssumptionLines(lines: string[]): string[] {
 }
 
 /**
- * Optional non-stream JSON enrichment after deterministic chronology is shown.
- * On any failure/length/integrity miss, discard gloss and keep chronology.
+ * Optional streamed prose enrichment after deterministic chronology is shown.
+ * Yields token events for the UI; on failure/length/integrity miss, discard gloss.
  */
-export async function enrichEngineExplanation(input: {
+export async function* enrichEngineExplanation(input: {
   runtime: LocalAiRuntimePort;
   messages: ChatMessage[];
   bundle: NarrativeBundle;
@@ -143,7 +155,7 @@ export async function enrichEngineExplanation(input: {
   resolutionStatus?: ResolveOutcome | null;
   trailValidationOk?: boolean;
   isCancelled?: () => boolean;
-}): Promise<EnrichEngineExplanationResult> {
+}): AsyncGenerator<TurnEvent, EnrichEngineExplanationResult> {
   const early = buildDeterministicEnginePayload(input);
   const coverageRegime = input.coverageRegime;
   const insufficientReason = input.insufficientReason;
@@ -181,6 +193,7 @@ export async function enrichEngineExplanation(input: {
     return {
       assistantMessage: early.markdown,
       markdown: early.markdown,
+      streamedRaw: '',
       payload: early.payload,
       citations: early.citations,
       citationWarning: early.citationWarning,
@@ -215,22 +228,20 @@ export async function enrichEngineExplanation(input: {
   let finishReason: string | null = null;
   let generationStatus: ProcessingResult['generation']['status'] = 'completed';
 
+  // Stream enrich tokens; chronology SoT is applied only on fallback finalText.
   try {
     for await (const event of input.runtime.generate({
       messages: input.messages,
-      stream: false,
+      stream: true,
       temperature: 0,
       maxTokens: EXPLANATION_MAX_TOKENS,
-      responseFormat: {
-        type: 'json_object',
-        schema: explanationJsonSchema(),
-      },
     })) {
       if (input.isCancelled?.()) {
         break;
       }
       if (event.type === 'token') {
         raw += event.text;
+        yield { type: 'token', text: event.text };
       }
       if (event.type === 'done') {
         finishReason = event.finishReason ?? null;
@@ -243,19 +254,24 @@ export async function enrichEngineExplanation(input: {
 
   const generationLatencyMs = Math.round(performance.now() - genStarted);
   const generatedChars = raw.length;
-  // Discard accidental thinking wrappers if the model emits them anyway.
-  raw = extractThinkBlocks(raw).remainder || raw;
-
+  const thinkExtract = extractThinkBlocks(raw);
+  const thinkPrefix = wrapPreservedThinking(raw);
+  // Gloss = non-think remainder (prompt asks for prose; model may still emit CoT).
+  const explanationText = (thinkExtract.remainder || '').trim();
   const truncated = finishReason === 'length';
-  if (truncated || !raw.trim()) {
+
+  if (!explanationText) {
+    // Think-only / empty gloss — keep CoT in finalText so Thinking does not vanish.
     generationStatus = 'failed';
     if (truncated) {
       degraded = true;
       degradedReason = degradedReason ?? 'generation_truncated';
     }
+    const markdown = `${thinkPrefix}${early.markdown}`;
     return {
-      assistantMessage: early.markdown,
-      markdown: early.markdown,
+      assistantMessage: markdown,
+      markdown,
+      streamedRaw: raw,
       payload: early.payload,
       citations: early.citations,
       citationWarning: early.citationWarning,
@@ -285,48 +301,9 @@ export async function enrichEngineExplanation(input: {
     };
   }
 
-  let explanationText: string;
-  let llmCitations: string[];
-  let limitations: string[];
-  try {
-    const parsed = parseExplanationOutput(raw);
-    explanationText = parsed.explanation;
-    llmCitations = parsed.citations;
-    limitations = parsed.limitations;
-  } catch (err) {
-    if (!(err instanceof AnswerParseError)) {
-      throw err;
-    }
-    return {
-      assistantMessage: early.markdown,
-      markdown: early.markdown,
-      payload: early.payload,
-      citations: early.citations,
-      citationWarning: early.citationWarning,
-      coverageRegime,
-      insufficientReason,
-      degraded: true,
-      degradedReason: 'parse_failure',
-      answerSource: 'deterministic_fallback',
-      finishReason,
-      processingResult: baseProcessing({
-        explanationStatus: 'failed',
-        integrityOk: true,
-        generation: {
-          status: 'failed',
-          finishReason,
-          generatedTokens: null,
-          latencyMs: generationLatencyMs,
-        },
-        finalAnswerSource: 'deterministic_fallback',
-        citations: early.citations,
-      }),
-      integrityOk: true,
-      narrativeStepCount: input.bundle.steps.length,
-      rewritten: false,
-      generatedChars,
-      generationLatencyMs,
-    };
+  if (truncated) {
+    degraded = true;
+    degradedReason = degradedReason ?? 'generation_truncated';
   }
 
   const chronologyText = renderChronology(input.bundle, input.languageCode);
@@ -345,16 +322,15 @@ export async function enrichEngineExplanation(input: {
     chronologyOnly: !integrity.ok,
     verdict: early.payload.verdict,
     assumptions: early.payload.assumptions,
-    citations: llmCitations,
-    missingInfo: limitations,
-    limits: limitations.length ? limitations.join(' ') : undefined,
+    citations: [],
+    missingInfo: [...early.payload.missingInfo],
   });
 
   const finalCitations = finalizeAuthoritativeCitations({
     trailCitedRuleRefs: (input.trailCitedRuleRefs ?? []).filter(
       (r) => r !== '500.1',
     ),
-    llmCitations,
+    llmCitations: [],
     injectedRuleRefs: input.injectedRuleRefs ?? [],
     omittedPinRefs: input.omittedPinRefs ?? [],
   });
@@ -383,7 +359,8 @@ export async function enrichEngineExplanation(input: {
     degradedReason = degradedReason ?? 'citation_warning';
   }
 
-  const markdown = renderJudgeAnswerMarkdown(payload);
+  const bodyMarkdown = renderJudgeAnswerMarkdown(payload);
+  const structuredMarkdown = `${thinkPrefix}${bodyMarkdown}`;
   const finalAnswerSource: FinalAnswerSource = integrity.ok
     ? 'llm_enrichment'
     : 'deterministic_fallback';
@@ -391,10 +368,19 @@ export async function enrichEngineExplanation(input: {
   if (citationWarning && explanationStatus === 'complete') {
     explanationStatus = 'partial';
   }
+  if (truncated && explanationStatus === 'complete') {
+    explanationStatus = 'partial';
+  }
+
+  // Successful enrich: keep the exact streamed buffer as the bubble text so
+  // done.finalText does not rewrite/replace Thinking the user already read.
+  // Integrity miss: fall back to think + deterministic chronology.
+  const assistantMessage = integrity.ok ? raw : structuredMarkdown;
 
   return {
-    assistantMessage: markdown,
-    markdown,
+    assistantMessage,
+    markdown: assistantMessage,
+    streamedRaw: raw,
     payload,
     citations: finalCitations,
     citationWarning,
@@ -410,7 +396,7 @@ export async function enrichEngineExplanation(input: {
       explanationStatus,
       integrityOk: integrity.ok,
       generation: {
-        status: 'completed',
+        status: truncated ? 'failed' : 'completed',
         finishReason,
         generatedTokens: null,
         latencyMs: generationLatencyMs,
@@ -420,7 +406,9 @@ export async function enrichEngineExplanation(input: {
     }),
     integrityOk: integrity.ok,
     narrativeStepCount: input.bundle.steps.length,
-    rewritten: markdown.trim() !== chronologyText.trim(),
+    rewritten: !integrity.ok
+      ? false
+      : bodyMarkdown.trim() !== chronologyText.trim(),
     generatedChars,
     generationLatencyMs,
   };

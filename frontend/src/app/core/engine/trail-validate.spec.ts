@@ -39,4 +39,55 @@ describe('validateResolutionTrail', () => {
     const check = validateResolutionTrail(initial, bad);
     expect(check.ok).toBe(false);
   });
+
+  it('rejects first_strike_damage dealer without first/double strike on initial state', () => {
+    const initial = structuredClone(combatDamageTwoStepsFixture);
+    // Plain blocker — no first/double strike.
+    initial.objects = initial.objects.map((o) =>
+      o.objectId === 'blk1'
+        ? {
+            ...o,
+            card: { ...o.card, keywords: [], oracleText: '' },
+          }
+        : {
+            ...o,
+            card: {
+              ...o.card,
+              keywords: ['First strike'],
+              oracleText: 'First strike',
+            },
+          },
+    );
+    const trail = resolveSituational(initial);
+    expect(trail.outcome).toBe('answered');
+    expect(validateResolutionTrail(initial, trail).ok).toBe(true);
+
+    const forged = {
+      ...trail,
+      steps: [
+        {
+          id: 'bad_fs',
+          kind: 'tba' as const,
+          summary: 'Combat damage dealt (first_strike_damage): forged',
+          ruleRefs: ['510.2'],
+          mutation: {
+            type: 'damage_dealt' as const,
+            step: 'first_strike_damage' as const,
+            dealers: ['atk1', 'blk1'],
+            damageEvents: [
+              { from: 'atk1', to: 'blk1', amount: 2 },
+              { from: 'blk1', to: 'atk1', amount: 1 },
+            ],
+          },
+        },
+      ],
+    };
+    const check = validateResolutionTrail(initial, forged);
+    expect(check.ok).toBe(false);
+    expect(
+      check.reasons.some((r) =>
+        r.includes('blk1') && r.includes('first_strike_damage'),
+      ),
+    ).toBe(true);
+  });
 });

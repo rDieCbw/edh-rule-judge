@@ -194,6 +194,8 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       | 'deterministic_fallback'
       | null = null;
     let doneFinalText: string | undefined;
+    /** When false, persist assistantMessage but do not replace the live streamed bubble. */
+    let applyLiveFinalText = true;
     let structuredVerdict: VerdictValue | null = null;
     /** Answer body when parsed from Markdown stream (not Thinking preamble). */
     let structuredAnswerBody: string | null = null;
@@ -418,7 +420,9 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         type: 'done',
         turnId,
         cancelled,
-        ...(doneFinalText ? { finalText: doneFinalText } : {}),
+        ...(doneFinalText && applyLiveFinalText
+          ? { finalText: doneFinalText }
+          : {}),
       };
     }.bind(this);
 
@@ -2144,13 +2148,14 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       );
       let toolCalls = 0;
 
-      // Auditor already decided coverage is complete — skip tool-decision LLM.
+      // Skip tool-decision LLM when auditor is complete OR engine already answered
+      // (mechanical SoT — no need-more-data loop before publishing chronology).
       const decisionRounds =
-        auditorCoverage === 'complete' ? 0 : maxRounds;
+        auditorCoverage === 'complete' || engineAnswered ? 0 : maxRounds;
 
       /**
        * Single Answer path for both “no more tools” and post-tool exits.
-       * engineAnswered: emit deterministic chronology first, then optional enrichment.
+       * engineAnswered: stream enrich (optional); chronology SoT held for fallback.
        */
       const self = this;
       const runStreamingJudgeAnswer = async function* (): AsyncGenerator<
@@ -2162,13 +2167,15 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
       > {
         yield { type: 'status', phase: 'generating' };
 
-        // Deterministic-first: show chronology before any LLM enrichment.
+        // Engine path: stream enrich tokens (think → Thinking, prose → Answer).
+        // On successful enrich, omit live finalText (keep streamed bubble).
+        // On fallback, finalText = think prefix + deterministic chronology.
         if (engineAnswered && turnNarrativeBundle) {
           answerGenOpen = yield* begin(
             'llm_generate_answer',
             'generating',
-            'Publishing deterministic answer…',
-            { stream: false, purpose: 'answer', engineAnswered: true },
+            'Streaming explanation…',
+            { stream: true, purpose: 'answer', engineAnswered: true },
           );
           try {
             const early = buildDeterministicEnginePayload({
@@ -2187,6 +2194,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               omittedPinRefs: turnOmittedPinRefs,
               scope: turnScope,
             });
+            // SoT fallback held until enrich finishes — do not dump into UI yet.
             assistantMessage = early.markdown;
             doneFinalText = early.markdown;
             answerCitations = early.citations;
@@ -2199,7 +2207,6 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               answerDegradedReason =
                 answerDegradedReason ?? 'citation_warning';
             }
-            yield { type: 'token', text: early.markdown };
 
             if (self.isCancelled(req.conversationId)) {
               const open = answerGenOpen;
@@ -2208,10 +2215,10 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 yield emit(
                   endSpan(open, {
                     ok: false,
-                    summary: 'Answer cancelled after deterministic publish',
+                    summary: 'Answer cancelled before enrichment',
                     phase: 'error',
                     detail: {
-                      stream: false,
+                      stream: true,
                       purpose: 'answer',
                       cancelled: true,
                       finalAnswerSource: 'deterministic_narrative',
@@ -2222,7 +2229,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
               return { status: 'cancelled' };
             }
 
-            const produced = await enrichEngineExplanation({
+            const produced = yield* enrichEngineExplanation({
               runtime: self.runtime,
               messages,
               bundle: turnNarrativeBundle,
@@ -2256,7 +2263,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                     summary: 'Enrichment cancelled',
                     phase: 'error',
                     detail: {
-                      stream: false,
+                      stream: true,
                       purpose: 'answer',
                       cancelled: true,
                       finalAnswerSource: 'deterministic_narrative',
@@ -2269,6 +2276,11 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
 
             assistantMessage = produced.assistantMessage;
             doneFinalText = produced.assistantMessage;
+            // Successful enrich already painted the exact stream — do not
+            // re-patch the bubble on done (avoids Thinking rewrite / flicker).
+            applyLiveFinalText = !(
+              produced.answerSource === 'llm_enrichment' && produced.integrityOk
+            );
             answerCitations = produced.citations;
             answerSource = produced.answerSource;
             structuredAnswerBody = produced.payload.answer;
@@ -2293,7 +2305,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                   phase: 'done',
                   detail: {
                     modelId: loadedModelId(self.runtime),
-                    stream: false,
+                    stream: true,
                     purpose: 'answer',
                     answerSource: produced.answerSource,
                     finalAnswerSource:
@@ -2341,7 +2353,7 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                   summary: 'Deterministic answer kept (enrichment error)',
                   phase: 'done',
                   detail: {
-                    stream: false,
+                    stream: true,
                     purpose: 'answer',
                     engineAnswered: true,
                     finalAnswerSource: 'deterministic_fallback',

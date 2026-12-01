@@ -195,10 +195,8 @@ export function buildJudgeSystemPrompt(input: JudgePromptInput): string {
 
   const outputLines = engineAnswered
     ? [
-        'Output format: return ONLY a JSON object (no Markdown, no private reasoning, no think-tag wrappers) with keys:',
-        '- explanation: string — WHY the recorded chronology events happen, in the user language.',
-        '- citations: string[] — CR {id} strings only from the provided graph closure / passages.',
-        '- limitations: string[] — documentary gaps / honesty notes only.',
+        'Output format: stream ONLY short plain-prose explanation paragraphs in the user language (no JSON, no ## headings, no think-tag wrappers).',
+        'Explain WHY the recorded chronology events happen. Citations are taken from the trail — do not list CR ids unless woven naturally into prose.',
         'Do NOT recalculate damage, reconstruct combat chronology, reproduce the ResolutionTrail, modify object states, decide blocked status, or invent a second deterministic answer.',
         'Do NOT list damage amounts, invent combat steps, recreate the sequence, or change the final state. Chronology above is authoritative.',
         'Never treat missing citations as an undecidable game state.',

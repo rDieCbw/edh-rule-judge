@@ -161,6 +161,74 @@ describe('combat pipeline regression (trace remediation)', () => {
     expect(playerHits.reduce((sum, e) => sum + e.amount, 0)).toBe(0);
   });
 
+  it('FS 1/1 vs DT 1/1: only attacker deals first strike; blocker dies; attacker lives', () => {
+    const built = buildGameStateFromBoardExtract({
+      message:
+        'Estou atacando com uma criatura 1/1 com iniciativa e meu oponente está bloqueando com um 1/1 deathtouch, como o combate vai ser resolvido?',
+      questionKind: 'state_resolution',
+      keywordPhrases: ['iniciativa', 'deathtouch'],
+    });
+    expect(built.validationOk).toBe(true);
+    expect(canResolveGameState(built.state).canResolve).toBe(true);
+
+    const atk = built.state.objects.find((o) => o.objectId === 'anon_0')!;
+    const blk = built.state.objects.find((o) => o.objectId === 'anon_1')!;
+    expect(atk.card.keywords).toEqual(['First strike']);
+    expect(blk.card.keywords).toEqual(['Deathtouch']);
+
+    const attackerId = built.state.combat!.attackers[0].attackerId;
+    const blockerId = built.state.combat!.attackers[0].declaredBlockerIds[0];
+    const trail = resolveSituational(built.state);
+    expect(trail.outcome).toBe('answered');
+    expect(validateResolutionTrail(built.state, trail).ok).toBe(true);
+    expect(trail.citedRuleRefs).toContain('702.7b');
+
+    const firstTba = trail.steps.find(
+      (s) =>
+        s.kind === 'tba' &&
+        s.summary.includes('first_strike_damage') &&
+        Array.isArray(
+          (s.mutation as { damageEvents?: unknown })?.damageEvents,
+        ),
+    );
+    expect(firstTba?.ruleRefs).toContain('702.7b');
+    expect((firstTba!.mutation as { dealers: string[] }).dealers).toEqual([
+      attackerId,
+    ]);
+    expect(
+      trail.finalState.objects.find((o) => o.objectId === blockerId)?.zone,
+    ).toBe('graveyard');
+    expect(
+      trail.finalState.objects.find((o) => o.objectId === attackerId)?.zone,
+    ).toBe('battlefield');
+    expect(
+      trail.finalState.objects.find((o) => o.objectId === attackerId)
+        ?.damageMarked,
+    ).toBe(0);
+  });
+
+  it('FS 1/1 vs plain 1/1: same survival outcome without deathtouch', () => {
+    const built = buildGameStateFromBoardExtract({
+      message:
+        'A 1/1 with first strike is attacking. A 1/1 with no abilities is blocking. What happens?',
+      questionKind: 'state_resolution',
+      keywordPhrases: ['First strike'],
+    });
+    expect(built.validationOk).toBe(true);
+    const attackerId = built.state.combat!.attackers[0].attackerId;
+    const blockerId = built.state.combat!.attackers[0].declaredBlockerIds[0];
+    const trail = resolveSituational(built.state);
+    expect(trail.outcome).toBe('answered');
+    expect(validateResolutionTrail(built.state, trail).ok).toBe(true);
+    expect(trail.citedRuleRefs).toContain('702.7b');
+    expect(
+      trail.finalState.objects.find((o) => o.objectId === blockerId)?.zone,
+    ).toBe('graveyard');
+    expect(
+      trail.finalState.objects.find((o) => o.objectId === attackerId)?.zone,
+    ).toBe('battlefield');
+  });
+
   it('resolves explicit Portuguese attacking/blocking double-strike combat', () => {
     const built = buildGameStateFromBoardExtract({
       message: EXPLICIT_COMBAT_PT,

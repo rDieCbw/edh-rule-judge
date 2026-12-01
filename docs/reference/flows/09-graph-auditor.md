@@ -116,13 +116,13 @@ Curation ceiling for `REQUIRES_CHECK` edges is finite (~45–70). Confirmed only
 
 ## Decision / answer
 
-- If `auditor.coverage === complete` → **skip** `llm_decision_reasoning`; then `llm_generate_answer`
+- If `auditor.coverage === complete` **or** `engineAnswered` → **skip** `llm_decision_reasoning`; then `llm_generate_answer`
 - Otherwise decision generate is capped (~200 tokens), purpose `need_more_data`
 - Output budget for answer/enrichment: **`maxTokens: 256`** (`EXPLANATION_MAX_TOKENS`)
 
 ## Citations / verdict
 
-When `engineAnswered`: chronology is built by `answer-integrity` (`buildNarrativeFromTrail` + `renderChronology`) and **emitted to the UI before** any LLM call. Optional enrichment is non-stream JSON `{ explanation, citations, limitations }` (no think-tag / private-reasoning instructions). `validateExplanationAgainstTrail` rejects inventing damage / denying steps; on failure (no retry), answer stays chronology-only (`explanation.status=failed`, `finalAnswerSource: deterministic_fallback`) while `resolution` stays `answered`. Final cites = `trail ∩ injectedRuleRefs − omittedPinRefs`. Citation honesty: non-leaf numeric paths (`704`, `704.5` — no letter suffix) and unapplied 704.5 siblings (e.g. `704.5f` when trail used `704.5g`) do not trigger `missing_requires_check_citations`; if a warning remains, `## Missing info` mirrors it.
+When `engineAnswered`: chronology is built by `answer-integrity` (`buildNarrativeFromTrail` + `renderChronology`) and **held as SoT** (skips `llm_decision_reasoning`); live tokens are enrich stream (`maxTokens: 768`). Successful enrich persists streamed raw and **omits** live `done.finalText` (Thinking/Answer stay as streamed). Empty gloss / integrity fail → think prefix + chronology via `done.finalText` (`deterministic_fallback`) while `resolution` stays `answered`. Final cites = `trail ∩ injectedRuleRefs − omittedPinRefs`. Citation honesty: non-leaf numeric paths (`704`, `704.5` — no letter suffix) and unapplied 704.5 siblings (e.g. `704.5f` when trail used `704.5g`) do not trigger `missing_requires_check_citations`; if a warning remains, `## Missing info` mirrors it.
 
 Without engine: streamed Markdown sections (no reasoning preamble) → parse → `validateCitationsByTier`; Confirmed only if `guaranteed`; `best_effort` → Conditional; `insufficient` → Insufficient. Trace includes `processingResult` (`resolution` / `generation` / `explanation.integrityOk` / `output.finalAnswerSource`), `narrativeStepCount`, `degraded`, `explanationRegime`, `engineAnswered`.
 

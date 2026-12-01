@@ -1,6 +1,6 @@
 # `frontend/src/app/core/ai/enrich-engine-explanation.ts`
 
-Generated API reference. Symbols: **5**.
+Generated API reference. Symbols: **6**.
 
 ## Reverse call index (same-file)
 
@@ -11,36 +11,47 @@ Generated API reference. Symbols: **5**.
 - `buildProcessingResult` ← `baseProcessing`, `enrichEngineExplanation`
 - `citationWarningFromFinalList` ← `buildDeterministicEnginePayload`, `enrichEngineExplanation`
 - `composeAnswerFromChronologyAndGloss` ← `enrichEngineExplanation`
-- `explanationJsonSchema` ← `enrichEngineExplanation`
-- `extractThinkBlocks` ← `enrichEngineExplanation`
+- `extractThinkBlocks` ← `enrichEngineExplanation`, `wrapPreservedThinking`
 - `filter` ← `baseProcessing`, `buildDeterministicEnginePayload`, `enrichEngineExplanation`
 - `finalizeAuthoritativeCitations` ← `buildDeterministicEnginePayload`, `enrichEngineExplanation`
 - `generate` ← `enrichEngineExplanation`
 - `has` ← `uniqueAssumptionLines`
 - `includes` ← `enrichEngineExplanation`
 - `isCancelled` ← `enrichEngineExplanation`
-- `join` ← `enrichEngineExplanation`
 - `missingInfoNoteForCitationWarning` ← `buildDeterministicEnginePayload`, `enrichEngineExplanation`
 - `now` ← `enrichEngineExplanation`
-- `parseExplanationOutput` ← `enrichEngineExplanation`
 - `push` ← `buildDeterministicEnginePayload`, `uniqueAssumptionLines`
 - `renderChronology` ← `buildDeterministicEnginePayload`, `enrichEngineExplanation`
 - `renderJudgeAnswerMarkdown` ← `buildDeterministicEnginePayload`, `enrichEngineExplanation`
 - `round` ← `enrichEngineExplanation`
-- `trim` ← `enrichEngineExplanation`, `uniqueAssumptionLines`
+- `trim` ← `enrichEngineExplanation`, `uniqueAssumptionLines`, `wrapPreservedThinking`
 - `uniqueAssumptionLines` ← `buildDeterministicEnginePayload`
 - `validateExplanationAgainstTrail` ← `enrichEngineExplanation`
+- `wrapPreservedThinking` ← `enrichEngineExplanation`
 
 ## Symbols
 
+### `wrapPreservedThinking`
+- **Kind:** function
+- **File:** `frontend/src/app/core/ai/enrich-engine-explanation.ts:36`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `raw`: `string`
+- **Returns:** `string`
+- **Calls:** `extractThinkBlocks()`, `extractThinkBlocks(raw).thinking.trim()`
+- **Called by:** `enrichEngineExplanation`
+
 ### `EnrichEngineExplanationResult`
 - **Kind:** type-alias
-- **File:** `frontend/src/app/core/ai/enrich-engine-explanation.ts:34`
+- **File:** `frontend/src/app/core/ai/enrich-engine-explanation.ts:44`
 - **Export:** yes
 - **Visibility:** public
 - **Returns:** `{
   assistantMessage: string;
   markdown: string;
+  /** Exact model stream — use as live/persisted bubble on successful enrich. */
+  streamedRaw: string;
   payload: JudgeAnswerPayload;
   citations: string[];
   citationWarning: string | null;
@@ -61,7 +72,7 @@ Generated API reference. Symbols: **5**.
 
 ### `buildDeterministicEnginePayload`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/enrich-engine-explanation.ts:54`
+- **File:** `frontend/src/app/core/ai/enrich-engine-explanation.ts:66`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -88,7 +99,7 @@ Generated API reference. Symbols: **5**.
 
 ### `uniqueAssumptionLines`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/enrich-engine-explanation.ts:111`
+- **File:** `frontend/src/app/core/ai/enrich-engine-explanation.ts:123`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**
@@ -99,7 +110,7 @@ Generated API reference. Symbols: **5**.
 
 ### `enrichEngineExplanation`
 - **Kind:** function
-- **File:** `frontend/src/app/core/ai/enrich-engine-explanation.ts:129`
+- **File:** `frontend/src/app/core/ai/enrich-engine-explanation.ts:141`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -121,13 +132,13 @@ Generated API reference. Symbols: **5**.
   trailValidationOk?: boolean;
   isCancelled?: () => boolean;
 }`
-- **Returns:** `Promise<EnrichEngineExplanationResult>`
-- **Calls:** `(input.trailCitedRuleRefs ?? []).filter()`, `Boolean()`, `Math.round()`, `baseProcessing()`, `buildDeterministicEnginePayload()`, `buildProcessingResult()`, `chronologyText.trim()`, `citationWarningFromFinalList()`, `composeAnswerFromChronologyAndGloss()`, `explanationJsonSchema()`, `extractThinkBlocks()`, `finalizeAuthoritativeCitations()`, `input.isCancelled()`, `input.runtime.generate()`, `limitations.join()`, `markdown.trim()`, `missingInfoNoteForCitationWarning()`, `parseExplanationOutput()`, `payload.missingInfo.includes()`, `performance.now()`, `raw.trim()`, `renderChronology()`, `renderJudgeAnswerMarkdown()`, `validateExplanationAgainstTrail()`
+- **Returns:** `AsyncGenerator<TurnEvent, EnrichEngineExplanationResult>`
+- **Calls:** `(input.trailCitedRuleRefs ?? []).filter()`, `(thinkExtract.remainder || '').trim()`, `Boolean()`, `Math.round()`, `baseProcessing()`, `bodyMarkdown.trim()`, `buildDeterministicEnginePayload()`, `buildProcessingResult()`, `chronologyText.trim()`, `citationWarningFromFinalList()`, `composeAnswerFromChronologyAndGloss()`, `extractThinkBlocks()`, `finalizeAuthoritativeCitations()`, `input.isCancelled()`, `input.runtime.generate()`, `missingInfoNoteForCitationWarning()`, `payload.missingInfo.includes()`, `performance.now()`, `renderChronology()`, `renderJudgeAnswerMarkdown()`, `validateExplanationAgainstTrail()`, `wrapPreservedThinking()`
 - **Called by:** see module reverse index / flow diagrams
 
 ### `baseProcessing`
 - **Kind:** const-fn
-- **File:** `frontend/src/app/core/ai/enrich-engine-explanation.ts:155`
+- **File:** `frontend/src/app/core/ai/enrich-engine-explanation.ts:167`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

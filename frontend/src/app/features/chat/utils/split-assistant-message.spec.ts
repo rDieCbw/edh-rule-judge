@@ -23,11 +23,19 @@ describe('splitAssistantMessage', () => {
     expect(split.answer).toBe('## Answer\nHello');
   });
 
-  it('treats streaming buffer without headings as thinking', () => {
-    const split = splitAssistantMessage('Hmm, let me think…', {
+  it('treats streaming buffer without headings as answer (no think tags)', () => {
+    const split = splitAssistantMessage('Hmm, first strike deals…', {
       streaming: true,
     });
-    expect(split.thinking).toBe('Hmm, let me think…');
+    expect(split.thinking).toBeNull();
+    expect(split.answer).toBe('Hmm, first strike deals…');
+  });
+
+  it('keeps streaming <think> buffer in Thinking, not Answer', () => {
+    const split = splitAssistantMessage('<think>\nStill figuring…', {
+      streaming: true,
+    });
+    expect(split.thinking).toContain('Still figuring');
     expect(split.answer).toBe('');
   });
 
@@ -57,6 +65,20 @@ describe('splitAssistantMessage', () => {
     const split = splitAssistantMessage(text);
     expect(split.thinking).toContain('first strike');
     expect(split.answer).toBe('');
+  });
+
+  it('puts prose after closed </think> into Answer (not Thinking)', () => {
+    const text = [
+      '<think>',
+      'Internal CoT about first strike.',
+      '</think>',
+      '',
+      'Both creatures die after the first-strike damage step.',
+    ].join('\n');
+    const split = splitAssistantMessage(text);
+    expect(split.thinking).toContain('Internal CoT');
+    expect(split.thinking).not.toContain('Both creatures die');
+    expect(split.answer).toContain('Both creatures die');
   });
 
   it('moves mid-message <think> into Thinking, not Answer', () => {

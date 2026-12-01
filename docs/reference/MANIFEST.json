@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T17:22:49.735270+00:00",
+  "generatedAt": "2026-12-01T16:33:22.368392+00:00",
   "files": [
     {
       "path": "backend/app/main.py",
@@ -483,7 +483,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/agent-orchestrator.service.ts",
-      "sha256": "1e1f1d8d33efbf453cd636d6dc7015775f9c519ebcc8d81b990c8ee4d6b33fb4",
+      "sha256": "b2599b224853a5763d1e190187341490d275048b89ddbeaf2e0358e2944aeb7f",
       "side": "frontend"
     },
     {
@@ -523,7 +523,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/enrich-engine-explanation.ts",
-      "sha256": "cbb15295c97b4c945965af1f8cb9e18772d2373c682306f198dab0ad239ef78e",
+      "sha256": "ac2e346781334aa11020240db696c79f824da29d49efba7fcc901d8ee04b813a",
       "side": "frontend"
     },
     {
@@ -678,7 +678,7 @@
     },
     {
       "path": "frontend/src/app/core/engine/trail-validate.ts",
-      "sha256": "2e092ca5c1ae80e72c198ac7e0bfd3288ebf15aded02fa6dab0dffa85a94e5d2",
+      "sha256": "81a6bd09ed3339532f567d091162baadf7f08d4f1cd530bd18ddd58ce4d566db",
       "side": "frontend"
     },
     {
@@ -698,7 +698,7 @@
     },
     {
       "path": "frontend/src/app/core/game-state/board-extract.ts",
-      "sha256": "3dd2be640256711292a5af6de6ed0e08a2451fb32dc70e68ff0d7541b58c34a4",
+      "sha256": "670e3f9768bae2d605493c6a00da53e13b2da8cf91a6833022e23dbbb5b08972",
       "side": "frontend"
     },
     {
@@ -743,7 +743,7 @@
     },
     {
       "path": "frontend/src/app/core/game-state/resolver/combat-damage.ts",
-      "sha256": "8ea672ca422aa5a0ed34c6f7f2e7aa7063a98731dff72e5b40b6c355d58e6a31",
+      "sha256": "a783c40995d168ededa6992ca5f3f71aa8a5fa81feea9c5abe491b699ba7a9de",
       "side": "frontend"
     },
     {
@@ -793,7 +793,7 @@
     },
     {
       "path": "frontend/src/app/core/judge/judge-prompt.ts",
-      "sha256": "5f96110d5c242de63f314076073fc8d1ce364ae075164b8c201cbd71ca0d2fa0",
+      "sha256": "3825046b622902627a4dcf494a26eb00a42281b727139613fd0676665ddd7e98",
       "side": "frontend"
     },
     {
@@ -968,7 +968,7 @@
     },
     {
       "path": "frontend/src/app/features/chat/chat.page.ts",
-      "sha256": "5574495cc347f6518195c87ca1729d579868286f6d764f8424afef5c337ae5ed",
+      "sha256": "d31b0b32cdc7878a21d56548b4b68be4c242070f257cc5c27be42ec6275cba26",
       "side": "frontend"
     },
     {
@@ -1043,7 +1043,7 @@
     },
     {
       "path": "frontend/src/app/features/chat/utils/split-assistant-message.ts",
-      "sha256": "7ec2fa3939a84abd494b7114d46841c5247ceaceb347b10840fc9597fa6663ed",
+      "sha256": "9b271f81f6a6135a9dc5f8399a38bbb986a7b3bb8f702a2b57d378b7323a4223",
       "side": "frontend"
     },
     {

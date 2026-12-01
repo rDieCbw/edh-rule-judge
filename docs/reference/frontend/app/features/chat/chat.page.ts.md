@@ -152,7 +152,7 @@ Generated API reference. Symbols: **11**.
 
 ### `ChatPage.patchAssistant`
 - **Kind:** method
-- **File:** `frontend/src/app/features/chat/chat.page.ts:300`
+- **File:** `frontend/src/app/features/chat/chat.page.ts:301`
 - **Export:** no
 - **Visibility:** private
 - **Parameters:**
@@ -164,7 +164,7 @@ Generated API reference. Symbols: **11**.
 
 ### `citationsFromTrace`
 - **Kind:** function
-- **File:** `frontend/src/app/features/chat/chat.page.ts:312`
+- **File:** `frontend/src/app/features/chat/chat.page.ts:313`
 - **Export:** no
 - **Visibility:** public
 - **Parameters:**

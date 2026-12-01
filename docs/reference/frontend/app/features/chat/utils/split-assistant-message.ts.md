@@ -29,12 +29,12 @@ Generated API reference. Symbols: **2**.
 
 ### `splitAssistantMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/features/chat/utils/split-assistant-message.ts:19`
+- **File:** `frontend/src/app/features/chat/utils/split-assistant-message.ts:20`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
   - `text`: `string`
   - `options`: `{ streaming?: boolean }` — (optional) default={}
 - **Returns:** `SplitAssistantMessage`
-- **Calls:** `(body ?? '').trim()`, `[...thinkParts, preamble].filter()`, `[...thinkParts, preamble].filter(Boolean).join()`, `[...thinkParts, withoutThink].filter()`, `[...thinkParts, withoutThink].filter(Boolean).join()`, `raw.trim()`, `thinkParts.join()`, `thinkParts.push()`, `trimmed.replace()`, `withoutThink.match()`, `withoutThink.slice()`, `withoutThink.slice(0, match.index).trim()`, `withoutThink.slice(match.index).trim()`, `withoutThink.trim()`
+- **Calls:** `(body ?? '').trim()`, `[...thinkParts, preamble].filter()`, `[...thinkParts, preamble].filter(Boolean).join()`, `raw.trim()`, `thinkParts.join()`, `thinkParts.push()`, `trimmed.replace()`, `withoutThink.match()`, `withoutThink.slice()`, `withoutThink.slice(0, match.index).trim()`, `withoutThink.slice(match.index).trim()`, `withoutThink.trim()`
 - **Called by:** see module reverse index / flow diagrams

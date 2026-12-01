@@ -278,6 +278,38 @@ export function applyCombatDamageTba(state: GameState): {
   ) {
     assignRefs.push('509.1h');
   }
+  // Cite the step-filter rules whenever first/double strike gating applies.
+  const anyFirst = [...dealers].some((id) => {
+    const o = findObject(state, id);
+    return o ? objectHasAbility(o, 'first strike') : false;
+  });
+  const anyDouble = state.objects.some((o) =>
+    objectHasAbility(o, 'double strike'),
+  );
+  const anyCombatantFirstOrDouble = state.combat.attackers.some((atk) => {
+    const ids = [atk.attackerId, ...declaredBlockers(atk)];
+    return ids.some((id) => {
+      const o = findObject(state, id);
+      return (
+        o &&
+        (objectHasAbility(o, 'first strike') ||
+          objectHasAbility(o, 'double strike'))
+      );
+    });
+  });
+  if (step === 'first_strike_damage' && anyCombatantFirstOrDouble) {
+    if (anyDouble) {
+      assignRefs.push('702.4b');
+    }
+    if (anyFirst || anyDouble) {
+      assignRefs.push('702.7b');
+    }
+  } else if (step === 'combat_damage' && anyCombatantFirstOrDouble) {
+    if (anyDouble) {
+      assignRefs.push('702.4b');
+    }
+    assignRefs.push('702.7b');
+  }
 
   const damagedObjectIds = new Set(
     damageEvents

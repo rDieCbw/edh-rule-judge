@@ -1,11 +1,34 @@
 import { combatDamageTwoStepsFixture } from '../fixtures/combat-damage-two-steps';
 import { cloneGameState } from '../game-state.defaults';
+import type { GameObject, GameState } from '../game-state.types';
 import { validateGameState } from '../game-state.schema';
 import { eligibleCombatDamageDealers } from './combat-damage';
 import {
   preScanUnsupported,
   resolveSituational,
 } from './resolve-situational';
+
+function withKeywords(
+  state: GameState,
+  map: Record<string, string[]>,
+): GameState {
+  const next = cloneGameState(state);
+  next.objects = next.objects.map((o: GameObject) => {
+    const kws = map[o.objectId];
+    if (!kws) {
+      return o;
+    }
+    return {
+      ...o,
+      card: {
+        ...o.card,
+        keywords: kws,
+        oracleText: kws.join(', '),
+      },
+    };
+  });
+  return next;
+}
 
 describe('resolveSituational (generic TBA/SBA)', () => {
   it('validates combat fixture shape', () => {
@@ -21,6 +44,131 @@ describe('resolveSituational (generic TBA/SBA)', () => {
     expect(eligibleCombatDamageDealers(state, 'combat_damage').sort()).toEqual(
       ['atk1', 'blk1'].sort(),
     );
+  });
+
+  it('FS attacker vs plain blocker: only attacker deals in first-strike step', () => {
+    const state = withKeywords(combatDamageTwoStepsFixture, {
+      atk1: ['First strike'],
+      blk1: [],
+    });
+    // Fixture is 2/2 vs 1/1 — FS lethal before blocker deals.
+    expect(eligibleCombatDamageDealers(state, 'first_strike_damage')).toEqual([
+      'atk1',
+    ]);
+    expect(eligibleCombatDamageDealers(state, 'combat_damage')).toEqual([
+      'blk1',
+    ]);
+
+    const trail = resolveSituational(state);
+    expect(trail.outcome).toBe('answered');
+    expect(trail.citedRuleRefs).toContain('702.7b');
+
+    const firstTba = trail.steps.find(
+      (s) =>
+        s.kind === 'tba' &&
+        s.summary.includes('first_strike_damage') &&
+        (s.mutation as { type?: string })?.type === 'damage_dealt',
+    );
+    expect(firstTba?.ruleRefs).toContain('702.7b');
+    const dealers = (firstTba!.mutation as { dealers: string[] }).dealers;
+    expect(dealers).toEqual(['atk1']);
+    expect(
+      trail.finalState.objects.find((o) => o.objectId === 'blk1')?.zone,
+    ).toBe('graveyard');
+    expect(
+      trail.finalState.objects.find((o) => o.objectId === 'atk1')?.zone,
+    ).toBe('battlefield');
+  });
+
+  it('FS attacker vs DT blocker: attacker survives; blocker dies after first-strike damage', () => {
+    const state = withKeywords(combatDamageTwoStepsFixture, {
+      atk1: ['First strike'],
+      blk1: ['Deathtouch'],
+    });
+    expect(eligibleCombatDamageDealers(state, 'first_strike_damage')).toEqual([
+      'atk1',
+    ]);
+
+    const trail = resolveSituational(state);
+    expect(trail.outcome).toBe('answered');
+    expect(trail.citedRuleRefs).toContain('702.7b');
+    expect(trail.citedRuleRefs).toContain('704.5g');
+
+    const firstTba = trail.steps.find(
+      (s) =>
+        s.kind === 'tba' &&
+        s.summary.includes('first_strike_damage') &&
+        (s.mutation as { type?: string })?.type === 'damage_dealt',
+    );
+    expect((firstTba!.mutation as { dealers: string[] }).dealers).toEqual([
+      'atk1',
+    ]);
+    expect(
+      trail.finalState.objects.find((o) => o.objectId === 'blk1')?.zone,
+    ).toBe('graveyard');
+    expect(
+      trail.finalState.objects.find((o) => o.objectId === 'atk1')?.zone,
+    ).toBe('battlefield');
+    // Blocker never dealt — attacker should have no marked damage from combat.
+    expect(
+      trail.finalState.objects.find((o) => o.objectId === 'atk1')?.damageMarked,
+    ).toBe(0);
+  });
+
+  it('DT attacker vs FS blocker: blocker deals first; attacker dies', () => {
+    // 1/1 vs 1/1 so first-strike damage from the blocker is lethal.
+    let state = withKeywords(combatDamageTwoStepsFixture, {
+      atk1: ['Deathtouch'],
+      blk1: ['First strike'],
+    });
+    state = {
+      ...state,
+      objects: state.objects.map((o) =>
+        o.objectId === 'atk1'
+          ? {
+              ...o,
+              card: { ...o.card, power: '1', toughness: '1' },
+            }
+          : o,
+      ),
+    };
+    expect(eligibleCombatDamageDealers(state, 'first_strike_damage')).toEqual([
+      'blk1',
+    ]);
+
+    const trail = resolveSituational(state);
+    expect(trail.outcome).toBe('answered');
+    expect(trail.citedRuleRefs).toContain('702.7b');
+    expect(
+      trail.finalState.objects.find((o) => o.objectId === 'atk1')?.zone,
+    ).toBe('graveyard');
+    expect(
+      trail.finalState.objects.find((o) => o.objectId === 'blk1')?.zone,
+    ).toBe('battlefield');
+  });
+
+  it('FS×FS: both deal in first-strike step; neither in normal combat damage', () => {
+    const state = withKeywords(combatDamageTwoStepsFixture, {
+      atk1: ['First strike'],
+      blk1: ['First strike'],
+    });
+    expect(eligibleCombatDamageDealers(state, 'first_strike_damage').sort()).toEqual(
+      ['atk1', 'blk1'].sort(),
+    );
+    expect(eligibleCombatDamageDealers(state, 'combat_damage')).toEqual([]);
+
+    const trail = resolveSituational(state);
+    expect(trail.outcome).toBe('answered');
+    expect(trail.citedRuleRefs).toContain('702.7b');
+    const firstTba = trail.steps.find(
+      (s) =>
+        s.kind === 'tba' &&
+        s.summary.includes('first_strike_damage') &&
+        (s.mutation as { type?: string })?.type === 'damage_dealt',
+    );
+    expect(
+      [...(firstTba!.mutation as { dealers: string[] }).dealers].sort(),
+    ).toEqual(['atk1', 'blk1'].sort());
   });
 
   it('runs two combat damage TBAs; lethal SBA removes blocker; no extra player damage', () => {

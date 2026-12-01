@@ -43,10 +43,12 @@ sequenceDiagram
       end
       alt engineAnswered
         Orch-->>UI: deterministic chronology Markdown tokens first
-        Orch->>Runtime: optional enrich JSON maxTokens 256
+        Orch->>Runtime: optional enrich stream true prose maxTokens 256
+        Orch-->>UI: enrichment token deltas appended
         Orch->>Orch: integrity check compose chronology plus gloss
       else non-engine
         Orch->>Runtime: llm_generate_answer stream true Markdown maxTokens 256
+        Orch-->>UI: Answer token deltas (not Thinking)
         Orch->>Orch: markdownToJudgePayload validate citations enforce verdict
       end
       Orch->>Orch: renderJudgeAnswerMarkdown canonical
@@ -65,10 +67,10 @@ Note: expand is **not** a Forge-style rules interpreter — it only ensures the 
 ## Timings + UI
 
 - **Every** pipeline stage emits `status: 'running'` as soon as the stage starts (`begin` helper), then upserts the same `id` to `completed` on success or failure. Live UI upserts by id — spans appear when work starts, not when it ends. Running spans show a **live elapsed counter** (not `…`). The Data flow header wall-clock total also ticks in real time while the assistant turn is streaming (`live` from `streaming`), including gaps between spans — same accent styling as running span timers; freezes to final wall-clock when the turn ends.
-- When `engineAnswered`: publish deterministic chronology Markdown tokens **before** any LLM call; optional enrichment is non-stream JSON `{ explanation, citations, limitations }` (`maxTokens: 256`). Integrity failure / length / parse → keep chronology (`finalAnswerSource: deterministic_fallback`); turn still `done`. Never persist raw model reasoning / think-tag bodies in Answer text or span detail. Answer / system_prompt spans emit `explanationRegime` + `resolutionStatus` — **not** a top-level `regime: insufficient` that would contradict `processingResult.resolution`. Pin overflow only demotes explanation coverage. Deterministic Markdown includes ambiguity/GameState `## Assumptions`; chronology title is bold under `## Answer` (no stacked H2).
-- Non-engine: `llm_generate_answer` streams Markdown headings only (`maxTokens: 256`, no reasoning preamble). `finishReason=length` with usable Answer → same span `degraded` / `generation_truncated`; empty/unparseable → `prompt_generation_budget`. At most **one** Answer span per exit (`runStreamingJudgeAnswer`).
+- When `engineAnswered`: hold deterministic chronology in memory (SoT / fallback) — **do not** dump it as live tokens at span start. Stream enrich (`stream: true`, `maxTokens: 768`): think-tags → Thinking, prose after `</think>` → Answer. On successful enrich, persist streamed raw and **omit** `done.finalText` so the live bubble is not re-patched. Gloss-empty / integrity fail → think prefix + chronology via `done.finalText` (`deterministic_fallback`). Spans emit `explanationRegime` + `resolutionStatus`. Chronology title is bold under `## Answer` when chronology Markdown is used.
+- Non-engine: `llm_generate_answer` streams Markdown (`maxTokens: 256`). While streaming without `<think>` tags, the UI shows the buffer in **Answer** (not Thinking). `finishReason=length` with usable Answer → `generation_truncated`; empty → `prompt_generation_budget`. At most **one** Answer span per exit.
 - `processingResult` on the span / StoredTurn: `resolution`, `generation`, `explanation` (incl. `integrityOk`), `output.finalAnswerSource`.
-- `llm_decision_reasoning` (`stream: false`, `purpose: need_more_data`, ~200 token cap) runs only when auditor coverage is not `complete`. When `complete`, the turn goes straight to `llm_generate_answer`.
+- `llm_decision_reasoning` (`stream: false`, `purpose: need_more_data`, ~200 token cap) runs only when auditor coverage is not `complete` **and** the engine did not already answer. When `complete` or `engineAnswered`, the turn goes straight to `llm_generate_answer`.
 - `intent` wraps the classify LLM call; `language` is a post-classify annotation (`detail.source: 'post_classify'`). `ambiguity` runs **after** interpretation plan vs the user message (`detail.source: 'llm_vs_plan'`); classify `needsClarify` is not the happy-path ambiguity driver.
 - Assistant bubble order: **Data flow (expanded by default; span JSON collapsed, full values, one Copy per span object)** → Thinking (legacy only if model emits think tags) → Answer → citations → cards. Tool chips are **not** separate UI — `tool_call` rows show `tool_call · {name}` + ok/fail in the panel.
 - While waiting with no Answer text yet, the bubble shows a stage wait label from the live trace: Understanding the user input → Gathering information → Searching the library (`llm_decision_reasoning`) → Writing the answer… (`llm_generate_answer`).

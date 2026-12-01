@@ -2,6 +2,7 @@
  * Trail validator — block Confirmed narration when simulation contradicts the trail.
  */
 import type {
+  GameObject,
   GameState,
   ResolutionTrail,
 } from '../game-state/game-state.types';
@@ -24,6 +25,44 @@ function damageEventsFromTrail(
     }
   }
   return out;
+}
+
+function objectKeywords(obj: GameObject | undefined): string[] {
+  if (!obj) {
+    return [];
+  }
+  return [
+    ...(obj.card.keywords ?? []),
+    ...(obj.computed?.keywords ?? []),
+  ].map((k) => k.toLowerCase());
+}
+
+function hasFirstStrike(obj: GameObject | undefined): boolean {
+  return objectKeywords(obj).some((k) => k.includes('first strike'));
+}
+
+function hasDoubleStrike(obj: GameObject | undefined): boolean {
+  return objectKeywords(obj).some((k) => k.includes('double strike'));
+}
+
+/**
+ * Collect dealer ids from a damage_dealt mutation (dealers[] and/or damageEvents.from).
+ */
+function dealersFromMutation(mutation: unknown): string[] {
+  const m = mutation as
+    | {
+        dealers?: string[];
+        damageEvents?: Array<{ from: string }>;
+      }
+    | undefined;
+  const ids = new Set<string>();
+  for (const id of m?.dealers ?? []) {
+    ids.add(id);
+  }
+  for (const e of m?.damageEvents ?? []) {
+    ids.add(e.from);
+  }
+  return [...ids];
 }
 
 /**
@@ -118,6 +157,47 @@ export function validateResolutionTrail(
         reasons.push(
           `Defending player ${p.id} lost ${lost} life while attackers were blocked without trample`,
         );
+      }
+    }
+  }
+
+  // Semantic dealer eligibility vs initial-state keywords (mirrors combat-damage filter).
+  const hadFirstStrikeStep = trail.steps.some(
+    (s) =>
+      s.kind === 'tba' &&
+      (s.mutation as { type?: string; step?: string } | undefined)?.type ===
+        'damage_dealt' &&
+      (s.mutation as { step?: string }).step === 'first_strike_damage',
+  );
+  for (const s of trail.steps) {
+    if (s.kind !== 'tba') {
+      continue;
+    }
+    const m = s.mutation as
+      | { type?: string; step?: string }
+      | undefined;
+    if (m?.type !== 'damage_dealt') {
+      continue;
+    }
+    const step = m.step;
+    const dealers = dealersFromMutation(s.mutation);
+    // Player damage sources are not required to hold FS/DS keywords.
+    const creatureDealers = dealers.filter((id) => !playerIds.has(id));
+    for (const id of creatureDealers) {
+      const obj = initial.objects.find((o) => o.objectId === id);
+      if (step === 'first_strike_damage') {
+        if (!hasFirstStrike(obj) && !hasDoubleStrike(obj)) {
+          reasons.push(
+            `Dealer ${id} in first_strike_damage lacks first/double strike on initial state`,
+          );
+        }
+      } else if (step === 'combat_damage' && hadFirstStrikeStep) {
+        // After a FS step: only double strike, or creatures without first strike.
+        if (hasFirstStrike(obj) && !hasDoubleStrike(obj)) {
+          reasons.push(
+            `Dealer ${id} in combat_damage has first strike only (not eligible after first-strike step)`,
+          );
+        }
       }
     }
   }

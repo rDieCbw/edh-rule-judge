@@ -15,7 +15,7 @@ Production TypeScript modules under `frontend/src` (specs excluded). **124** fil
 | [frontend/src/app/core/ai/contracts.ts](./app/core/ai/contracts.ts.md) | 23 |
 | [frontend/src/app/core/ai/device-capability.ts](./app/core/ai/device-capability.ts.md) | 6 |
 | [frontend/src/app/core/ai/embedding-engine.service.ts](./app/core/ai/embedding-engine.service.ts.md) | 12 |
-| [frontend/src/app/core/ai/enrich-engine-explanation.ts](./app/core/ai/enrich-engine-explanation.ts.md) | 5 |
+| [frontend/src/app/core/ai/enrich-engine-explanation.ts](./app/core/ai/enrich-engine-explanation.ts.md) | 6 |
 | [frontend/src/app/core/ai/entity-extract.service.ts](./app/core/ai/entity-extract.service.ts.md) | 3 |
 | [frontend/src/app/core/ai/index.ts](./app/core/ai/index.ts.md) | 0 |
 | [frontend/src/app/core/ai/intent-router.service.ts](./app/core/ai/intent-router.service.ts.md) | 3 |
@@ -46,11 +46,11 @@ Production TypeScript modules under `frontend/src` (specs excluded). **124** fil
 | [frontend/src/app/core/engine/events/game-events.ts](./app/core/engine/events/game-events.ts.md) | 1 |
 | [frontend/src/app/core/engine/index.ts](./app/core/engine/index.ts.md) | 0 |
 | [frontend/src/app/core/engine/sba/stabilize.ts](./app/core/engine/sba/stabilize.ts.md) | 1 |
-| [frontend/src/app/core/engine/trail-validate.ts](./app/core/engine/trail-validate.ts.md) | 3 |
+| [frontend/src/app/core/engine/trail-validate.ts](./app/core/engine/trail-validate.ts.md) | 7 |
 | [frontend/src/app/core/facts/fact-ledger.ts](./app/core/facts/fact-ledger.ts.md) | 10 |
 | [frontend/src/app/core/facts/hypothesis-overlay.ts](./app/core/facts/hypothesis-overlay.ts.md) | 10 |
 | [frontend/src/app/core/facts/index.ts](./app/core/facts/index.ts.md) | 0 |
-| [frontend/src/app/core/game-state/board-extract.ts](./app/core/game-state/board-extract.ts.md) | 8 |
+| [frontend/src/app/core/game-state/board-extract.ts](./app/core/game-state/board-extract.ts.md) | 9 |
 | [frontend/src/app/core/game-state/can-resolve.ts](./app/core/game-state/can-resolve.ts.md) | 3 |
 | [frontend/src/app/core/game-state/final-objects.ts](./app/core/game-state/final-objects.ts.md) | 2 |
 | [frontend/src/app/core/game-state/fixtures/combat-damage-two-steps.ts](./app/core/game-state/fixtures/combat-damage-two-steps.ts.md) | 0 |

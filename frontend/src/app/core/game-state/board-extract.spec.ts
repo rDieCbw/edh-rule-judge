@@ -114,4 +114,42 @@ describe('board-extract', () => {
     expect(built.state.combat?.attackers[0]?.declaredBlockerIds.length).toBe(1);
     expect(built.state.objects.length).toBe(2);
   });
+
+  it('attributes first strike and deathtouch to their own creatures (PT + entity phrases)', () => {
+    const message =
+      'Estou atacando com uma criatura 1/1 com iniciativa e meu oponente está bloqueando com um 1/1 deathtouch, como o combate vai ser resolvido?';
+    const found = extractAnonymousCreatures(message);
+    expect(found.length).toBe(2);
+    expect(found[0]!.keywords).toContain('First strike');
+    expect(found[0]!.keywords).not.toContain('Deathtouch');
+    expect(found[1]!.keywords).toContain('Deathtouch');
+    expect(found[1]!.keywords).not.toContain('First strike');
+
+    const built = buildGameStateFromBoardExtract({
+      message,
+      questionKind: 'state_resolution',
+      // Entity extract often lists both phrases without ownership — must not broadcast.
+      keywordPhrases: ['iniciativa', 'deathtouch'],
+    });
+    const atk = built.state.objects.find((o) => o.objectId === 'anon_0')!;
+    const blk = built.state.objects.find((o) => o.objectId === 'anon_1')!;
+    expect(atk.card.keywords).toEqual(['First strike']);
+    expect(blk.card.keywords).toEqual(['Deathtouch']);
+    expect(
+      built.factLedger.facts.some(
+        (f) => f.id === 'obj.anon_0.kw.First strike' && f.status === 'known',
+      ),
+    ).toBe(true);
+    expect(
+      built.factLedger.facts.some((f) => f.id === 'obj.anon_0.kw.Deathtouch'),
+    ).toBe(false);
+    expect(
+      built.factLedger.facts.some(
+        (f) => f.id === 'obj.anon_1.kw.Deathtouch' && f.status === 'known',
+      ),
+    ).toBe(true);
+    expect(
+      built.factLedger.facts.some((f) => f.id === 'obj.anon_1.kw.First strike'),
+    ).toBe(false);
+  });
 });

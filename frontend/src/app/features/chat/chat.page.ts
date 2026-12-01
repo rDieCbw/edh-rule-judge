@@ -287,6 +287,7 @@ export class ChatPage implements OnInit {
         break;
       case 'done':
         if (typeof event.finalText === 'string') {
+          assistantText = event.finalText;
           this.patchAssistant(assistantId, (msg) => ({
             ...msg,
             text: event.finalText!,

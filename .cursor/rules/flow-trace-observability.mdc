@@ -46,8 +46,8 @@ Any edit that affects how a user message becomes the on-screen answer, including
 | `game_state_build` | Situational GameState snapshot (defaults + Scryfall-enriched objects); `unknownSlots` / assumptions |
 | `game_state_resolve` | Deterministic TBA/SBA/stack resolver; `detail.outcome`; trail steps + `citedRuleRefs` (citation SoT) |
 | `system_prompt` | Prompt size / hash / preview / regime |
-| `llm_decision_reasoning` | Need-more-data only if auditor not `complete` (`stream: false`, capped tokens) |
-| `llm_generate_answer` | engineAnswered: emit deterministic chronology tokens first, then optional non-stream JSON enrich (`maxTokens: 256`); else Markdown stream (`maxTokens: 256`, no reasoning preamble). `detail.processingResult` + `finalAnswerSource` + `explanationRegime` + `resolutionStatus` (no ambiguous `regime: insufficient` on engine Answer); no raw thinking. At most one Answer span; length on engine path → keep chronology (`deterministic_fallback`); non-engine empty length → `prompt_generation_budget` |
+| `llm_decision_reasoning` | Need-more-data only if auditor not `complete` and not `engineAnswered` (`stream: false`, capped tokens) |
+| `llm_generate_answer` | engineAnswered: hold chronology SoT in memory; stream enrich (`stream: true`, `maxTokens: 768`; think-tags → Thinking, prose → Answer); `done.finalText` preserves think + composed/chronology Markdown; else Markdown stream (`maxTokens: 768`). `detail.processingResult` + `finalAnswerSource` + `explanationRegime` + `resolutionStatus`; length/empty gloss → chronology with think prefix (`deterministic_fallback`); non-engine empty length → `prompt_generation_budget` |
 | `tool_call` | Each tool execution (`detail.name` + ok in UI label) |
 | `error` | Failures |
 

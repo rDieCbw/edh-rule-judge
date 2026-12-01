@@ -20,16 +20,24 @@ describe('AssistantMessageComponent thinking collapse', () => {
     fixture.detectChanges();
   }
 
-  it('auto-opens thinking while streaming into Thinking', () => {
-    setInputs('still reasoning about first strike', true);
+  it('shows streaming prose in Answer when there are no think tags', () => {
+    setInputs('still writing about first strike', true);
+    expect(fixture.componentInstance.thinkingStreaming()).toBe(false);
+    expect(fixture.componentInstance.parts().answer).toContain(
+      'still writing about first strike',
+    );
+    expect(fixture.nativeElement.textContent).toContain('still writing');
+  });
+
+  it('auto-opens thinking while streaming into a think block', () => {
+    setInputs('<think>\nstill reasoning about first strike', true);
     expect(fixture.componentInstance.thinkingOpen()).toBe(true);
     expect(fixture.componentInstance.thinkingStreaming()).toBe(true);
-    expect(fixture.nativeElement.querySelector('[role="status"]')).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('still reasoning');
   });
 
-  it('keeps thinking collapsed after user collapses during stream', () => {
-    setInputs('still reasoning about first strike', true);
+  it('keeps thinking collapsed after user collapses during think stream', () => {
+    setInputs('<think>\nstill reasoning about first strike', true);
     expect(fixture.componentInstance.thinkingOpen()).toBe(true);
 
     const toggle = fixture.debugElement.query(By.css('button[aria-expanded]'));
@@ -37,10 +45,9 @@ describe('AssistantMessageComponent thinking collapse', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.thinkingOpen()).toBe(false);
-    expect(fixture.nativeElement.querySelector('[role="status"]')).toBeTruthy();
     expect(fixture.nativeElement.textContent).not.toContain('still reasoning');
 
-    setInputs('still reasoning about first strike — more tokens', true);
+    setInputs('<think>\nstill reasoning about first strike — more tokens', true);
     expect(fixture.componentInstance.thinkingOpen()).toBe(false);
     expect(fixture.nativeElement.textContent).not.toContain('more tokens');
   });
@@ -78,11 +85,8 @@ describe('AssistantMessageComponent thinking collapse', () => {
     );
   });
 
-  it('shows Writing the answer wait while Thinking exists but Answer does not', () => {
-    fixture.componentRef.setInput(
-      'text',
-      'Checking first strike and deathtouch interactions.',
-    );
+  it('shows Writing the answer wait when Answer is empty during llm_generate_answer', () => {
+    fixture.componentRef.setInput('text', '');
     fixture.componentRef.setInput('streaming', true);
     fixture.componentRef.setInput('trace', {
       turnId: 't1',
@@ -102,10 +106,23 @@ describe('AssistantMessageComponent thinking collapse', () => {
     });
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.parts().thinking).toBeTruthy();
     expect(fixture.componentInstance.parts().answer).toBe('');
     expect(fixture.componentInstance.waitLabel()).toBe('Writing the answer…');
     expect(fixture.nativeElement.textContent).toContain('Writing the answer…');
+  });
+
+  it('appends streaming prose into Answer during llm_generate_answer', () => {
+    fixture.componentRef.setInput(
+      'text',
+      'Checking first strike and deathtouch interactions.',
+    );
+    fixture.componentRef.setInput('streaming', true);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.parts().thinking).toBeNull();
+    expect(fixture.componentInstance.parts().answer).toContain(
+      'Checking first strike',
+    );
     expect(fixture.nativeElement.textContent).toContain('Checking first strike');
   });
 });

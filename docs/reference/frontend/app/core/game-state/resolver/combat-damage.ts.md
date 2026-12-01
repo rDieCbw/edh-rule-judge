@@ -164,8 +164,8 @@ Generated API reference. Symbols: **11**.
       atk.currentBlockerIds?.length
         ? atk.currentBlockerIds
         : declared
-    ).filter()`, `Boolean()`, `[...damagedObjectIds].map()`, `assignRefs.push()`, `attackerWasBlocked()`, `cloneGameState()`, `damageEvents
+    ).filter()`, `Boolean()`, `[...damagedObjectIds].map()`, `[...dealers].some()`, `assignRefs.push()`, `attackerWasBlocked()`, `cloneGameState()`, `damageEvents
       .map((e) => e.to)
       .filter()`, `damageEvents
-      .map()`, `damageEvents.push()`, `dealers.has()`, `declaredBlockers()`, `defenderPlayerId()`, `eligibleCombatDamageDealers()`, `findObject()`, `makeStep()`, `next.objects.some()`, `next.players.find()`, `objectHasAbility()`, `placeObject()`, `powerOf()`, `state.combat.attackers.some()`, `steps.push()`, `syncCombatBlockers()`
+      .map()`, `damageEvents.push()`, `dealers.has()`, `declaredBlockers()`, `defenderPlayerId()`, `eligibleCombatDamageDealers()`, `findObject()`, `ids.some()`, `makeStep()`, `next.objects.some()`, `next.players.find()`, `objectHasAbility()`, `placeObject()`, `powerOf()`, `state.combat.attackers.some()`, `state.objects.some()`, `steps.push()`, `syncCombatBlockers()`
 - **Called by:** see module reverse index / flow diagrams

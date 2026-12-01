@@ -2,7 +2,6 @@ import {
   emptyFactLedger,
   findObjectKeywordFact,
   upsertFact,
-  type BoardFact,
   type FactLedger,
 } from '../facts/fact-ledger';
 import {
@@ -31,40 +30,49 @@ export type BoardExtractInput = {
 
 const PT_RE = /(\d+)\s*\/\s*(\d+)/g;
 
+/** Shared ability hint patterns (EN + PT aliases). */
+const ABILITY_HINTS: Array<[RegExp, string]> = [
+  [/\bdouble\s*strike\b|\bgolpe\s+duplo\b/i, 'Double strike'],
+  [/\bfirst\s*strike\b|\biniciativa\b/i, 'First strike'],
+  [/\btrample\b|\batropel/i, 'Trample'],
+  [
+    /\bdeathtouch\b|\btoque\s+mort[ií]fero\b|\btoque\s+mortal\b/i,
+    'Deathtouch',
+  ],
+  [/\bindestructible\b|\bindestrut/i, 'Indestructible'],
+  [/\bflying\b|\bvoar\b|\bvoadora\b/i, 'Flying'],
+];
+
 /**
  * Heuristic board facts from natural language (anonymous N/N creatures + nearby abilities).
+ * `window` is the local text span used for per-object keyword attribution.
  */
 export function extractAnonymousCreatures(message: string): Array<{
   power: string;
   toughness: string;
   keywords: string[];
   snippet: string;
+  /** Lowercased local context around the P/T match (ownership SoT). */
+  window: string;
 }> {
   const out: Array<{
     power: string;
     toughness: string;
     keywords: string[];
     snippet: string;
+    window: string;
   }> = [];
   const text = message;
   let m: RegExpExecArray | null;
   const re = new RegExp(PT_RE.source, 'g');
   while ((m = re.exec(text)) !== null) {
-    const power = m[1];
-    const toughness = m[2];
+    const power = m[1]!;
+    const toughness = m[2]!;
     const window = text
       .slice(Math.max(0, m.index - 24), m.index + m[0].length + 48)
       .toLowerCase();
     const keywords: string[] = [];
-    const abilityHints: Array<[RegExp, string]> = [
-      [/\bdouble\s*strike\b|\bgolpe\s+duplo\b/i, 'Double strike'],
-      [/\bfirst\s*strike\b|\biniciativa\b/i, 'First strike'],
-      [/\btrample\b|\batropel/i, 'Trample'],
-      [/\bdeathtouch\b|\btoque\s+mortal\b/i, 'Deathtouch'],
-      [/\bindestructible\b|\bindestrut/i, 'Indestructible'],
-      [/\bflying\b|\bvoar\b|\bvoadora\b/i, 'Flying'],
-    ];
-    for (const [rx, name] of abilityHints) {
+    for (const [rx, name] of ABILITY_HINTS) {
       if (rx.test(window)) {
         keywords.push(name);
       }
@@ -74,9 +82,21 @@ export function extractAnonymousCreatures(message: string): Array<{
       toughness,
       keywords,
       snippet: m[0],
+      window,
     });
   }
   return out;
+}
+
+/** True if a local extract window mentions this English keyword (or its aliases). */
+function windowMentionsKeyword(window: string, english: string): boolean {
+  const e = english.trim().toLowerCase();
+  for (const [rx, name] of ABILITY_HINTS) {
+    if (name.toLowerCase() === e && rx.test(window)) {
+      return true;
+    }
+  }
+  return window.includes(e);
 }
 
 function detectCombatCues(message: string): {
@@ -110,7 +130,7 @@ function canonicalizeKeyword(phrase: string): {
   if (/trample|atropel/.test(p)) {
     return { english: 'Trample', ruleId: '702.19' };
   }
-  if (/deathtouch|toque\s+mortal/.test(p)) {
+  if (/deathtouch|toque\s+mort[ií]fero|toque\s+mortal/.test(p)) {
     return { english: 'Deathtouch', ruleId: '702.2' };
   }
   if (/indestructible|indestrut/.test(p)) {
@@ -135,7 +155,7 @@ function messageMentionsKeyword(message: string, english: string): boolean {
     return /trample|atropel/.test(t);
   }
   if (e === 'deathtouch') {
-    return /deathtouch|toque\s+mortal/.test(t);
+    return /deathtouch|toque\s+mort[ií]fero|toque\s+mortal/.test(t);
   }
   return t.includes(e);
 }
@@ -206,12 +226,18 @@ export function buildGameStateFromBoardExtract(
   }
 
   const anonymous = extractAnonymousCreatures(input.message);
-  const globalKeywords = (input.keywordPhrases ?? []).map((k) => k.trim());
+  const globalKeywords = (input.keywordPhrases ?? [])
+    .map((k) => k.trim())
+    .filter(Boolean);
+
+  // anon index → local window (for scoping entity-extract keywordPhrases).
+  const anonWindows: string[] = [];
 
   let idx = 0;
   for (const anon of anonymous) {
     const id = `anon_${idx}`;
     const isFirst = idx === 0;
+    anonWindows[idx] = anon.window;
     idx += 1;
     const keywords = [...anon.keywords];
     ledger = upsertFact(ledger, {
@@ -300,7 +326,9 @@ export function buildGameStateFromBoardExtract(
     });
   }
 
-  if (globalKeywords.length > 0 && state.objects.length > 0) {
+  // Scope entity-extract keywordPhrases to objects whose local window mentions them.
+  // Never broadcast every phrase onto every object (that caused FS+DT on both anons).
+  if (globalKeywords.length > 0 && anonWindows.length > 0) {
     const canonList = globalKeywords.map((g) => ({
       raw: g,
       ...canonicalizeKeyword(g),
@@ -308,9 +336,17 @@ export function buildGameStateFromBoardExtract(
     state = {
       ...state,
       objects: state.objects.map((o) => {
+        const anonIdx = /^anon_(\d+)$/.exec(o.objectId);
+        if (!anonIdx) {
+          return o;
+        }
+        const win = anonWindows[Number(anonIdx[1])] ?? '';
         const existing = o.card.keywords ?? [];
         const merged = [...existing];
         for (const c of canonList) {
+          if (!windowMentionsKeyword(win, c.english)) {
+            continue;
+          }
           if (
             !merged.some((k) => k.toLowerCase() === c.english.toLowerCase())
           ) {
@@ -319,20 +355,23 @@ export function buildGameStateFromBoardExtract(
         }
         return {
           ...o,
-          card: { ...o.card, keywords: merged },
+          card: {
+            ...o.card,
+            keywords: merged,
+            oracleText: merged.join(', '),
+          },
         };
       }),
     };
-    // Per-object keyword facts: user provenance when message asserts the ability;
-    // glossary only supplies canonicalization (never a second competing fact).
-    for (const o of state.objects) {
+    for (let ai = 0; ai < anonWindows.length; ai += 1) {
+      const objectId = `anon_${ai}`;
+      const win = anonWindows[ai] ?? '';
       for (const c of canonList) {
+        if (!windowMentionsKeyword(win, c.english)) {
+          continue;
+        }
         const userAsserted = messageMentionsKeyword(input.message, c.english);
-        const existing = findObjectKeywordFact(
-          ledger,
-          o.objectId,
-          c.english,
-        );
+        const existing = findObjectKeywordFact(ledger, objectId, c.english);
         const canonMeta = {
           source: 'glossary' as const,
           englishCanonical: c.english,
@@ -341,17 +380,18 @@ export function buildGameStateFromBoardExtract(
         if (existing) {
           ledger = upsertFact(ledger, {
             ...existing,
-            id: `obj.${o.objectId}.kw.${c.english}`,
+            id: `obj.${objectId}.kw.${c.english}`,
             value: c.english,
-            source: existing.source === 'glossary' && userAsserted
-              ? 'user'
-              : existing.source,
+            source:
+              existing.source === 'glossary' && userAsserted
+                ? 'user'
+                : existing.source,
             canonicalization: canonMeta,
           });
         } else {
           ledger = upsertFact(ledger, {
-            id: `obj.${o.objectId}.kw.${c.english}`,
-            field: `objects.${o.objectId}.keywords`,
+            id: `obj.${objectId}.kw.${c.english}`,
+            field: `objects.${objectId}.keywords`,
             status: 'known',
             source: userAsserted ? 'user' : 'glossary',
             value: c.english,

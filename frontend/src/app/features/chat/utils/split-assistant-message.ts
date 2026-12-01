@@ -14,7 +14,8 @@ export type SplitAssistantMessage = {
 /**
  * Split leaked model "thinking" from the structured Markdown answer.
  * Collects every <think> block (including mid-message / unclosed) into Thinking.
- * While streaming with no heading yet and no think tags, treat the buffer as thinking.
+ * While streaming without think tags and without a structured heading, show the
+ * buffer in Answer so the bubble grows during llm_generate_answer.
  */
 export function splitAssistantMessage(
   text: string,
@@ -54,20 +55,15 @@ export function splitAssistantMessage(
     };
   }
 
-  if (options.streaming) {
-    return {
-      thinking: [...thinkParts, withoutThink].filter(Boolean).join('\n\n') || null,
-      answer: '',
-    };
-  }
-
   if (thinkParts.length > 0) {
-    // Think-only remainder without headings → keep remainder out of answer if it looks like CoT.
+    // Closed think + trailing prose (no ## headings) → Thinking + Answer.
+    // (Unclosed think leaves withoutThink empty via the regex above.)
     return {
-      thinking: [...thinkParts, withoutThink].filter(Boolean).join('\n\n'),
-      answer: '',
+      thinking: thinkParts.join('\n\n') || null,
+      answer: withoutThink,
     };
   }
 
+  // Streaming or finished unstructured text (no CoT tags) → Answer.
   return { thinking: null, answer: withoutThink };
 }
