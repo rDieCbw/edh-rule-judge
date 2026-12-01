@@ -8,8 +8,10 @@ import {
   buildJudgeSystemPrompt,
   buildOutOfScopeLocalizePrompt,
   clarifyFallbackMessage,
+  extractKeywordAbilityLexiconFromResearch,
   outOfScopeFallbackMessage,
   parseAmbiguityVsPlanResult,
+  reconcileAssumptionsWithGroundedKeywords,
   rejectImpossibleCombatRoleAssumptions,
   replaceJudgeCitationsMarkdown,
   type InterpretationPlan,
@@ -858,12 +860,39 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
         }
       }
 
+      // Ensure keyword-abilities lexicon for assumption reconcile (tool-sourced, not FE table).
+      if (
+        englishCanonicals.length > 0 &&
+        extractKeywordAbilityLexiconFromResearch(researchResults).length === 0 &&
+        inventoryNames.includes('get_catalog')
+      ) {
+        yield* runResearchCall(
+          { name: 'get_catalog', args: { name: 'keyword-abilities' } },
+          'other',
+        );
+        if (this.isCancelled(req.conversationId)) {
+          yield* finish(true);
+          return;
+        }
+      }
+
       const answerToolNames = new Set<string>([
         'search_local_rules',
         'get_rule_by_id',
         ...entities.researchCalls.map((c) => c.name),
         ...cardCalls.map((c) => c.name),
       ]);
+      if (
+        researchResults.some(
+          (r) =>
+            r.name === 'get_catalog' &&
+            String(r.args['name'] ?? '')
+              .replace(/_/g, '-')
+              .includes('keyword-abilities'),
+        )
+      ) {
+        answerToolNames.add('get_catalog');
+      }
       for (const name of [
         'search_combos',
         'get_combo',
@@ -1709,6 +1738,19 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
             });
           }
           ambiguity = mergeGameStateIntoAmbiguity(ambiguity, turnGameState);
+          const abilityLexicon =
+            extractKeywordAbilityLexiconFromResearch(researchResults);
+          const assumptionReconcile = reconcileAssumptionsWithGroundedKeywords(
+            ambiguity.assumptions,
+            {
+              groundedCanonicals: englishCanonicals,
+              abilityLexicon,
+            },
+          );
+          ambiguity = {
+            ...ambiguity,
+            assumptions: assumptionReconcile.assumptions,
+          };
           yield emit(
             endSpan(ambOpen, {
               ok: true,
@@ -1721,6 +1763,11 @@ export class AgentOrchestratorService implements AgentOrchestratorPort {
                 questions: ambiguity.questions,
                 missingSlots: ambiguity.missingSlots ?? [],
                 source: 'llm_vs_plan',
+                assumptionReconcile: {
+                  replaced: assumptionReconcile.replaced,
+                  groundedCanonicals: englishCanonicals,
+                  lexiconSize: abilityLexicon.length,
+                },
                 gameStateUnknownSlots:
                   turnGameState?.meta.unknownSlots.map((s) => s.id) ?? [],
               },

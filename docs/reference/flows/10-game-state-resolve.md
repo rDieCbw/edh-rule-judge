@@ -92,4 +92,11 @@ Blocked 2/2 vs 1/1 double strike: creature↔creature damage; `704.5g` zone_chan
 
 FS 1/1 vs DT 1/1 (PT or EN): attribution keeps FS on attacker / DT on blocker; first-strike TBA dealers = attacker only; blocker GY after SBA; attacker BF with 0 marked damage; trail cites `702.7b`.
 
+### Flow Trace checklist (FS×DT)
+
+1. `game_state_build.detail.facts` — `obj.anon_0.kw.First strike` + `obj.anon_1.kw.Deathtouch` only (no cartesian broadcast).
+2. TBA `first_strike_damage` — `dealers` = attacker only; `ruleRefs` include `702.7b`.
+3. Final objects — blocker GY, attacker BF.
+4. `ambiguity.detail.assumptions` / Known assumptions — no invented `haste`; aligned with glossary `first strike` / `deathtouch` after reconcile.
+
 Integrity regression (`answer-integrity/double-strike-integrity.spec.ts`): gloss claiming both creatures deal damage in the second step is **rejected**; chronology remains authoritative.

@@ -62,7 +62,7 @@ Production TypeScript modules under `frontend/src` (specs excluded). **124** fil
 | [frontend/src/app/core/game-state/resolver/combat-damage.ts](./app/core/game-state/resolver/combat-damage.ts.md) | 11 |
 | [frontend/src/app/core/game-state/resolver/resolve-situational.ts](./app/core/game-state/resolver/resolve-situational.ts.md) | 17 |
 | [frontend/src/app/core/game-state/state-build.ts](./app/core/game-state/state-build.ts.md) | 8 |
-| [frontend/src/app/core/judge/ambiguity.ts](./app/core/judge/ambiguity.ts.md) | 6 |
+| [frontend/src/app/core/judge/ambiguity.ts](./app/core/judge/ambiguity.ts.md) | 13 |
 | [frontend/src/app/core/judge/answer-schema.ts](./app/core/judge/answer-schema.ts.md) | 25 |
 | [frontend/src/app/core/judge/classify-schema.ts](./app/core/judge/classify-schema.ts.md) | 14 |
 | [frontend/src/app/core/judge/entity-extract-schema.ts](./app/core/judge/entity-extract-schema.ts.md) | 14 |

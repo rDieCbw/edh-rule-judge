@@ -6,9 +6,12 @@ export {
 } from './language-detect';
 export {
   ambiguityFromClassify,
+  extractKeywordAbilityLexiconFromResearch,
   parseAmbiguityVsPlanResult,
+  reconcileAssumptionsWithGroundedKeywords,
   rejectImpossibleCombatRoleAssumptions,
   type AmbiguityAnalysis,
+  type AssumptionReconcileResult,
 } from './ambiguity';
 export {
   buildJudgeSystemPrompt,

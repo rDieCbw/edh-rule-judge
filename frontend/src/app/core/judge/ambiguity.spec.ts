@@ -1,6 +1,8 @@
 import {
   ambiguityFromClassify,
+  extractKeywordAbilityLexiconFromResearch,
   parseAmbiguityVsPlanResult,
+  reconcileAssumptionsWithGroundedKeywords,
   rejectImpossibleCombatRoleAssumptions,
 } from './ambiguity';
 
@@ -78,5 +80,72 @@ describe('rejectImpossibleCombatRoleAssumptions', () => {
     expect(twice.missingSlots).toEqual(
       expect.arrayContaining(['attacker_identity', 'blocker_identity']),
     );
+  });
+});
+
+describe('reconcileAssumptionsWithGroundedKeywords', () => {
+  const lexicon = [
+    'haste',
+    'first strike',
+    'deathtouch',
+    'double strike',
+    'flying',
+  ];
+
+  it('replaces ungrounded haste with grounded first strike', () => {
+    const result = reconcileAssumptionsWithGroundedKeywords(
+      ['attacker having haste and the blocker having deathtouch'],
+      {
+        groundedCanonicals: ['first strike', 'deathtouch'],
+        abilityLexicon: lexicon,
+      },
+    );
+    expect(result.assumptions).toHaveLength(1);
+    expect(result.assumptions[0]!.toLowerCase()).toContain('first strike');
+    expect(result.assumptions[0]!.toLowerCase()).toContain('deathtouch');
+    expect(result.assumptions[0]!.toLowerCase()).not.toContain('haste');
+    expect(result.replaced.some((r) => r.from === 'haste' && r.to === 'first strike')).toBe(
+      true,
+    );
+  });
+
+  it('is a no-op when grounded canonicals are empty', () => {
+    const input = ['attacker having haste'];
+    const result = reconcileAssumptionsWithGroundedKeywords(input, {
+      groundedCanonicals: [],
+      abilityLexicon: lexicon,
+    });
+    expect(result.assumptions).toEqual(input);
+    expect(result.replaced).toEqual([]);
+  });
+
+  it('is idempotent when assumptions already match grounded keywords', () => {
+    const once = reconcileAssumptionsWithGroundedKeywords(
+      ['attacker having first strike and the blocker having deathtouch'],
+      {
+        groundedCanonicals: ['first strike', 'deathtouch'],
+        abilityLexicon: lexicon,
+      },
+    );
+    const twice = reconcileAssumptionsWithGroundedKeywords(once.assumptions, {
+      groundedCanonicals: ['first strike', 'deathtouch'],
+      abilityLexicon: lexicon,
+    });
+    expect(twice.assumptions).toEqual(once.assumptions);
+    expect(twice.replaced).toEqual([]);
+  });
+});
+
+describe('extractKeywordAbilityLexiconFromResearch', () => {
+  it('reads keyword-abilities catalog data', () => {
+    const lexicon = extractKeywordAbilityLexiconFromResearch([
+      {
+        name: 'get_catalog',
+        args: { name: 'keyword-abilities' },
+        ok: true,
+        result: { object: 'catalog', data: ['Haste', 'First strike', 'Deathtouch'] },
+      },
+    ]);
+    expect(lexicon).toEqual(['haste', 'first strike', 'deathtouch']);
   });
 });

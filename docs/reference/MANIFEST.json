@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T16:33:22.368392+00:00",
+  "generatedAt": "2026-12-01T16:51:47.751357+00:00",
   "files": [
     {
       "path": "backend/app/main.py",
@@ -483,7 +483,7 @@
     },
     {
       "path": "frontend/src/app/core/ai/agent-orchestrator.service.ts",
-      "sha256": "b2599b224853a5763d1e190187341490d275048b89ddbeaf2e0358e2944aeb7f",
+      "sha256": "c801aa3676069a3b0ab1067c37fcca5ca37add4189e5d8533ac6cc362f6ff025",
       "side": "frontend"
     },
     {
@@ -758,7 +758,7 @@
     },
     {
       "path": "frontend/src/app/core/judge/ambiguity.ts",
-      "sha256": "ef5d35fbac64c9a08c37b44fcec4795cebe54cb2be2220699783407b94242dd5",
+      "sha256": "22882627848bfa04b350890e5b594bd6cb12fa588f3094a8138f9b87d33b3ee3",
       "side": "frontend"
     },
     {
@@ -783,7 +783,7 @@
     },
     {
       "path": "frontend/src/app/core/judge/index.ts",
-      "sha256": "b411d3f7c77b55608b8497d3d01282d32e57abb6f9eb7d7dadc56a84ca324316",
+      "sha256": "29428939bfcaa462b94d51f119b808298803ccdd8acfb393c8ceedd2d5a8079b",
       "side": "frontend"
     },
     {
@@ -793,7 +793,7 @@
     },
     {
       "path": "frontend/src/app/core/judge/judge-prompt.ts",
-      "sha256": "3825046b622902627a4dcf494a26eb00a42281b727139613fd0676665ddd7e98",
+      "sha256": "7b6ccd93a0fb8bf9179c90d266b667926235c59c496f9986e80b72bffd56ac2b",
       "side": "frontend"
     },
     {

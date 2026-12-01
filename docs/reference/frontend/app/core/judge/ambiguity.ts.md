@@ -1,25 +1,37 @@
 # `frontend/src/app/core/judge/ambiguity.ts`
 
-Generated API reference. Symbols: **6**.
+Generated API reference. Symbols: **13**.
 
 ## Reverse call index (same-file)
 
-- `add` ← `uniqueSlots`
+- `abilityPhraseRegex` ← `findLexiconMentions`, `replaceAbilityPhrase`
+- `add` ← `uniqueLower`, `uniqueSlots`
 - `Boolean` ← `parseAmbiguityVsPlanResult`
-- `filter` ← `parseAmbiguityVsPlanResult`, `rejectImpossibleCombatRoleAssumptions`
-- `has` ← `uniqueSlots`
+- `charAt` ← `replaceAbilityPhrase`
+- `exec` ← `findLexiconMentions`
+- `filter` ← `parseAmbiguityVsPlanResult`, `reconcileAssumptionsWithGroundedKeywords`, `rejectImpossibleCombatRoleAssumptions`
+- `findLexiconMentions` ← `reconcileAssumptionsWithGroundedKeywords`
+- `from` ← `findLexiconMentions`
+- `has` ← `reconcileAssumptionsWithGroundedKeywords`, `uniqueLower`, `uniqueSlots`
+- `includes` ← `findLexiconMentions`, `reconcileAssumptionsWithGroundedKeywords`
 - `indexOf` ← `parseAmbiguityVsPlanResult`
-- `isArray` ← `parseAmbiguityVsPlanResult`
+- `isArray` ← `extractKeywordAbilityLexiconFromResearch`, `parseAmbiguityVsPlanResult`
 - `isImpossibleAttackBlockAssumption` ← `rejectImpossibleCombatRoleAssumptions`
 - `lastIndexOf` ← `parseAmbiguityVsPlanResult`
+- `map` ← `reconcileAssumptionsWithGroundedKeywords`
 - `parse` ← `parseAmbiguityVsPlanResult`
-- `push` ← `rejectImpossibleCombatRoleAssumptions`, `uniqueSlots`
+- `push` ← `extractKeywordAbilityLexiconFromResearch`, `findLexiconMentions`, `reconcileAssumptionsWithGroundedKeywords`, `rejectImpossibleCombatRoleAssumptions`, `uniqueLower`, `uniqueSlots`
 - `rejectImpossibleCombatRoleAssumptions` ← `parseAmbiguityVsPlanResult`
-- `slice` ← `parseAmbiguityVsPlanResult`
+- `replace` ← `abilityPhraseRegex`, `extractKeywordAbilityLexiconFromResearch`, `reconcileAssumptionsWithGroundedKeywords`, `replaceAbilityPhrase`
+- `replaceAbilityPhrase` ← `reconcileAssumptionsWithGroundedKeywords`
+- `slice` ← `parseAmbiguityVsPlanResult`, `replaceAbilityPhrase`
 - `some` ← `rejectImpossibleCombatRoleAssumptions`
+- `sort` ← `findLexiconMentions`, `reconcileAssumptionsWithGroundedKeywords`
 - `test` ← `isImpossibleAttackBlockAssumption`
-- `toLowerCase` ← `isImpossibleAttackBlockAssumption`, `uniqueSlots`
-- `trim` ← `parseAmbiguityVsPlanResult`, `uniqueSlots`
+- `toLowerCase` ← `abilityPhraseRegex`, `findLexiconMentions`, `isImpossibleAttackBlockAssumption`, `uniqueLower`, `uniqueSlots`
+- `toUpperCase` ← `replaceAbilityPhrase`
+- `trim` ← `abilityPhraseRegex`, `extractKeywordAbilityLexiconFromResearch`, `parseAmbiguityVsPlanResult`, `reconcileAssumptionsWithGroundedKeywords`, `uniqueLower`, `uniqueSlots`
+- `uniqueLower` ← `extractKeywordAbilityLexiconFromResearch`, `reconcileAssumptionsWithGroundedKeywords`
 - `uniqueSlots` ← `rejectImpossibleCombatRoleAssumptions`
 
 ## Symbols
@@ -97,3 +109,106 @@ Generated API reference. Symbols: **6**.
 - **Returns:** `string[]`
 - **Calls:** `out.push()`, `s.trim()`, `s.trim().toLowerCase()`, `seen.add()`, `seen.has()`
 - **Called by:** `rejectImpossibleCombatRoleAssumptions`
+
+### `AssumptionReconcileResult`
+- **Kind:** type-alias
+- **File:** `frontend/src/app/core/judge/ambiguity.ts:130`
+- **Export:** yes
+- **Visibility:** public
+- **Returns:** `{
+  assumptions: string[];
+  /** Ability phrase substitutions applied (lowercase). */
+  replaced: Array<{ from: string; to: string }>;
+}`
+- **Called by:** see module reverse index / flow diagrams
+
+### `reconcileAssumptionsWithGroundedKeywords`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/ambiguity.ts:142`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `assumptions`: `string[]`
+  - `input`: `{
+    groundedCanonicals: string[];
+    abilityLexicon: string[];
+  }`
+- **Returns:** `AssumptionReconcileResult`
+- **Calls:** `findLexiconMentions()`, `grounded.filter()`, `groundedSet.has()`, `mentionedSet.has()`, `mentions
+      .filter((m) => !groundedSet.has(m.phrase))
+      .map()`, `mentions
+      .filter()`, `mentions.map()`, `out.push()`, `replaceAbilityPhrase()`, `replaced.push()`, `text.replace()`, `text.replace(/\s{2,}/g, ' ').replace()`, `text.replace(/\s{2,}/g, ' ').replace(/\s+([,.;:])/g, '$1').trim()`, `ungroundedUnique.includes()`, `ungroundedUnique.push()`, `uniqueLower()`, `uniqueLower(input.abilityLexicon).sort()`
+- **Called by:** see module reverse index / flow diagrams
+
+### `extractKeywordAbilityLexiconFromResearch`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/ambiguity.ts:203`
+- **Export:** yes
+- **Visibility:** public
+- **Parameters:**
+  - `researchResults`: `Array<{
+    name: string;
+    args: Record<string, unknown>;
+    ok: boolean;
+    result?: unknown;
+  }>`
+- **Returns:** `string[]`
+- **Calls:** `Array.isArray()`, `item.trim()`, `out.push()`, `rawName.trim()`, `rawName.trim().replace()`, `uniqueLower()`
+- **Called by:** see module reverse index / flow diagrams
+
+### `uniqueLower`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/ambiguity.ts:238`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `values`: `string[]`
+- **Returns:** `string[]`
+- **Calls:** `out.push()`, `seen.add()`, `seen.has()`, `v.trim()`, `v.trim().toLowerCase()`
+- **Called by:** `reconcileAssumptionsWithGroundedKeywords`, `extractKeywordAbilityLexiconFromResearch`
+
+### `findLexiconMentions`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/ambiguity.ts:252`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `text`: `string`
+  - `lexiconSortedLongestFirst`: `string[]`
+- **Returns:** `Array<{ phrase: string; index: number }>`
+- **Calls:** `Array.from()`, `abilityPhraseRegex()`, `global.exec()`, `hits.push()`, `hits.sort()`, `re.flags.includes()`, `text.toLowerCase()`
+- **Called by:** `reconcileAssumptionsWithGroundedKeywords`
+
+### `abilityPhraseRegex`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/ambiguity.ts:290`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `phrase`: `string`
+- **Returns:** `RegExp`
+- **Calls:** `phrase
+    .trim()`, `phrase
+    .trim()
+    .toLowerCase()`, `phrase
+    .trim()
+    .toLowerCase()
+    .replace()`, `phrase
+    .trim()
+    .toLowerCase()
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace()`
+- **Called by:** `findLexiconMentions`, `replaceAbilityPhrase`
+
+### `replaceAbilityPhrase`
+- **Kind:** function
+- **File:** `frontend/src/app/core/judge/ambiguity.ts:299`
+- **Export:** no
+- **Visibility:** public
+- **Parameters:**
+  - `text`: `string`
+  - `fromPhrase`: `string`
+  - `toPhrase`: `string`
+- **Returns:** `string`
+- **Calls:** `abilityPhraseRegex()`, `match[0].toUpperCase()`, `text.replace()`, `text.replace(re, '').replace()`, `toPhrase.charAt()`, `toPhrase.charAt(0).toUpperCase()`, `toPhrase.slice()`
+- **Called by:** `reconcileAssumptionsWithGroundedKeywords`

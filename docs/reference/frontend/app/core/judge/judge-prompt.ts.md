@@ -188,6 +188,8 @@ Generated API reference. Symbols: **14**.
     '(e.g. never assume a creature is both attacking and blocking). Assumptions must not replace missingSlots.',
     'questions and assumptions in English. missingSlots: short English slot names.',
     'If the message is complete enough to apply the plan, needsClarify=false and questions=[].',
+    'Assumptions that name keyword abilities MUST use English names consistent with entities.keywordPhrases',
+    '(after glossary grounding). Do not invent alternate keywords (e.g. never write haste for iniciativa / first strike).',
     `languageCode: ${input.languageCode}`,
     `entities: ${JSON.stringify(input.entities)}`,
     `planSteps: ${JSON.stringify(input.planSteps)}`,
@@ -199,7 +201,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildClassifyPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:294`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:296`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -227,6 +229,8 @@ Generated API reference. Symbols: **14**.
     'questions and assumptions must be English canonical strings (localized later).',
     'assumptions are interpretive hypotheses only — never confirmed combat roles or board facts (GameState validation is authoritative).',
     'Do not translate localized keyword names in assumptions (e.g. never invent that iniciativa means haste).',
+    'When the user names keyword abilities, keep assumptions aligned with those abilities in English CR names',
+    '(first strike, deathtouch, …) — never substitute a different keyword ability.',
     'corpusId: one of availableCorpora for judge turns, or null for out_of_scope.',
     '',
     `availableCorpora: ${JSON.stringify(input.availableCorpora)}`,
@@ -238,7 +242,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildEntityExtractPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:326`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:330`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -274,7 +278,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildCitationsExtractPrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:355`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:359`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -292,7 +296,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildClarifyLocalizePrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:367`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:371`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -310,7 +314,7 @@ Generated API reference. Symbols: **14**.
 
 ### `buildOutOfScopeLocalizePrompt`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:386`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:390`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -324,7 +328,7 @@ Generated API reference. Symbols: **14**.
 
 ### `clarifyFallbackMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:399`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:403`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
@@ -336,7 +340,7 @@ Generated API reference. Symbols: **14**.
 
 ### `outOfScopeFallbackMessage`
 - **Kind:** function
-- **File:** `frontend/src/app/core/judge/judge-prompt.ts:410`
+- **File:** `frontend/src/app/core/judge/judge-prompt.ts:414`
 - **Export:** yes
 - **Visibility:** public
 - **Parameters:**
